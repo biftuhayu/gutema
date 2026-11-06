@@ -1,0 +1,71 @@
+import { ConflictException, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { InjectRepository } from '@nestjs/typeorm';
+import * as bcrypt from 'bcryptjs';
+import { Repository } from 'typeorm';
+import { Role } from '../common/roles';
+import { User } from './user.entity';
+import { CreateUserDto, UpdateUserDto } from './users.dto';
+
+@Injectable()
+export class UsersService implements OnModuleInit {
+  private log = new Logger('Users');
+  constructor(@InjectRepository(User) private repo: Repository<User>, private config: ConfigService) {}
+
+  /** Create the first admin so there is always a way to log in. */
+  async onModuleInit() {
+    if ((await this.repo.count()) > 0) return;
+    const email = this.config.get<string>('ADMIN_EMAIL');
+    const password = this.config.get<string>('ADMIN_PASSWORD');
+    if (!email || !password) return this.log.warn('No users yet and ADMIN_EMAIL / ADMIN_PASSWORD not set');
+    await this.create({ email, password, name: 'Administrator', role: Role.Admin });
+    this.log.log(`Seeded admin ${email}`);
+  }
+
+  findAll() {
+    return this.repo.find({ order: { createdAt: 'DESC' } });
+  }
+
+  findByEmailWithHash(email: string) {
+    return this.repo
+      .createQueryBuilder('u')
+      .addSelect('u.passwordHash')
+      .where('u.email = :email', { email: email.toLowerCase() })
+      .getOne();
+  }
+
+  async findOne(id: number) {
+    const u = await this.repo.findOne({ where: { id } });
+    if (!u) throw new NotFoundException('User not found');
+    return u;
+  }
+
+  async create(dto: CreateUserDto) {
+    const email = dto.email.toLowerCase();
+    if (await this.repo.findOne({ where: { email } })) throw new ConflictException('Email already in use');
+    const saved = await this.repo.save(
+      this.repo.create({
+        email,
+        name: dto.name,
+        role: dto.role ?? Role.Operator,
+        passwordHash: await bcrypt.hash(dto.password, 10),
+      }),
+    );
+    const { passwordHash, ...safe } = saved;
+    return safe;
+  }
+
+  async update(id: number, dto: UpdateUserDto) {
+    const user = await this.findOne(id);
+    const { password, ...rest } = dto;
+    Object.assign(user, rest);
+    if (password) user.passwordHash = await bcrypt.hash(password, 10);
+    await this.repo.save(user);
+    return this.findOne(id);
+  }
+
+  async remove(id: number) {
+    await this.repo.remove(await this.findOne(id));
+    return { deleted: true };
+  }
+}

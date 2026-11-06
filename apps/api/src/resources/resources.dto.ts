@@ -1,0 +1,15 @@
+import { PartialType } from '@nestjs/mapped-types';
+import { IsEnum, IsInt, IsNumber, IsOptional, IsString, Min, MinLength } from 'class-validator';
+import { ResourceStatus, ResourceType } from './resource.entity';
+
+export class CreateResourceDto {
+  @IsString() @MinLength(2) name: string;
+  @IsOptional() @IsEnum(ResourceType) type?: ResourceType;
+  @IsOptional() @IsInt() @Min(0) quantity?: number;
+  @IsOptional() @IsString() unit?: string;
+  @IsOptional() @IsEnum(ResourceStatus) status?: ResourceStatus;
+  @IsOptional() @IsString() location?: string;
+  @IsOptional() @IsNumber() @Min(0) costPerDay?: number;
+  @IsOptional() @IsString() notes?: string;
+}
+export class UpdateResourceDto extends PartialType(CreateResourceDto) {}

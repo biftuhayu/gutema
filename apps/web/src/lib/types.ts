@@ -1,0 +1,27 @@
+export type Role = 'admin' | 'operator';
+export type Me = { id: number; email: string; name: string; role: Role };
+
+export type Post = {
+  id: number; title: string; slug: string; excerpt: string; content: string;
+  published: boolean; authorName: string; createdAt: string;
+};
+export type Resource = {
+  id: number; name: string; type: string; quantity: number; unit: string | null;
+  status: 'available' | 'in_use' | 'maintenance'; location: string | null; costPerDay: number; notes: string | null;
+};
+export type Tour = {
+  id: number; name: string; destination: string; startDate: string; endDate: string; price: number;
+  capacity: number; status: 'planned' | 'ongoing' | 'completed' | 'cancelled'; description: string | null;
+  resources: Resource[];
+};
+export type Transaction = {
+  id: number; type: 'income' | 'expense'; category: string; amount: number; description: string | null;
+  date: string; tourId: number | null; tour: Tour | null; createdBy: string;
+};
+export type Summary = {
+  income: number; expense: number; balance: number;
+  monthly: { month: string; income: number; expense: number }[];
+};
+export type User = { id: number; email: string; name: string; role: Role; active: boolean; createdAt: string };
+
+export type FormState = { error?: string; ok?: boolean } | undefined;

@@ -1,0 +1,89 @@
+import { Body, Controller, Delete, Get, Injectable, Module, Param, ParseIntPipe, Patch, Post, Query, Req } from '@nestjs/common';
+import { InjectRepository, TypeOrmModule } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { CrudService } from '../common/crud.service';
+import { Roles } from '../common/decorators';
+import { Role } from '../common/roles';
+import { CreateTransactionDto, UpdateTransactionDto } from './finance.dto';
+import { Transaction } from './transaction.entity';
+
+@Injectable()
+export class FinanceService extends CrudService<Transaction> {
+  constructor(@InjectRepository(Transaction) repo: Repository<Transaction>) {
+    super(repo);
+  }
+
+  list(type?: string, tourId?: number) {
+    const where: any = {};
+    if (type) where.type = type;
+    if (tourId) where.tourId = tourId;
+    return this.repo.find({ where, relations: ['tour'], order: { date: 'DESC', id: 'DESC' } });
+  }
+
+  async summary() {
+    const totals = await this.repo
+      .createQueryBuilder('t')
+      .select('t.type', 'type')
+      .addSelect('SUM(t.amount)', 'total')
+      .groupBy('t.type')
+      .getRawMany();
+    const sum = (type: string) => Number(totals.find((r) => r.type === type)?.total ?? 0);
+
+    const monthlyRaw = await this.repo
+      .createQueryBuilder('t')
+      .select("DATE_FORMAT(t.date, '%Y-%m')", 'month')
+      .addSelect('t.type', 'type')
+      .addSelect('SUM(t.amount)', 'total')
+      .groupBy('month')
+      .addGroupBy('t.type')
+      .orderBy('month', 'DESC')
+      .limit(24)
+      .getRawMany();
+
+    const byMonth = new Map<string, { month: string; income: number; expense: number }>();
+    for (const r of monthlyRaw) {
+      const row = byMonth.get(r.month) ?? { month: r.month, income: 0, expense: 0 };
+      row[r.type as 'income' | 'expense'] = Number(r.total);
+      byMonth.set(r.month, row);
+    }
+    return {
+      income: sum('income'),
+      expense: sum('expense'),
+      balance: sum('income') - sum('expense'),
+      monthly: [...byMonth.values()].slice(0, 12),
+    };
+  }
+}
+
+@Controller('finance')
+export class FinanceController {
+  constructor(private svc: FinanceService) {}
+
+  @Get('summary') summary() { return this.svc.summary(); }
+
+  @Get('transactions')
+  list(@Query('type') type?: string, @Query('tourId') tourId?: string) {
+    return this.svc.list(type, tourId ? Number(tourId) : undefined);
+  }
+
+  @Post('transactions') @Roles(Role.Admin, Role.Operator)
+  create(@Body() dto: CreateTransactionDto, @Req() req: any) {
+    return this.svc.create({ ...dto, createdBy: req.user.name });
+  }
+
+  @Patch('transactions/:id') @Roles(Role.Admin, Role.Operator)
+  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateTransactionDto) {
+    return this.svc.update(id, dto);
+  }
+
+  // Deleting financial records is admin-only.
+  @Delete('transactions/:id') @Roles(Role.Admin)
+  remove(@Param('id', ParseIntPipe) id: number) { return this.svc.remove(id); }
+}
+
+@Module({
+  imports: [TypeOrmModule.forFeature([Transaction])],
+  controllers: [FinanceController],
+  providers: [FinanceService],
+})
+export class FinanceModule {}

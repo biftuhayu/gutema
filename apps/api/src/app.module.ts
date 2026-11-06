@@ -1,0 +1,42 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { AuthModule } from './auth/auth.module';
+import { BlogModule } from './blog/blog.module';
+import { JwtAuthGuard, RolesGuard } from './common/guards';
+import { FinanceModule } from './finance/finance.module';
+import { ResourcesModule } from './resources/resources.module';
+import { ToursModule } from './tours/tours.module';
+import { UsersModule } from './users/users.module';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
+    TypeOrmModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (c: ConfigService) => ({
+        type: 'mysql' as const,
+        host: c.get<string>('DB_HOST', 'localhost'),
+        port: Number(c.get<string>('DB_PORT', '3306')),
+        username: c.get<string>('DB_USER', 'root'),
+        password: c.get<string>('DB_PASS', ''),
+        database: c.get<string>('DB_NAME', 'tms'),
+        autoLoadEntities: true,
+        synchronize: c.get<string>('DB_SYNC', 'true') === 'true',
+      }),
+    }),
+    UsersModule,
+    AuthModule,
+    BlogModule,
+    ResourcesModule,
+    FinanceModule,
+    ToursModule,
+  ],
+  providers: [
+    // Everything needs a login unless marked @Public(); roles are then checked per route.
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
+  ],
+})
+export class AppModule {}
