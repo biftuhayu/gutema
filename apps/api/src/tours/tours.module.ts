@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Injectable, Module, Param, ParseIntPipe, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Injectable, Module, Param, ParseIntPipe, Patch, Post, Req } from '@nestjs/common';
 import { InjectRepository, TypeOrmModule } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CrudService } from '../common/crud.service';
@@ -28,8 +28,8 @@ export class ToursService extends CrudService<Tour> {
     return { ...rest, ...(resources ? { resources } : {}) };
   }
 
-  createTour(dto: CreateTourDto) {
-    return this.create(this.split(dto));
+  createTour(dto: CreateTourDto, createdById: number) {
+    return this.create({ ...this.split(dto), createdById });
   }
 
   async updateTour(id: number, dto: UpdateTourDto) {
@@ -59,7 +59,8 @@ export class ToursController {
   @Get() list() { return this.svc.list(); }
   @Get(':id') one(@Param('id', ParseIntPipe) id: number) { return this.svc.findOne(id, ['resources']); }
   @Get(':id/money') money(@Param('id', ParseIntPipe) id: number) { return this.svc.money(id); }
-  @Post() @Roles(Role.Admin, Role.Operator) create(@Body() dto: CreateTourDto) { return this.svc.createTour(dto); }
+  @Post() @Roles(Role.Admin, Role.Operator)
+  create(@Body() dto: CreateTourDto, @Req() req: any) { return this.svc.createTour(dto, req.user.id); }
   @Patch(':id') @Roles(Role.Admin, Role.Operator)
   update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateTourDto) { return this.svc.updateTour(id, dto); }
   @Delete(':id') @Roles(Role.Admin) remove(@Param('id', ParseIntPipe) id: number) { return this.svc.remove(id); }

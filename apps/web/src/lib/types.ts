@@ -3,20 +3,22 @@ export type Me = { id: number; email: string; name: string; role: Role };
 
 export type Post = {
   id: number; title: string; slug: string; excerpt: string; content: string;
-  published: boolean; authorName: string; createdAt: string;
+  published: boolean; authorName: string; createdById?: number | null; createdAt: string;
 };
+export type BlogSettings = { title: string; description: string };
 export type Resource = {
   id: number; name: string; type: string; quantity: number; unit: string | null;
   status: 'available' | 'in_use' | 'maintenance'; location: string | null; costPerDay: number; notes: string | null;
+  createdById?: number | null;
 };
 export type Tour = {
   id: number; name: string; destination: string; startDate: string; endDate: string; price: number;
   capacity: number; status: 'planned' | 'ongoing' | 'completed' | 'cancelled'; description: string | null;
-  resources: Resource[];
+  resources: Resource[]; createdById?: number | null;
 };
 export type Transaction = {
   id: number; type: 'income' | 'expense'; category: string; amount: number; description: string | null;
-  date: string; tourId: number | null; tour: Tour | null; createdBy: string;
+  date: string; tourId: number | null; tour: Tour | null; createdBy: string; createdById?: number | null;
 };
 export type Summary = {
   income: number; expense: number; balance: number;

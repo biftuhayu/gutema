@@ -1,0 +1,65 @@
+export type NavigationIconName =
+  | 'overview'
+  | 'tours'
+  | 'finance'
+  | 'resources'
+  | 'blog'
+  | 'users'
+  | 'sign-out'
+  | 'more'
+  | 'income'
+  | 'expense'
+  | 'saving'
+  | 'social'
+  | 'investment';
+
+export function NavigationIcon({ name }: { name: NavigationIconName }) {
+  let shape;
+  switch (name) {
+    case 'overview':
+      shape = <><path d="m3 10 9-7 9 7" /><path d="M5 9v11h14V9M9 20v-6h6v6" /></>;
+      break;
+    case 'tours':
+      shape = <><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></>;
+      break;
+    case 'finance':
+      shape = <><rect x="3" y="5" width="18" height="15" rx="2" /><path d="M3 9h18M16 14h2" /><path d="M6 5V3h12v2" /></>;
+      break;
+    case 'resources':
+      shape = <><path d="m3 7 9-4 9 4-9 4-9-4Z" /><path d="M3 7v10l9 4 9-4V7M12 11v10" /></>;
+      break;
+    case 'blog':
+      shape = <><path d="M6 3h9l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" /><path d="M14 3v5h5M8 12h8M8 16h8" /></>;
+      break;
+    case 'users':
+      shape = <><circle cx="9" cy="8" r="3" /><path d="M3 20v-1a6 6 0 0 1 12 0v1H3ZM17 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 5v1h-3" /></>;
+      break;
+    case 'sign-out':
+      shape = <><path d="M10 17l5-5-5-5M15 12H3" /><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" /></>;
+      break;
+    case 'more':
+      shape = <><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></>;
+      break;
+    case 'income':
+      shape = <><path d="M7 17 17 7M7 7h10v10" /><path d="M4 20h16" /></>;
+      break;
+    case 'expense':
+      shape = <><path d="M7 7h10v10M17 7 7 17" /><path d="M4 20h16" /></>;
+      break;
+    case 'saving':
+      shape = <><path d="M5 8h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z" /><path d="M8 8V5h8v3M12 12v4M10 14h4" /></>;
+      break;
+    case 'social':
+      shape = <><circle cx="9" cy="8" r="3" /><path d="M3 20v-1a6 6 0 0 1 12 0v1H3ZM16 5a3 3 0 0 1 0 6M17 14a5 5 0 0 1 4 5v1h-2" /></>;
+      break;
+    case 'investment':
+      shape = <><path d="M3 3v18h18" /><path d="m7 14 4-4 3 3 6-7" /><path d="M16 6h4v4" /></>;
+      break;
+  }
+
+  return (
+    <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {shape}
+    </svg>
+  );
+}

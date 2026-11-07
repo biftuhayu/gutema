@@ -16,6 +16,7 @@ export class Transaction {
   @ManyToOne(() => Tour, (t) => t.transactions, { nullable: true, onDelete: 'SET NULL' })
   @JoinColumn({ name: 'tourId' })
   tour: Relation<Tour> | null;
+  @Column({ type: 'int', nullable: true }) createdById: number | null;
   @Column({ default: '' }) createdBy: string;
   @CreateDateColumn() createdAt: Date;
 }

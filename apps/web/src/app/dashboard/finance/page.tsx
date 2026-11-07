@@ -3,6 +3,7 @@ import { ActionForm } from '@/components/ActionForm';
 import { DeleteButton } from '@/components/Buttons';
 import { api, getMe, money } from '@/lib/api';
 import type { Summary, Tour, Transaction } from '@/lib/types';
+import { NavigationIcon } from '@/components/NavigationIcon';
 import { createExpense, createTransaction, deleteTransaction, updateTransaction } from '../actions';
 
 type SearchParams = Promise<{ date?: string }>;
@@ -67,15 +68,25 @@ export default async function FinancePage({ searchParams }: { searchParams: Sear
   }).format(amount);
 
   return (
-    <div className="finance-page">
-      <header className="page-heading">
-        <div>
-          <p className="eyebrow">MONEY MANAGEMENT</p>
-          <h1>Finance</h1>
-          <p className="page-subtitle">A clear view of your cash flow and day-to-day spending.</p>
-        </div>
-        <span className="date-chip">{dateLabel(today)}</span>
-      </header>
+    <div className="finance-layout">
+      <nav className="finance-sidenav" aria-label="Finance sections">
+        <p className="finance-sidenav-title">Finance</p>
+        <a href="#finance-overview"><NavigationIcon name="finance" />Finance overview</a>
+        <a href="#income"><NavigationIcon name="income" />Income</a>
+        <a href="#expense"><NavigationIcon name="expense" />Expense</a>
+        <a href="#saving"><NavigationIcon name="saving" />Saving</a>
+        <a href="#social-activities"><NavigationIcon name="social" />Social activities</a>
+        <a href="#investment"><NavigationIcon name="investment" />Investment</a>
+      </nav>
+      <div className="finance-page">
+        <header className="page-heading" id="finance-overview">
+          <div>
+            <p className="eyebrow">MONEY MANAGEMENT</p>
+            <h1>Finance</h1>
+            <p className="page-subtitle">A clear view of your cash flow and day-to-day spending.</p>
+          </div>
+          <span className="date-chip">{dateLabel(today)}</span>
+        </header>
 
       <section className="stats finance-stats" aria-label="Financial overview">
         <div className="stat"><span className="stat-label">Total income</span><b className="good">{money(summary.income)}</b><span className="stat-note">All recorded income</span></div>
@@ -85,7 +96,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Sear
       </section>
 
       <section className="finance-columns">
-        <section className="panel expense-form-panel">
+        <section className="panel expense-form-panel" id="expense">
           <div className="section-heading">
             <div>
               <p className="eyebrow">QUICK ENTRY</p>
@@ -274,8 +285,8 @@ export default async function FinancePage({ searchParams }: { searchParams: Sear
         )}
       </section>
 
-      <section className="panel income-panel">
-        <details>
+      <section className="panel income-panel" id="income">
+        <details open>
           <summary className="income-toggle">Record income or another transaction</summary>
           <div className="income-content">
             <ActionForm action={createTransaction} submit="Save transaction">
@@ -296,6 +307,28 @@ export default async function FinancePage({ searchParams }: { searchParams: Sear
           </div>
         </details>
       </section>
+      <section className="panel savings-placeholder" id="saving">
+        <div>
+          <p className="eyebrow">SAVINGS</p>
+          <h2>Saving</h2>
+          <p className="section-copy">Savings tracking is not available yet. This section is ready for a dedicated savings workflow.</p>
+        </div>
+      </section>
+      <section className="panel savings-placeholder" id="social-activities">
+        <div>
+          <p className="eyebrow">COMMUNITY</p>
+          <h2>Social activities</h2>
+          <p className="section-copy">Social activity tracking is not available yet. This section is ready for a dedicated workflow.</p>
+        </div>
+      </section>
+      <section className="panel savings-placeholder" id="investment">
+        <div>
+          <p className="eyebrow">INVESTMENTS</p>
+          <h2>Investment</h2>
+          <p className="section-copy">Investment tracking is not available yet. This section is ready for a dedicated workflow.</p>
+        </div>
+      </section>
+      </div>
     </div>
   );
 }

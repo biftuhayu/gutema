@@ -1,43 +1,83 @@
-import { redirect } from 'next/navigation';
-import { ActionForm } from '@/components/ActionForm';
-import { DeleteButton } from '@/components/Buttons';
-import { api, getMe } from '@/lib/api';
-import type { User } from '@/lib/types';
-import { createUser, deleteUser, toggleUser } from '../actions';
+import { api } from '@/lib/api';
+import type { Post, Resource, Role, Tour, Transaction, User } from '@/lib/types';
+
+type UserActivity = {
+  expenses: number;
+  posts: number;
+  tours: number;
+  resources: number;
+};
+
+function isCreatedBy(
+  createdById: number | null | undefined,
+  legacyName: string | null | undefined,
+  user: User,
+) {
+  return createdById != null ? createdById === user.id : legacyName === user.name;
+}
 
 export default async function UsersPage() {
-  const me = await getMe();
-  if (me.role !== 'admin') redirect('/dashboard'); // admins only
-  const users = await api<User[]>('/users');
+  const [users, expenses, posts, tours, resources] = await Promise.all([
+    api<User[]>('/users'),
+    api<Transaction[]>('/finance/transactions?type=expense'),
+    api<Post[]>('/posts'),
+    api<Tour[]>('/tours'),
+    api<Resource[]>('/resources'),
+  ]);
+  const roleCount = (role: Role) => users.filter((user) => user.role === role).length;
+  const activeCount = users.filter((user) => user.active).length;
+
+  const activityFor = (user: User): UserActivity => ({
+    expenses: expenses.filter((item) => isCreatedBy(item.createdById, item.createdBy, user)).length,
+    posts: posts.filter((item) => isCreatedBy(item.createdById, item.authorName, user)).length,
+    tours: tours.filter((item) => item.createdById === user.id).length,
+    resources: resources.filter((item) => item.createdById === user.id).length,
+  });
+
   return (
     <>
-      <h1>Users</h1>
-      <section className="panel">
-        <h2>Add a user</h2>
-        <ActionForm action={createUser} submit="Create user">
-          <div className="grid">
-            <label>Name<input name="name" required minLength={2} /></label>
-            <label>Email<input name="email" type="email" required /></label>
-            <label>Temporary password<input name="password" type="password" minLength={8} required autoComplete="new-password" /></label>
-            <label>Role
-              <select name="role" defaultValue="operator"><option value="operator">Operator</option><option value="admin">Admin</option></select>
-            </label>
-          </div>
-        </ActionForm>
+      <header className="page-heading">
+        <div>
+          <p className="eyebrow">TEAM ACCESS</p>
+          <h1>User overview</h1>
+          <p className="page-subtitle">Account totals and all-time activity across the workspace.</p>
+        </div>
+      </header>
+
+      <section className="stats" aria-label="User account summary">
+        <div className="stat"><b>{users.length}</b><span>Total accounts</span></div>
+        <div className="stat"><b>{roleCount('admin')}</b><span>Admin accounts</span></div>
+        <div className="stat"><b>{roleCount('operator')}</b><span>Operator accounts</span></div>
+        <div className="stat"><b>{activeCount} of {users.length}</b><span>Active accounts</span></div>
       </section>
 
       <section className="panel scroll">
+        <h2>Activity by account</h2>
+        <p className="section-copy">Counts are all-time records created by each account.</p>
         <table>
-          <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Access</th><th></th><th></th></tr></thead>
-          <tbody>{users.map((u) => (
-            <tr key={u.id}>
-              <td>{u.name}</td><td>{u.email}</td><td><span className={`badge ${u.role}`}>{u.role}</span></td>
-              <td>{u.active ? 'Active' : 'Disabled'}</td>
-              <td>{u.id !== me.id && <form action={toggleUser.bind(null, u.id, u.active)}><button className="link">{u.active ? 'Disable' : 'Enable'}</button></form>}</td>
-              <td>{u.id !== me.id && <DeleteButton action={deleteUser.bind(null, u.id)} what={u.name} />}</td>
+          <thead>
+            <tr>
+              <th>Account</th><th>Role</th><th>Expenses</th><th>Blog posts</th>
+              <th>Tours</th><th>Resources</th><th>Total tasks</th>
             </tr>
-          ))}</tbody>
+          </thead>
+          <tbody>{users.map((user) => {
+            const activity = activityFor(user);
+            const total = activity.expenses + activity.posts + activity.tours + activity.resources;
+            return (
+              <tr key={user.id}>
+                <td>{user.name}</td>
+                <td><span className={`badge ${user.role}`}>{user.role}</span></td>
+                <td>{activity.expenses}</td>
+                <td>{activity.posts}</td>
+                <td>{activity.tours}</td>
+                <td>{activity.resources}</td>
+                <td><strong>{total}</strong></td>
+              </tr>
+            );
+          })}</tbody>
         </table>
+        <p className="activity-note">Existing tours and resources created before activity tracking was added may not have an attributed account.</p>
       </section>
     </>
   );

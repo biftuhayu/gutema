@@ -15,5 +15,6 @@ export class Resource {
   @Column({ type: 'varchar', nullable: true }) location: string | null;
   @Column({ type: 'decimal', precision: 12, scale: 2, default: 0, transformer: decimal }) costPerDay: number;
   @Column({ type: 'text', nullable: true }) notes: string | null;
+  @Column({ type: 'int', nullable: true }) createdById: number | null;
   @CreateDateColumn() createdAt: Date;
 }

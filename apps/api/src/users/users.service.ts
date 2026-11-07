@@ -58,6 +58,12 @@ export class UsersService implements OnModuleInit {
   async update(id: number, dto: UpdateUserDto) {
     const user = await this.findOne(id);
     const { password, ...rest } = dto;
+    if (rest.email) {
+      const email = rest.email.toLowerCase();
+      const existing = await this.repo.findOne({ where: { email } });
+      if (existing && existing.id !== id) throw new ConflictException('Email already in use');
+      rest.email = email;
+    }
     Object.assign(user, rest);
     if (password) user.passwordHash = await bcrypt.hash(password, 10);
     await this.repo.save(user);

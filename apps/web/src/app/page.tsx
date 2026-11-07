@@ -1,27 +1,35 @@
-import Link from 'next/link';
-import { SiteHeader } from '@/components/SiteHeader';
-import { api } from '@/lib/api';
-import type { Post } from '@/lib/types';
+import { redirect } from 'next/navigation';
+import { SignInForm } from '@/components/SignInForm';
+import { getToken } from '@/lib/api';
 
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
-  const posts = await api<Post[]>('/blog').catch(() => [] as Post[]);
+  if (await getToken()) redirect('/dashboard');
+
   return (
-    <>
-      <SiteHeader />
-      <main className="public">
-        <h1>News and travel notes</h1>
-        <p className="meta">Updates from our tour team.</p>
-        {posts.length === 0 && <p className="empty">No posts yet. Sign in to publish the first one.</p>}
-        {posts.map((p) => (
-          <article key={p.id} className="entry">
-            <h2><Link href={`/blog/${p.slug}`}>{p.title}</Link></h2>
-            <p className="meta">{new Date(p.createdAt).toLocaleDateString('en-GB', { dateStyle: 'long' })}{p.authorName && ` by ${p.authorName}`}</p>
-            {p.excerpt && <p>{p.excerpt}</p>}
-          </article>
-        ))}
-      </main>
-    </>
+    <main className="sign-in-page">
+      <section className="sign-in-brand-panel">
+        <div className="sign-in-brand">
+          <span className="sign-in-logo" aria-hidden="true">G</span>
+          <span>Gutema</span>
+        </div>
+        <div className="sign-in-intro">
+          <p className="eyebrow">GUTEMA OPERATIONS</p>
+          <h1>Everything your team needs to keep moving.</h1>
+          <p>Manage tours, resources, finances and team updates in one place.</p>
+        </div>
+        <span className="sign-in-brand-footer">Tours · Resources · Finance</span>
+      </section>
+      <section className="sign-in-panel">
+        <div className="sign-in-card">
+          <p className="eyebrow">WELCOME BACK</p>
+          <h2>Sign in to your account</h2>
+          <p className="sign-in-copy">Use your account username and password to continue.</p>
+          <SignInForm />
+        </div>
+        <footer className="sign-in-footer">Secure workspace for admins and operators</footer>
+      </section>
+    </main>
   );
 }

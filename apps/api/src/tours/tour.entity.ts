@@ -16,6 +16,7 @@ export class Tour {
   @Column({ type: 'int', default: 0 }) capacity: number;
   @Column({ type: 'enum', enum: TourStatus, default: TourStatus.Planned }) status: TourStatus;
   @Column({ type: 'text', nullable: true }) description: string | null;
+  @Column({ type: 'int', nullable: true }) createdById: number | null;
   @ManyToMany(() => Resource) @JoinTable({ name: 'tour_resources' }) resources: Resource[];
   @OneToMany(() => Transaction, (t) => t.tour) transactions: Transaction[];
   @CreateDateColumn() createdAt: Date;

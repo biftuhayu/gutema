@@ -1,0 +1,33 @@
+import { redirect } from 'next/navigation';
+import { ActionForm } from '@/components/ActionForm';
+import { api, getMe } from '@/lib/api';
+import type { BlogSettings } from '@/lib/types';
+import { updateBlogSettings } from '../../actions';
+
+export default async function BlogSettingsPage() {
+  const me = await getMe();
+  if (me.role !== 'admin') redirect('/dashboard/blog/posts');
+  const settings = await api<BlogSettings>('/blog/settings');
+
+  return (
+    <>
+      <header className="page-heading">
+        <div>
+          <p className="eyebrow">BLOG CONFIGURATION</p>
+          <h1>Blog settings</h1>
+          <p className="page-subtitle">Change the title and description shown above published posts.</p>
+        </div>
+      </header>
+      <section className="panel">
+        <ActionForm action={updateBlogSettings} submit="Save settings" resetOnSuccess={false}>
+          <label>Blog title
+            <input name="title" defaultValue={settings.title} maxLength={120} required />
+          </label>
+          <label>Blog description
+            <textarea name="description" defaultValue={settings.description} maxLength={500} />
+          </label>
+        </ActionForm>
+      </section>
+    </>
+  );
+}

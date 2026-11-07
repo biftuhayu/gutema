@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { api } from '@/lib/api';
 import type { FormState } from '@/lib/types';
 
@@ -81,15 +82,23 @@ export async function createPost(_: FormState, f: FormData) {
   return run('/posts', 'POST', {
     title: str(f, 'title'), excerpt: str(f, 'excerpt'), content: str(f, 'content'),
     published: f.get('published') === 'on',
-  }, '/dashboard/posts');
+  }, '/dashboard/blog/posts');
 }
 export async function togglePost(id: number, published: boolean) {
-  await run(`/posts/${id}`, 'PATCH', { published: !published }, '/dashboard/posts');
+  await run(`/posts/${id}`, 'PATCH', { published: !published }, '/dashboard/blog/posts');
   revalidatePath('/');
 }
 export async function deletePost(id: number) {
-  await run(`/posts/${id}`, 'DELETE', undefined, '/dashboard/posts');
+  await run(`/posts/${id}`, 'DELETE', undefined, '/dashboard/blog/posts');
+  revalidatePath('/dashboard/blog/view');
   revalidatePath('/');
+}
+export async function updateBlogSettings(_: FormState, f: FormData) {
+  const result = await run('/posts/settings', 'PATCH', {
+    title: str(f, 'title'), description: str(f, 'description') ?? '',
+  }, '/dashboard/blog/settings');
+  if (result?.ok) revalidatePath('/dashboard/blog/view');
+  return result;
 }
 
 // ---- users (admin) ----
@@ -97,6 +106,15 @@ export async function createUser(_: FormState, f: FormData) {
   return run('/users', 'POST', {
     name: str(f, 'name'), email: str(f, 'email'), password: str(f, 'password'), role: str(f, 'role'),
   }, '/dashboard/users');
+}
+export async function updateUser(id: number, _: FormState, f: FormData) {
+  const result = await run(`/users/${id}`, 'PATCH', {
+    name: str(f, 'name'), email: str(f, 'email'), password: str(f, 'password'), role: str(f, 'role'),
+  }, '/dashboard/users/manage');
+  if (!result?.ok) return result;
+  revalidatePath('/dashboard/users/manage');
+  revalidatePath('/dashboard/users');
+  redirect('/dashboard/users/manage');
 }
 export async function toggleUser(id: number, active: boolean) {
   await run(`/users/${id}`, 'PATCH', { active: !active }, '/dashboard/users');

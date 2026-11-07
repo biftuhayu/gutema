@@ -8,6 +8,7 @@ export class Post {
   @Column({ default: '' }) excerpt: string;
   @Column({ type: 'text' }) content: string;
   @Column({ default: false }) published: boolean;
+  @Column({ type: 'int', nullable: true }) createdById: number | null;
   @Column({ default: '' }) authorName: string;
   @CreateDateColumn() createdAt: Date;
   @UpdateDateColumn() updatedAt: Date;

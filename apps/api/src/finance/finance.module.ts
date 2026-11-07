@@ -75,7 +75,7 @@ export class FinanceController {
 
   @Post('transactions') @Roles(Role.Admin, Role.Operator)
   create(@Body() dto: CreateTransactionDto, @Req() req: any) {
-    return this.svc.create({ ...dto, createdBy: req.user.name });
+    return this.svc.create({ ...dto, createdById: req.user.id, createdBy: req.user.name });
   }
 
   @Patch('transactions/:id') @Roles(Role.Admin, Role.Operator)

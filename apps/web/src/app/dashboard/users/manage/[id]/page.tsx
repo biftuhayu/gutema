@@ -1,0 +1,43 @@
+import { notFound, redirect } from 'next/navigation';
+import { ActionForm } from '@/components/ActionForm';
+import { api, getMe } from '@/lib/api';
+import type { User } from '@/lib/types';
+import { updateUser } from '../../../actions';
+
+export default async function EditUserPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id: idParam } = await params;
+  const id = Number(idParam);
+  if (!Number.isInteger(id) || id < 1) notFound();
+
+  const [me, users] = await Promise.all([getMe(), api<User[]>('/users')]);
+  const user = users.find((item) => item.id === id);
+  if (!user) notFound();
+  if (user.id === me.id) redirect('/dashboard/users/manage');
+
+  return (
+    <>
+      <header className="page-heading">
+        <div>
+          <p className="eyebrow">TEAM ACCESS</p>
+          <h1>Edit user</h1>
+          <p className="page-subtitle">Update {user.name}’s account details and access.</p>
+        </div>
+      </header>
+      <section className="panel">
+        <ActionForm action={updateUser.bind(null, user.id)} submit="Save changes" resetOnSuccess={false}>
+          <div className="grid">
+            <label>Name<input name="name" required minLength={2} defaultValue={user.name} /></label>
+            <label>Email<input name="email" type="email" required defaultValue={user.email} /></label>
+            <label>New password<input name="password" type="password" minLength={8} autoComplete="new-password" placeholder="Leave blank to keep current password" /></label>
+            <label>Role
+              <select name="role" defaultValue={user.role}>
+                <option value="operator">Operator</option><option value="admin">Admin</option>
+              </select>
+            </label>
+          </div>
+        </ActionForm>
+        <a className="link" href="/dashboard/users/manage">Cancel</a>
+      </section>
+    </>
+  );
+}

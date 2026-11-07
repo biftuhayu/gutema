@@ -5,25 +5,33 @@ import { getMe } from '@/lib/api';
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const me = await getMe();
   const links = [
-    { href: '/dashboard', label: 'Overview' },
-    { href: '/dashboard/tours', label: 'Tours' },
-    { href: '/dashboard/resources', label: 'Resources' },
-    { href: '/dashboard/finance', label: 'Finance' },
-    { href: '/dashboard/posts', label: 'Blog posts' },
-    ...(me.role === 'admin' ? [{ href: '/dashboard/users', label: 'Users' }] : []),
+    { href: '/dashboard', label: 'Overview', icon: 'overview' as const },
+    { href: '/dashboard/tours', label: 'Tours', icon: 'tours' as const },
+    { href: '/dashboard/finance', label: 'Finance', icon: 'finance' as const },
+  ];
+  const moreLinks = [
+    { href: '/dashboard/resources', label: 'Resources', icon: 'resources' as const },
+    { href: '/dashboard/blog/posts', label: 'Blog', icon: 'blog' as const },
+    ...(me.role === 'admin' ? [{ href: '/dashboard/users', label: 'Users', icon: 'users' as const }] : []),
   ];
   return (
     <div className="shell">
-      <aside className="sidebar">
-        <Link href="/" className="brand">TourDesk</Link>
-        <Nav links={links} />
-        <div className="who">
-          <div>{me.name}</div>
-          <span className={`badge ${me.role}`}>{me.role}</span>
-          <p style={{ marginTop: '.75rem' }}><a href="/logout">Sign out</a></p>
+      <header className="dashboard-topbar">
+        <div className="dashboard-header-inner">
+          <Link href="/dashboard" className="dashboard-brand">
+            <span className="dashboard-logo" aria-hidden="true">G</span>
+            <span>Gutema</span>
+          </Link>
+          <Nav links={links} moreLinks={moreLinks} name={me.name} role={me.role} />
         </div>
-      </aside>
-      <main className="main">{children}</main>
+      </header>
+      <main className="main">
+        <div className="dashboard-content">{children}</div>
+        <footer className="dashboard-footer">
+          <span>Gutema Operations</span>
+          <span>Workspace for admins and operators</span>
+        </footer>
+      </main>
     </div>
   );
 }
