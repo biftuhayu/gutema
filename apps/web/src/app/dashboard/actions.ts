@@ -44,6 +44,18 @@ export async function createTransaction(_: FormState, f: FormData) {
     date: str(f, 'date'), description: str(f, 'description'), tourId: num(f, 'tourId'),
   }, '/dashboard/finance');
 }
+export async function createExpense(_: FormState, f: FormData) {
+  return run('/finance/transactions', 'POST', {
+    type: 'expense', category: str(f, 'category'), amount: num(f, 'amount'),
+    date: str(f, 'date'), description: str(f, 'description'), tourId: num(f, 'tourId'),
+  }, '/dashboard/finance');
+}
+export async function updateTransaction(id: number, _: FormState, f: FormData) {
+  return run(`/finance/transactions/${id}`, 'PATCH', {
+    category: str(f, 'category'), amount: num(f, 'amount'), date: str(f, 'date'),
+    description: str(f, 'description'), tourId: num(f, 'tourId'),
+  }, '/dashboard/finance');
+}
 export async function deleteTransaction(id: number) {
   await run(`/finance/transactions/${id}`, 'DELETE', undefined, '/dashboard/finance');
 }

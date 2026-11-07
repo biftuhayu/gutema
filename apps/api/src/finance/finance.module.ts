@@ -13,11 +13,13 @@ export class FinanceService extends CrudService<Transaction> {
     super(repo);
   }
 
-  list(type?: string, tourId?: number) {
-    const where: any = {};
-    if (type) where.type = type;
-    if (tourId) where.tourId = tourId;
-    return this.repo.find({ where, relations: ['tour'], order: { date: 'DESC', id: 'DESC' } });
+  list(type?: string, tourId?: number, from?: string, to?: string) {
+    const query = this.repo.createQueryBuilder('transaction').leftJoinAndSelect('transaction.tour', 'tour');
+    if (type) query.andWhere('transaction.type = :type', { type });
+    if (tourId) query.andWhere('transaction.tourId = :tourId', { tourId });
+    if (from) query.andWhere('transaction.date >= :from', { from });
+    if (to) query.andWhere('transaction.date <= :to', { to });
+    return query.orderBy('transaction.date', 'DESC').addOrderBy('transaction.id', 'DESC').getMany();
   }
 
   async summary() {
@@ -62,8 +64,13 @@ export class FinanceController {
   @Get('summary') summary() { return this.svc.summary(); }
 
   @Get('transactions')
-  list(@Query('type') type?: string, @Query('tourId') tourId?: string) {
-    return this.svc.list(type, tourId ? Number(tourId) : undefined);
+  list(
+    @Query('type') type?: string,
+    @Query('tourId') tourId?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
+    return this.svc.list(type, tourId ? Number(tourId) : undefined, from, to);
   }
 
   @Post('transactions') @Roles(Role.Admin, Role.Operator)

@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import type { Me } from './types';
 
 export const API_URL = process.env.API_URL ?? 'http://localhost:4000/api';
-export const TOKEN_COOKIE = 'tms_token';
+export const TOKEN_COOKIE = 'gutema_token';
 
 export async function getToken() {
   return (await cookies()).get(TOKEN_COOKIE)?.value;

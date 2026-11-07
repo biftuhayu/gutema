@@ -4,7 +4,7 @@ services:
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: rootpass
-      MYSQL_DATABASE: tms
+      MYSQL_DATABASE: gutema
     ports:
       - "3306:3306"
     volumes:

@@ -21,7 +21,7 @@ import { UsersModule } from './users/users.module';
         port: Number(c.get<string>('DB_PORT', '3306')),
         username: c.get<string>('DB_USER', 'root'),
         password: c.get<string>('DB_PASS', ''),
-        database: c.get<string>('DB_NAME', 'tms'),
+        database: c.get<string>('DB_NAME', 'gutema'),
         autoLoadEntities: true,
         synchronize: c.get<string>('DB_SYNC', 'true') === 'true',
       }),
