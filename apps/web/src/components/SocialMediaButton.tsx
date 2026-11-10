@@ -1,47 +1,46 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import type { SimpleIcon } from 'simple-icons';
+import {
+  siFacebook,
+  siInstagram,
+  siTiktok,
+  siTelegram,
+  siWhatsapp,
+  siWechat,
+  siX,
+  siYoutube,
+} from 'simple-icons';
 
 type SocialLink = { name: string; icon: string; href: string };
 
-function PlatformIcon({ name, fallback }: { name: string; fallback: string }) {
-  if (name === 'WhatsApp') {
-    return (
-      <svg className="h-8 w-8 fill-none stroke-current stroke-[1.8] stroke-linecap-round stroke-linejoin-round" viewBox="0 0 32 32" aria-hidden="true">
-        <path d="M7 6.5h15a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4h-5l-5 4v-4H7a4 4 0 0 1-4-4v-8a4 4 0 0 1 4-4Z" />
-        <path d="M11 12h10M11 16h7" />
-      </svg>
-    );
-  }
-  if (name === 'Telegram') {
-    return (
-      <svg className="h-8 w-8 fill-none stroke-current stroke-[1.8] stroke-linecap-round stroke-linejoin-round" viewBox="0 0 32 32" aria-hidden="true">
-        <path d="M12.5 19.5 20 12m-9.5 5.5-2.2-.8a1.8 1.8 0 0 1 0-3.4l9.9-4.1a1.8 1.8 0 0 1 2.4 2.3l-4.1 10a1.8 1.8 0 0 1-3.4 0l-.8-2.2-2.2-.8Z" />
-      </svg>
-    );
-  }
-  return <span aria-hidden="true">{fallback}</span>;
-}
+const PLATFORM_ICONS: Record<string, SimpleIcon> = {
+  Facebook: siFacebook,
+  Instagram: siInstagram,
+  TikTok: siTiktok,
+  Telegram: siTelegram,
+  WhatsApp: siWhatsapp,
+  WeChat: siWechat,
+  X: siX,
+  YouTube: siYoutube,
+};
 
-function platformIconColor(name: string) {
-  switch (name) {
-    case 'WhatsApp':
-    case 'WeChat':
-      return 'bg-green-500';
-    case 'LinkedIn':
-      return 'bg-sky-700';
-    case 'Facebook':
-      return 'bg-blue-600';
-    case 'Instagram':
-      return 'bg-pink-600';
-    case 'YouTube':
-      return 'bg-red-600';
-    case 'TikTok':
-    case 'X':
-      return 'bg-neutral-950';
-    default:
-      return 'bg-sky-500';
+function PlatformIcon({ name, fallback }: { name: string; fallback: string }) {
+  if (name === 'LinkedIn') {
+    return (
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="#0A66C2" style={{ display: 'block', flexShrink: 0 }} aria-hidden="true">
+        <path d="M5 9h3v10H5zm1.5-5a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5ZM10 9h2.9v1.4h.04A3.2 3.2 0 0 1 15.8 8.8c3.1 0 3.7 2 3.7 4.5V19h-3v-5.05c0-1.2-.02-2.75-1.68-2.75-1.68 0-1.94 1.3-1.94 2.66V19H10V9Z" />
+      </svg>
+    );
   }
+  const icon = PLATFORM_ICONS[name];
+  if (!icon) return <span className="grid h-14 w-14 shrink-0 place-items-center text-xl font-bold text-primary" aria-hidden="true">{fallback}</span>;
+  return (
+    <svg width="40" height="40" viewBox="0 0 24 24" fill={`#${icon.hex}`} style={{ display: 'block', flexShrink: 0, overflow: 'visible' }} aria-hidden="true">
+      <path d={icon.path} />
+    </svg>
+  );
 }
 
 export function SocialMediaButton({ links }: { links: SocialLink[] }) {
@@ -93,9 +92,7 @@ export function SocialMediaButton({ links }: { links: SocialLink[] }) {
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  <span className={`grid h-14 w-14 shrink-0 place-items-center rounded-full text-base font-bold text-white ${platformIconColor(name)}`}>
-                    <PlatformIcon name={name} fallback={icon} />
-                  </span>
+                  <PlatformIcon name={name} fallback={icon} />
                   <span>{name}</span>
                 </a>
               ))}
@@ -112,13 +109,24 @@ export function SocialMediaButton({ links }: { links: SocialLink[] }) {
         onClick={() => setOpen((current) => !current)}
       >
         {open ? (
-          <svg className="h-full w-full rounded-full border-[3px] border-white p-3 fill-none stroke-current stroke-2 stroke-linecap-round" viewBox="0 0 24 24" aria-hidden="true">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" style={{ position: 'absolute', top: '50%', left: '50%', display: 'block', transform: 'translate(-50%, -50%)' }} aria-hidden="true">
             <path d="m6 6 12 12M18 6 6 18" />
           </svg>
         ) : (
-          <svg className="h-full w-full rounded-full border-[3px] border-white p-3 fill-none stroke-current stroke-[1.8] stroke-linecap-round stroke-linejoin-round" viewBox="0 0 32 32" aria-hidden="true">
-            <path d="M7 6.5h15a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4h-5l-5 4v-4H7a4 4 0 0 1-4-4v-8a4 4 0 0 1 4-4Z" />
-            <path d="M11 12h10M11 16h7" />
+          <svg
+            width="36"
+            height="36"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#fff"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            style={{ position: 'absolute', top: '50%', left: '50%', display: 'block', transform: 'translate(-50%, -50%)' }}
+            aria-hidden="true"
+          >
+            <path d="M5 4.5h11.5A3.5 3.5 0 0 1 20 8v7a3.5 3.5 0 0 1-3.5 3.5H13l-4.5 3v-3H5A3.5 3.5 0 0 1 1.5 15V8A3.5 3.5 0 0 1 5 4.5Z" />
+            <path d="M8 9.5h6M8 13h4" />
           </svg>
         )}
       </button>
