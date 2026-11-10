@@ -77,6 +77,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Sear
         <a href="#saving"><NavigationIcon name="saving" />Saving</a>
         <a href="#social-activities"><NavigationIcon name="social" />Social activities</a>
         <a href="#investment"><NavigationIcon name="investment" />Investment</a>
+        <a href="#debt"><NavigationIcon name="debt" />Debt</a>
       </nav>
       <div className="finance-page">
         <header className="page-heading" id="finance-overview">
@@ -326,6 +327,13 @@ export default async function FinancePage({ searchParams }: { searchParams: Sear
           <p className="eyebrow">INVESTMENTS</p>
           <h2>Investment</h2>
           <p className="section-copy">Investment tracking is not available yet. This section is ready for a dedicated workflow.</p>
+        </div>
+      </section>
+      <section className="panel savings-placeholder" id="debt">
+        <div>
+          <p className="eyebrow">DEBT MANAGEMENT</p>
+          <h2>Debt management</h2>
+          <p className="section-copy">Use this area to manage outstanding balances, repayment plans, due dates, and payment history. Debt tracking is not available yet.</p>
         </div>
       </section>
       </div>

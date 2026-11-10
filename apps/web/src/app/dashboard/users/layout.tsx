@@ -8,11 +8,11 @@ export default async function UsersLayout({ children }: { children: React.ReactN
 
   return (
     <div className="user-management-layout">
-      <nav className="finance-sidenav user-sidenav" aria-label="User management">
-        <p className="finance-sidenav-title">Users</p>
-        <a href="/dashboard/users"><NavigationIcon name="overview" />User overview</a>
-        <a href="/dashboard/users/create"><NavigationIcon name="users" />Create user</a>
-        <a href="/dashboard/users/manage"><NavigationIcon name="users" />Manage users</a>
+      <nav className="finance-sidenav user-sidenav" aria-label="Account management">
+        <p className="finance-sidenav-title">Accounts</p>
+        <a href="/dashboard/users"><NavigationIcon name="overview" />Account overview</a>
+        <a href="/dashboard/users/create"><NavigationIcon name="users" />Create account</a>
+        <a href="/dashboard/users/manage"><NavigationIcon name="users" />Manage accounts</a>
       </nav>
       <div className="user-management-content">{children}</div>
     </div>

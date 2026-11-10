@@ -13,7 +13,9 @@ pnpm dev:api    # http://localhost:4000/api
 pnpm dev:web    # http://localhost:3000
 ```
 
-On first start the API creates the admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD`. Sign in at `/login`, then add operators under **Users**.
+Profile photo uploads allow images up to 5 MB. Sign-in photo slides support up to 10 images per batch, 5 MB each, and 12 MB total. Configure MySQL with `max_allowed_packet` of at least 16 MB (the bundled Docker service uses 16 MB). For an external MySQL server, update its server configuration and restart MySQL.
+
+On first start the API creates the admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD`. Sign in at `/`, then add operators under **Accounts**.
 
 Admins can review account totals and all-time expense, blog post, tour, and resource creation counts on **Users → User overview**. New records track their creator account; older expenses and posts can use their saved creator names, but existing tours and resources have no creator history and are not attributed.
 
@@ -21,7 +23,8 @@ Admins can review account totals and all-time expense, blog post, tour, and reso
 
 | Area | Public | Operator | Admin |
 |---|---|---|---|
-| Blog posts and Blog view (`/dashboard/blog/posts`, `/dashboard/blog/view`) | no | yes | yes |
+| Published blog posts | yes | yes | yes |
+| Blog view (`/dashboard/blog/view`) | no | yes | yes |
 | Blog settings (`/dashboard/blog/settings`) | no | no | yes |
 | Dashboard overview | no | yes | yes |
 | Tours, resources, finance: view, add, edit | no | yes | yes |
@@ -30,7 +33,7 @@ Admins can review account totals and all-time expense, blog post, tour, and reso
 | Users: create, disable, delete | no | no | yes |
 
 Rules live in the API (`@Roles(...)` on each route), so they hold even if someone calls the API directly. The UI only hides what a role can't do.
-Every API route requires login unless marked `@Public()` (only login is public).
+Every API route requires login unless marked `@Public()` (login and published blog content are public).
 
 ## Layout
 
@@ -47,6 +50,13 @@ apps/web/src
 ## Before production
 
 - Set `DB_SYNC=false` and add migrations. `synchronize` is on for development only.
+- Include the nullable `profilePhoto` (`LONGBLOB`) and `profilePhotoMimeType` columns on `users` in the production migration.
+- Include the nullable `sliderPostIds` column on `blog_settings` in the production migration.
+- Include nullable `siteLogo` (`LONGBLOB`), `siteLogoMimeType` (`VARCHAR(32)`), `siteFavicon` (`LONGBLOB`), and `siteAppleIcon` (`LONGBLOB`) columns on `blog_settings` for cross-browser site icons.
+- The dashboard logo upload also writes the ICO to `apps/web/public/favicon.ico`; the web runtime needs permission to update that file.
+- Include the nullable `sliderPhoto` (`LONGBLOB`) and `sliderPhotoMimeType` columns on `posts` in the production migration.
+- Include the nullable `sliderPhotoTitle` (`VARCHAR(160)`) and `sliderPhotoDescription` (`TEXT`) columns, the `sliderPhotoCropX` and `sliderPhotoCropY` (`INT`, default 50) columns, and `sliderPhotoRotation` (`INT`, default 0) on `posts` in the production migration.
+- Create the standalone `blog_slider_photos` table for sign-in slides, with `image` (`LONGBLOB`), `mimeType`, `title`, `description`, `cropX` and `cropY` (`INT`, default 50), `rotation` (`INT`, default 0), and `createdAt` columns. When upgrading an existing database, retain its existing photo rows and drop the obsolete `postId` column and index.
 - Include the nullable `createdById` columns on transactions, posts, tours, and resources in the production migration.
 - Use a long random `JWT_SECRET` and change the seeded admin password.
 - Serve the web app over HTTPS (the login cookie is `secure` in production).

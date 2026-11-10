@@ -100,7 +100,6 @@ export async function updateBlogSettings(_: FormState, f: FormData) {
   if (result?.ok) revalidatePath('/dashboard/blog/view');
   return result;
 }
-
 // ---- users (admin) ----
 export async function createUser(_: FormState, f: FormData) {
   return run('/users', 'POST', {
@@ -121,4 +120,15 @@ export async function toggleUser(id: number, active: boolean) {
 }
 export async function deleteUser(id: number) {
   await run(`/users/${id}`, 'DELETE', undefined, '/dashboard/users');
+}
+
+export async function updateProfile(_: FormState, f: FormData) {
+  const result = await run('/auth/me', 'PATCH', {
+    name: str(f, 'name'), email: str(f, 'email'), password: str(f, 'password'),
+  }, '/dashboard/profile');
+  if (result?.ok) {
+    revalidatePath('/dashboard');
+    revalidatePath('/dashboard/profile');
+  }
+  return result;
 }

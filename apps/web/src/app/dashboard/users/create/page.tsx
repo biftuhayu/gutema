@@ -7,12 +7,12 @@ export default function CreateUserPage() {
       <header className="page-heading">
         <div>
           <p className="eyebrow">TEAM ACCESS</p>
-          <h1>Create user</h1>
+          <h1>Create account</h1>
           <p className="page-subtitle">Create an account for an administrator or operator.</p>
         </div>
       </header>
       <section className="panel">
-        <ActionForm action={createUser} submit="Create user">
+        <ActionForm action={createUser} submit="Create account">
           <div className="grid">
             <label>Name<input name="name" required minLength={2} /></label>
             <label>Email<input name="email" type="email" required /></label>

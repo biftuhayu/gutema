@@ -1,58 +1,86 @@
 import { ActionForm } from '@/components/ActionForm';
 import { DeleteButton, StatusSelect } from '@/components/Buttons';
+import { NavigationIcon } from '@/components/NavigationIcon';
 import { api, getMe, money } from '@/lib/api';
-import type { Resource, Tour } from '@/lib/types';
+import type { Resource, Role, Tour } from '@/lib/types';
 import { createTour, deleteTour, setTourStatus } from '../actions';
 
 const STATUS = ['planned', 'ongoing', 'completed', 'cancelled'].map((s) => ({ value: s, label: s[0].toUpperCase() + s.slice(1) }));
 
-export default async function ToursPage() {
-  const [me, tours, resources] = await Promise.all([getMe(), api<Tour[]>('/tours'), api<Resource[]>('/resources')]);
-  const profits = await Promise.all(tours.map((t) => api<{ profit: number }>(`/tours/${t.id}/money`).then((m) => m.profit)));
+function ToursTable({ entries, role }: { entries: { tour: Tour; profit: number }[]; role: Role }) {
+  if (entries.length === 0) return <p className="empty">No tours in this section yet.</p>;
 
   return (
-    <>
-      <h1>Tours</h1>
-      <section className="panel">
-        <h2>Plan a tour</h2>
-        <ActionForm action={createTour} submit="Create tour">
-          <div className="grid">
-            <label>Name<input name="name" required minLength={2} /></label>
-            <label>Destination<input name="destination" required minLength={2} /></label>
-            <label>Start date<input name="startDate" type="date" required /></label>
-            <label>End date<input name="endDate" type="date" required /></label>
-            <label>Price per person<input name="price" type="number" min={0} step="0.01" defaultValue={0} /></label>
-            <label>Capacity<input name="capacity" type="number" min={0} defaultValue={0} /></label>
-          </div>
-          <label>Description<input name="description" /></label>
-          {resources.length > 0 && (
-            <fieldset className="check" style={{ border: 0, padding: 0, margin: 0 }}>
-              <legend className="meta">Resources for this tour</legend>
-              {resources.map((r) => (
-                <label key={r.id}><input type="checkbox" name="resourceIds" value={r.id} />{r.name}</label>
-              ))}
-            </fieldset>
-          )}
-        </ActionForm>
-      </section>
+    <table>
+      <thead><tr><th>Tour</th><th>Destination</th><th>Dates</th><th className="num">Price</th><th className="num">Seats</th><th>Resources</th><th className="num">Profit</th><th>Status</th><th></th></tr></thead>
+      <tbody>{entries.map(({ tour, profit }) => {
+        return (
+          <tr key={tour.id}>
+            <td>{tour.name}</td><td>{tour.destination}</td><td>{tour.startDate} to {tour.endDate}</td>
+            <td className="num">{money(tour.price)}</td><td className="num">{tour.capacity}</td>
+            <td className="wrap">{tour.resources.map((resource) => resource.name).join(', ') || '-'}</td>
+            <td className={`num ${profit >= 0 ? 'good' : 'bad'}`}>{money(profit)}</td>
+            <td><StatusSelect action={setTourStatus.bind(null, tour.id)} name="status" value={tour.status} options={STATUS} /></td>
+            <td>{role === 'admin' && <DeleteButton action={deleteTour.bind(null, tour.id)} what={tour.name} />}</td>
+          </tr>
+        );
+      })}</tbody>
+    </table>
+  );
+}
 
-      <section className="panel scroll">
-        {tours.length === 0 ? <p className="empty">No tours yet. Plan your first one above.</p> : (
-          <table>
-            <thead><tr><th>Tour</th><th>Destination</th><th>Dates</th><th className="num">Price</th><th className="num">Seats</th><th>Resources</th><th className="num">Profit</th><th>Status</th><th></th></tr></thead>
-            <tbody>{tours.map((t, i) => (
-              <tr key={t.id}>
-                <td>{t.name}</td><td>{t.destination}</td><td>{t.startDate} to {t.endDate}</td>
-                <td className="num">{money(t.price)}</td><td className="num">{t.capacity}</td>
-                <td className="wrap">{t.resources.map((r) => r.name).join(', ') || '-'}</td>
-                <td className={`num ${profits[i] >= 0 ? 'good' : 'bad'}`}>{money(profits[i])}</td>
-                <td><StatusSelect action={setTourStatus.bind(null, t.id)} name="status" value={t.status} options={STATUS} /></td>
-                <td>{me.role === 'admin' && <DeleteButton action={deleteTour.bind(null, t.id)} what={t.name} />}</td>
-              </tr>
-            ))}</tbody>
-          </table>
-        )}
-      </section>
-    </>
+export default async function ToursPage() {
+  const [me, tours, resources] = await Promise.all([getMe(), api<Tour[]>('/tours'), api<Resource[]>('/resources')]);
+  const tourProfits = await Promise.all(tours.map((tour) => api<{ profit: number }>(`/tours/${tour.id}/money`).then((result) => result.profit)));
+  const entries = tours.map((tour, index) => ({ tour, profit: tourProfits[index] }));
+  const overviewTours = entries.filter(({ tour }) => tour.status !== 'completed');
+  const visitedTours = entries.filter(({ tour }) => tour.status === 'completed');
+
+  return (
+    <div className="finance-layout">
+      <nav className="finance-sidenav" aria-label="Tour sections">
+        <p className="finance-sidenav-title">Tours</p>
+        <a href="#tour-overview"><NavigationIcon name="overview" />Tour overview</a>
+        <a href="#plan-a-tour"><NavigationIcon name="tours" />Plan a tour</a>
+        <a href="#visited"><NavigationIcon name="overview" />Visited</a>
+      </nav>
+      <div className="finance-page">
+        <h1>Tours</h1>
+        <section className="panel scroll" id="tour-overview">
+          <h2>Tour overview</h2>
+          {overviewTours.length === 0 ? <p className="empty">No upcoming tours yet. Plan your first one below.</p> : (
+            <ToursTable entries={overviewTours} role={me.role} />
+          )}
+        </section>
+
+        <section className="panel" id="plan-a-tour">
+          <h2>Plan a tour</h2>
+          <ActionForm action={createTour} submit="Create tour">
+            <div className="grid">
+              <label>Name<input name="name" required minLength={2} /></label>
+              <label>Destination<input name="destination" required minLength={2} /></label>
+              <label>Start date<input name="startDate" type="date" required /></label>
+              <label>End date<input name="endDate" type="date" required /></label>
+              <label>Price per person<input name="price" type="number" min={0} step="0.01" defaultValue={0} /></label>
+              <label>Capacity<input name="capacity" type="number" min={0} defaultValue={0} /></label>
+            </div>
+            <label>Description<input name="description" /></label>
+            {resources.length > 0 && (
+              <fieldset className="check" style={{ border: 0, padding: 0, margin: 0 }}>
+                <legend className="meta">Resources for this tour</legend>
+                {resources.map((resource) => (
+                  <label key={resource.id}><input type="checkbox" name="resourceIds" value={resource.id} />{resource.name}</label>
+                ))}
+              </fieldset>
+            )}
+          </ActionForm>
+        </section>
+
+        <section className="panel scroll" id="visited">
+          <h2>Visited</h2>
+          <ToursTable entries={visitedTours} role={me.role} />
+        </section>
+      </div>
+    </div>
   );
 }

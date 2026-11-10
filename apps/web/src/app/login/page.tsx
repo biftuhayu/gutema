@@ -1,11 +1,5 @@
-import { SignInForm } from '@/components/SignInForm';
+import { redirect } from 'next/navigation';
 
 export default function LoginPage() {
-  return (
-    <main className="login">
-      <h1>Sign in</h1>
-      <p className="meta">For admins and operators.</p>
-      <SignInForm />
-    </main>
-  );
+  redirect('/');
 }

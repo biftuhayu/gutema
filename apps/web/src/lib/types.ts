@@ -4,8 +4,16 @@ export type Me = { id: number; email: string; name: string; role: Role };
 export type Post = {
   id: number; title: string; slug: string; excerpt: string; content: string;
   published: boolean; authorName: string; createdById?: number | null; createdAt: string;
+  sliderPhotoMimeType?: string | null; sliderPhotoTitle?: string | null; sliderPhotoDescription?: string | null;
+  sliderPhotos?: { id: number; title: string; description: string }[];
 };
 export type BlogSettings = { title: string; description: string };
+export type SliderPhoto = {
+  id: string; photoId: number | null;
+  legacyPostId: number | null; createdAt: string;
+  photoUrl: string; photoTitle: string; photoDescription: string;
+  cropX: number; cropY: number; rotation: number;
+};
 export type Resource = {
   id: number; name: string; type: string; quantity: number; unit: string | null;
   status: 'available' | 'in_use' | 'maintenance'; location: string | null; costPerDay: number; notes: string | null;

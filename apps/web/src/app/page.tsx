@@ -1,34 +1,33 @@
 import { redirect } from 'next/navigation';
 import { SignInForm } from '@/components/SignInForm';
-import { getToken } from '@/lib/api';
+import { SignInMarquee } from '@/components/SignInMarquee';
+import { api, getToken } from '@/lib/api';
+import type { SliderPhoto } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
   if (await getToken()) redirect('/dashboard');
+  const slides = await api<SliderPhoto[]>('/blog/slider').catch((error: unknown) => {
+    console.error('Unable to load sign-in featured stories:', error);
+    return [];
+  });
 
   return (
     <main className="sign-in-page">
       <section className="sign-in-brand-panel">
-        <div className="sign-in-brand">
-          <span className="sign-in-logo" aria-hidden="true">G</span>
-          <span>Gutema</span>
-        </div>
-        <div className="sign-in-intro">
-          <p className="eyebrow">GUTEMA OPERATIONS</p>
-          <h1>Everything your team needs to keep moving.</h1>
-          <p>Manage tours, resources, finances and team updates in one place.</p>
-        </div>
-        <span className="sign-in-brand-footer">Tours · Resources · Finance</span>
+        {slides.length > 0
+          ? <SignInMarquee slides={slides} />
+          : <p className="sign-in-empty-slides">No slide photos yet.</p>}
       </section>
       <section className="sign-in-panel">
+        <div className="sign-in-site-logo">
+          <img src="/favicon.ico" alt="Gutema logo" />
+        </div>
         <div className="sign-in-card">
-          <p className="eyebrow">WELCOME BACK</p>
-          <h2>Sign in to your account</h2>
-          <p className="sign-in-copy">Use your account username and password to continue.</p>
+          <h2>Sign in</h2>
           <SignInForm />
         </div>
-        <footer className="sign-in-footer">Secure workspace for admins and operators</footer>
       </section>
     </main>
   );

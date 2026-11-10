@@ -7,6 +7,8 @@ export class User {
   @Column({ unique: true }) email: string;
   @Column() name: string;
   @Column({ select: false }) passwordHash: string;
+  @Column({ type: 'longblob', nullable: true, select: false }) profilePhoto: Buffer | null;
+  @Column({ type: 'varchar', length: 32, nullable: true, select: false }) profilePhotoMimeType: string | null;
   @Column({ type: 'enum', enum: Role, default: Role.Operator }) role: Role;
   @Column({ default: true }) active: boolean;
   @CreateDateColumn() createdAt: Date;

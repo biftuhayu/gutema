@@ -19,7 +19,7 @@ export default async function EditUserPage({ params }: { params: Promise<{ id: s
       <header className="page-heading">
         <div>
           <p className="eyebrow">TEAM ACCESS</p>
-          <h1>Edit user</h1>
+          <h1>Edit account</h1>
           <p className="page-subtitle">Update {user.name}’s account details and access.</p>
         </div>
       </header>

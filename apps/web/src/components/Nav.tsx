@@ -18,8 +18,9 @@ export function Nav({
   const path = usePathname();
   const moreMenuRef = useRef<HTMLDetailsElement>(null);
   const isActive = (href: string) => href === '/dashboard' ? path === href : path.startsWith(href);
-  const moreActive = moreLinks.some((link) => isActive(link.href));
-  const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
+  const moreActive = moreLinks.some((link) => isActive(link.href))
+    || isActive('/dashboard/profile')
+    || isActive('/dashboard/settings');
 
   useEffect(() => {
     if (moreMenuRef.current) moreMenuRef.current.open = false;
@@ -39,18 +40,24 @@ export function Nav({
       ))}
       <details ref={moreMenuRef} className="dashboard-more">
         <summary className={moreActive ? 'is-active account-trigger' : 'account-trigger'} aria-label={`${name}, ${role} account menu`}>
-          <span className="account-avatar" aria-hidden="true">{initials}</span>
-          <span className="account-trigger-role">{role}</span>
+          <span className="account-trigger-role">More</span>
           <span className="more-chevron" aria-hidden="true" />
         </summary>
         <div className="dashboard-more-menu">
-          <p className="dashboard-account-name">{name}<span className={`badge ${role}`}>{role}</span></p>
           {moreLinks.map((link) => (
             <Link key={link.href} href={link.href} onClick={closeMoreMenu} aria-current={isActive(link.href) ? 'page' : undefined}>
               <NavigationIcon name={link.icon} />
               {link.label}
             </Link>
           ))}
+          <Link href="/dashboard/profile" onClick={closeMoreMenu} aria-current={isActive('/dashboard/profile') ? 'page' : undefined}>
+            <NavigationIcon name="users" />
+            Profile
+          </Link>
+          <Link href="/dashboard/settings" onClick={closeMoreMenu} aria-current={isActive('/dashboard/settings') ? 'page' : undefined}>
+            <NavigationIcon name="settings" />
+            Settings
+          </Link>
           <a href="/logout" onClick={closeMoreMenu}><NavigationIcon name="sign-out" />Sign out</a>
         </div>
       </details>

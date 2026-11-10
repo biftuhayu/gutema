@@ -1,4 +1,5 @@
 import { api } from '@/lib/api';
+import { ProfilePhoto } from '@/components/ProfilePhoto';
 import type { Post, Resource, Role, Tour, Transaction, User } from '@/lib/types';
 
 type UserActivity = {
@@ -39,7 +40,7 @@ export default async function UsersPage() {
       <header className="page-heading">
         <div>
           <p className="eyebrow">TEAM ACCESS</p>
-          <h1>User overview</h1>
+          <h1>Account overview</h1>
           <p className="page-subtitle">Account totals and all-time activity across the workspace.</p>
         </div>
       </header>
@@ -66,7 +67,10 @@ export default async function UsersPage() {
             const total = activity.expenses + activity.posts + activity.tours + activity.resources;
             return (
               <tr key={user.id}>
-                <td>{user.name}</td>
+                <td><span className="user-account-cell">
+                  <ProfilePhoto name={user.name} src={`/dashboard/users/${user.id}/photo`} className="user-account-photo" />
+                  {user.name}
+                </span></td>
                 <td><span className={`badge ${user.role}`}>{user.role}</span></td>
                 <td>{activity.expenses}</td>
                 <td>{activity.posts}</td>

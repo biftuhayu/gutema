@@ -70,6 +70,20 @@ export class UsersService implements OnModuleInit {
     return this.findOne(id);
   }
 
+  async updateProfilePhoto(id: number, profilePhoto: Buffer, profilePhotoMimeType: string) {
+    await this.findOne(id);
+    await this.repo.update(id, { profilePhoto, profilePhotoMimeType });
+  }
+
+  async getProfilePhoto(id: number) {
+    const user = await this.repo.createQueryBuilder('u')
+      .addSelect(['u.profilePhoto', 'u.profilePhotoMimeType'])
+      .where('u.id = :id', { id })
+      .getOne();
+    if (!user?.profilePhoto || !user.profilePhotoMimeType) return null;
+    return { data: user.profilePhoto, mimeType: user.profilePhotoMimeType };
+  }
+
   async remove(id: number) {
     await this.repo.remove(await this.findOne(id));
     return { deleted: true };

@@ -1,11 +1,13 @@
 import Link from 'next/link';
+import { BlogSlider } from '@/components/BlogSlider';
 import { api } from '@/lib/api';
-import type { BlogSettings, Post } from '@/lib/types';
+import type { BlogSettings, Post, SliderPhoto } from '@/lib/types';
 
 export default async function BlogViewPage() {
-  const [settings, posts] = await Promise.all([
+  const [settings, posts, slides] = await Promise.all([
     api<BlogSettings>('/blog/settings'),
     api<Post[]>('/blog'),
+    api<SliderPhoto[]>('/blog/slider'),
   ]);
 
   return (
@@ -17,12 +19,13 @@ export default async function BlogViewPage() {
           {settings.description && <p className="page-subtitle">{settings.description}</p>}
         </div>
       </header>
+      {slides.length > 0 && <BlogSlider slides={slides} />}
       {posts.length === 0 ? (
         <section className="panel empty-state">
           <h2>No published posts</h2>
           <p>Publish a post to see it in the blog view.</p>
         </section>
-      ) : (
+      ) : posts.length > 0 ? (
         <section className="blog-preview-list">
           {posts.map((post) => (
             <article key={post.id} className="panel blog-preview-card">
@@ -33,7 +36,12 @@ export default async function BlogViewPage() {
             </article>
           ))}
         </section>
-      )}
+      ) : slides.length === 0 ? (
+        <section className="panel empty-state">
+          <h2>No published posts</h2>
+          <p>Publish a post to see it in the blog view.</p>
+        </section>
+      ) : null}
     </>
   );
 }
