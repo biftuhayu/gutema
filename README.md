@@ -53,6 +53,7 @@ apps/web/src
 - Include the nullable `profilePhoto` (`LONGBLOB`) and `profilePhotoMimeType` columns on `users` in the production migration.
 - Include the nullable `sliderPostIds` column on `blog_settings` in the production migration.
 - Include nullable `siteLogo` (`LONGBLOB`), `siteLogoMimeType` (`VARCHAR(32)`), `siteFavicon` (`LONGBLOB`), and `siteAppleIcon` (`LONGBLOB`) columns on `blog_settings` for cross-browser site icons.
+- Include nullable `telegramUrl` (`VARCHAR(255)`, default `https://t.me/Gutema_Wendimu`), `whatsappUrl`, `linkedinUrl`, `facebookUrl`, `instagramUrl`, `wechatUrl`, `youtubeUrl`, `tiktokUrl`, and `xUrl` (`VARCHAR(255)`, nullable), plus nullable `customSocialLinks` (`TEXT`) on `blog_settings` for dashboard social-media links.
 - The dashboard logo upload also writes the ICO to `apps/web/public/favicon.ico`; the web runtime needs permission to update that file.
 - Include the nullable `sliderPhoto` (`LONGBLOB`) and `sliderPhotoMimeType` columns on `posts` in the production migration.
 - Include the nullable `sliderPhotoTitle` (`VARCHAR(160)`) and `sliderPhotoDescription` (`TEXT`) columns, the `sliderPhotoCropX` and `sliderPhotoCropY` (`INT`, default 50) columns, and `sliderPhotoRotation` (`INT`, default 0) on `posts` in the production migration.

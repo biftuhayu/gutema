@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { ActionForm } from '@/components/ActionForm';
 import { api, getMe } from '@/lib/api';
 import type { BlogSettings } from '@/lib/types';
+import { BlogSettingsTabs } from '@/components/BlogSettingsTabs';
 import { updateBlogSettings } from '../../actions';
 
 export default async function BlogSettingsPage() {
@@ -18,6 +19,7 @@ export default async function BlogSettingsPage() {
           <p className="page-subtitle">Change the title and description shown above published posts.</p>
         </div>
       </header>
+      <BlogSettingsTabs active="blog" />
       <section className="panel">
         <ActionForm action={updateBlogSettings} submit="Save settings" resetOnSuccess={false}>
           <label>Blog title

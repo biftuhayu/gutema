@@ -1,10 +1,27 @@
 import Link from 'next/link';
 import { Nav } from '@/components/Nav';
 import { ProfilePhoto } from '@/components/ProfilePhoto';
-import { getMe } from '@/lib/api';
+import { SocialMediaButton } from '@/components/SocialMediaButton';
+import { api, getMe } from '@/lib/api';
+import type { BlogSettings, SocialMediaSettings } from '@/lib/types';
+
+const SOCIAL_MEDIA_PLATFORMS: { key: Exclude<keyof SocialMediaSettings, 'customSocialLinks'>; name: string; icon: string }[] = [
+  { key: 'telegramUrl', name: 'Telegram', icon: 'TG' },
+  { key: 'whatsappUrl', name: 'WhatsApp', icon: 'WA' },
+  { key: 'linkedinUrl', name: 'LinkedIn', icon: 'in' },
+  { key: 'facebookUrl', name: 'Facebook', icon: 'f' },
+  { key: 'instagramUrl', name: 'Instagram', icon: '◎' },
+  { key: 'wechatUrl', name: 'WeChat', icon: '微' },
+  { key: 'youtubeUrl', name: 'YouTube', icon: '▶' },
+  { key: 'tiktokUrl', name: 'TikTok', icon: '♪' },
+  { key: 'xUrl', name: 'X', icon: '𝕏' },
+];
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const me = await getMe();
+  const [me, settings] = await Promise.all([
+    getMe(),
+    api<BlogSettings>('/blog/settings'),
+  ]);
   const links = [
     { href: '/dashboard', label: 'Overview', icon: 'overview' as const },
     { href: '/dashboard/tours', label: 'Tours', icon: 'tours' as const },
@@ -15,6 +32,15 @@ export default async function DashboardLayout({ children }: { children: React.Re
     { href: '/dashboard/blog/posts', label: 'Blog', icon: 'blog' as const },
     ...(me.role === 'admin' ? [{ href: '/dashboard/users', label: 'Accounts', icon: 'users' as const }] : []),
   ];
+  const socialLinks = SOCIAL_MEDIA_PLATFORMS.flatMap(({ key, name, icon }) => {
+    const href = settings[key];
+    return href ? [{ name, icon, href }] : [];
+  });
+  socialLinks.push(...(settings.customSocialLinks ?? []).map(({ name, url }) => ({
+    name,
+    icon: name.trim().slice(0, 2).toUpperCase(),
+    href: url,
+  })));
   return (
     <div className="shell">
       <header className="dashboard-topbar">
@@ -35,6 +61,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <span>Workspace for admins and operators</span>
         </footer>
       </main>
+      {socialLinks.length > 0 && <SocialMediaButton links={socialLinks} />}
     </div>
   );
 }

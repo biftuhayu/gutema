@@ -7,7 +7,19 @@ export type Post = {
   sliderPhotoMimeType?: string | null; sliderPhotoTitle?: string | null; sliderPhotoDescription?: string | null;
   sliderPhotos?: { id: number; title: string; description: string }[];
 };
-export type BlogSettings = { title: string; description: string };
+export type SocialMediaSettings = {
+  telegramUrl: string | null;
+  whatsappUrl: string | null;
+  linkedinUrl: string | null;
+  facebookUrl: string | null;
+  instagramUrl: string | null;
+  wechatUrl: string | null;
+  youtubeUrl: string | null;
+  tiktokUrl: string | null;
+  xUrl: string | null;
+  customSocialLinks: { name: string; url: string }[] | null;
+};
+export type BlogSettings = { title: string; description: string } & SocialMediaSettings;
 export type SliderPhoto = {
   id: string; photoId: number | null;
   legacyPostId: number | null; createdAt: string;

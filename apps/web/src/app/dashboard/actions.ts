@@ -100,6 +100,43 @@ export async function updateBlogSettings(_: FormState, f: FormData) {
   if (result?.ok) revalidatePath('/dashboard/blog/view');
   return result;
 }
+export async function updateSocialMediaSettings(_: FormState, f: FormData) {
+  const fields = [
+    'telegramUrl', 'whatsappUrl', 'linkedinUrl', 'facebookUrl', 'instagramUrl',
+    'wechatUrl', 'youtubeUrl', 'tiktokUrl', 'xUrl',
+  ] as const;
+  const socialLinks = Object.fromEntries(fields.map((field) => {
+    const value = String(f.get(field) ?? '').trim();
+    return [field, value || null];
+  }));
+  let customSocialLinks: { name: string; url: string }[];
+  try {
+    const rawCustomLinks = String(f.get('customSocialLinks') ?? '[]');
+    const parsed: unknown = JSON.parse(rawCustomLinks);
+    if (!Array.isArray(parsed)) return { error: 'Custom social links must be a list.' };
+    const normalizedLinks = parsed.map((link): { name: string; url: string } => {
+      if (!link || typeof link !== 'object' || !('name' in link) || !('url' in link)
+        || typeof link.name !== 'string' || typeof link.url !== 'string') {
+        throw new Error('Each custom social link needs a name and URL.');
+      }
+      return { name: link.name.trim(), url: link.url.trim() };
+    });
+    customSocialLinks = normalizedLinks.filter(({ name, url }) => name !== '' || url !== '');
+    if (customSocialLinks.some(({ name, url }) => name === '' || url === '')) {
+      return { error: 'For each custom link, enter both a platform name and URL, or leave both blank.' };
+    }
+  } catch (cause) {
+    return { error: cause instanceof Error ? cause.message : 'Custom social links are invalid.' };
+  }
+  const result = await run('/posts/social-settings', 'PATCH', {
+    ...socialLinks,
+    customSocialLinks,
+  }, '/dashboard/blog/settings/social-media');
+  if (result?.ok) {
+    revalidatePath('/dashboard', 'layout');
+  }
+  return result;
+}
 // ---- users (admin) ----
 export async function createUser(_: FormState, f: FormData) {
   return run('/users', 'POST', {

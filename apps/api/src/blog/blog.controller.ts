@@ -3,7 +3,7 @@ import { FileFieldsInterceptor, FilesInterceptor } from '@nestjs/platform-expres
 import type { Response } from 'express';
 import { Public, Roles } from '../common/decorators';
 import { Role } from '../common/roles';
-import { CreatePostDto, UpdateBlogSettingsDto, UpdatePostDto } from './blog.dto';
+import { CreatePostDto, UpdateBlogSettingsDto, UpdatePostDto, UpdateSocialMediaSettingsDto } from './blog.dto';
 import { BlogService } from './blog.service';
 
 function getSliderPhotoMimeType(buffer: Buffer) {
@@ -130,6 +130,8 @@ export class PostsController {
   }
   @Patch('settings') @Roles(Role.Admin)
   updateSettings(@Body() dto: UpdateBlogSettingsDto) { return this.blog.updateSettings(dto); }
+  @Patch('social-settings') @Roles(Role.Admin)
+  updateSocialSettings(@Body() dto: UpdateSocialMediaSettingsDto) { return this.blog.updateSocialMediaSettings(dto); }
   @Post('slider-photos') @Roles(Role.Admin)
   @UseInterceptors(FilesInterceptor('photos', 10, { limits: { fileSize: 5 * 1024 * 1024, files: 10 } }))
   async uploadIndependentSliderPhotos(

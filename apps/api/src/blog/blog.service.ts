@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CrudService } from '../common/crud.service';
-import { CreatePostDto, UpdateBlogSettingsDto } from './blog.dto';
+import { CreatePostDto, UpdateBlogSettingsDto, UpdateSocialMediaSettingsDto } from './blog.dto';
 import { BlogSettings } from './blog-settings.entity';
 import { BlogSliderPhoto } from './blog-slider-photo.entity';
 import { Post } from './post.entity';
@@ -45,6 +45,11 @@ export class BlogService extends CrudService<Post> {
   }
 
   async updateSettings(data: UpdateBlogSettingsDto) {
+    const settings = await this.getSettings();
+    return this.settingsRepo.save({ ...settings, ...data });
+  }
+
+  async updateSocialMediaSettings(data: UpdateSocialMediaSettingsDto) {
     const settings = await this.getSettings();
     return this.settingsRepo.save({ ...settings, ...data });
   }
