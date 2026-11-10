@@ -4,7 +4,7 @@ import { getMe } from '@/lib/api';
 export default async function BlogLayout({ children }: { children: React.ReactNode }) {
   const me = await getMe();
   return (
-    <div className="user-management-layout">
+    <div className="user-management-layout blog-management-layout">
       <nav className="finance-sidenav user-sidenav" aria-label="Blog sections">
         <p className="finance-sidenav-title">Blog</p>
         <a href="/dashboard/blog/posts"><NavigationIcon name="blog" />Blog posts</a>

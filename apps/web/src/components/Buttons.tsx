@@ -1,13 +1,58 @@
 'use client';
 
+import { useId, useRef } from 'react';
+
 export function DeleteButton({ action, what = 'this item' }: { action: () => Promise<void>; what?: string }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const dialogId = useId();
+
   return (
-    <form
-      action={action}
-      onSubmit={(e) => { if (!confirm(`Delete ${what}? This cannot be undone.`)) e.preventDefault(); }}
-    >
-      <button className="link danger">Delete</button>
-    </form>
+    <>
+      <button
+        className="link danger"
+        type="button"
+        onClick={() => dialogRef.current?.showModal()}
+      >
+        Delete
+      </button>
+      <dialog
+        ref={dialogRef}
+        className="profile-dialog delete-confirmation-dialog"
+        aria-labelledby={`${dialogId}-title`}
+        aria-describedby={`${dialogId}-description`}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) dialogRef.current?.close();
+        }}
+      >
+        <div className="profile-dialog-heading">
+          <div>
+            <p className="eyebrow">CONFIRM DELETE</p>
+            <h2 id={`${dialogId}-title`}>Delete {what}?</h2>
+          </div>
+          <button
+            className="profile-dialog-close"
+            type="button"
+            aria-label="Close"
+            onClick={() => dialogRef.current?.close()}
+          >
+            ×
+          </button>
+        </div>
+        <p id={`${dialogId}-description`}>
+          This action cannot be undone.
+        </p>
+        <form action={action} className="profile-dialog-actions">
+          <button
+            className="link"
+            type="button"
+            onClick={() => dialogRef.current?.close()}
+          >
+            Cancel
+          </button>
+          <button className="btn btn-danger" type="submit">Delete</button>
+        </form>
+      </dialog>
+    </>
   );
 }
 

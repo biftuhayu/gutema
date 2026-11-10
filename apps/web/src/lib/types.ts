@@ -43,6 +43,7 @@ export type Transaction = {
 export type Summary = {
   income: number; expense: number; balance: number;
   monthly: { month: string; income: number; expense: number }[];
+  incomeByCategory: { category: string; total: number }[];
 };
 export type ExpenseSummary = {
   today: number; month: number; dailyCount: number; monthCount: number;

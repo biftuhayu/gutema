@@ -119,7 +119,6 @@ export function LogoManager() {
 
   return (
     <div className="site-logo-manager">
-      <p>Upload an ICO directly for browser tabs, or use a PNG, JPEG, or WebP image to generate browser icons. This also updates apps/web/public/favicon.ico. Maximum 5 MB.</p>
       <div className="site-logo-preview">
         <img
           src={previewUrl || '/blog/logo'}

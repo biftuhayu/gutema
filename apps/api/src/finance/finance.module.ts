@@ -48,11 +48,25 @@ export class FinanceService extends CrudService<Transaction> {
       row[r.type as 'income' | 'expense'] = Number(r.total);
       byMonth.set(r.month, row);
     }
+
+    const incomeByCategory = await this.repo
+      .createQueryBuilder('t')
+      .select('t.category', 'category')
+      .addSelect('SUM(t.amount)', 'total')
+      .where('t.type = :type', { type: 'income' })
+      .groupBy('t.category')
+      .orderBy('total', 'DESC')
+      .getRawMany();
+
     return {
       income: sum('income'),
       expense: sum('expense'),
       balance: sum('income') - sum('expense'),
       monthly: [...byMonth.values()].slice(0, 12),
+      incomeByCategory: incomeByCategory.map((row) => ({
+        category: row.category,
+        total: Number(row.total),
+      })),
     };
   }
 }

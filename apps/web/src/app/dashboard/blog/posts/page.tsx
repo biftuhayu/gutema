@@ -8,7 +8,7 @@ export default async function BlogPostsPage() {
   const [me, posts] = await Promise.all([getMe(), api<Post[]>('/posts')]);
 
   return (
-    <>
+    <div className="blog-posts-page">
       <header className="page-heading">
         <div>
           <p className="eyebrow">CONTENT MANAGEMENT</p>
@@ -44,6 +44,6 @@ export default async function BlogPostsPage() {
           </table>
         )}
       </section>
-    </>
+    </div>
   );
 }
