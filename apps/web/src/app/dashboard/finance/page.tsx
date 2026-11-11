@@ -4,10 +4,13 @@ import { DeleteButton } from "@/components/Buttons";
 import { FinanceSectionNav } from "@/components/FinanceSectionNav";
 import { IncomeExportButtons } from "@/components/IncomeExportButtons";
 import { api, getMe, money } from "@/lib/api";
-import type { Summary, Tour, Transaction } from "@/lib/types";
+import type { SavingsGoal, Summary, Tour, Transaction } from "@/lib/types";
 import {
+  addSavingsContribution,
   createExpense,
+  createSavingsGoal,
   createTransaction,
+  deleteSavingsGoal,
   deleteTransaction,
   updateTransaction,
 } from "../actions";
@@ -52,7 +55,7 @@ export default async function FinancePage({
       0,
     ),
   );
-  const [me, summary, tours, dailyExpenses, monthlyExpenses, incomes] =
+  const [me, summary, tours, dailyExpenses, monthlyExpenses, incomes, savingsGoals] =
     await Promise.all([
       getMe(),
       api<Summary>("/finance/summary"),
@@ -64,7 +67,19 @@ export default async function FinancePage({
         `/finance/transactions?type=expense&from=${monthStart}&to=${monthEnd}`,
       ),
       api<Transaction[]>("/finance/transactions?type=income"),
+      api<SavingsGoal[]>("/finance/savings"),
     ]);
+  const totalSaved = savingsGoals.reduce(
+    (total, goal) => total + Number(goal.currentAmount),
+    0,
+  );
+  const totalSavingsTarget = savingsGoals.reduce(
+    (total, goal) => total + Number(goal.targetAmount),
+    0,
+  );
+  const completedSavingsGoals = savingsGoals.filter(
+    (goal) => Number(goal.currentAmount) >= Number(goal.targetAmount),
+  ).length;
   const incomesByCategory = incomes.reduce<Record<string, Transaction[]>>(
     (groups, income) => {
       (groups[income.category] ??= []).push(income);
@@ -1000,44 +1015,203 @@ export default async function FinancePage({
             </section>
           </div>
         </section>
-        <section className="panel savings-placeholder" id="saving">
-          <div>
-            <p className="eyebrow">SAVINGS</p>
-            <h2>Saving</h2>
-            <p className="section-copy">
-              Savings tracking is not available yet. This section is ready for a
-              dedicated savings workflow.
-            </p>
+        <section
+          className="scroll-mt-8 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-sm sm:p-7"
+          id="saving"
+          aria-labelledby="savings-title"
+        >
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="eyebrow">SAVINGS PLAN</p>
+              <h2 id="savings-title" className="text-2xl font-semibold tracking-tight">
+                Money goals
+              </h2>
+              <p className="section-copy mt-2">
+                Set a target, add contributions, and track your progress over time.
+              </p>
+            </div>
+            <div className="grid min-w-56 grid-cols-2 gap-3 rounded-xl bg-[color-mix(in_srgb,var(--primary)_7%,var(--surface))] p-4">
+              <div>
+                <span className="block text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
+                  Saved
+                </span>
+                <strong className="mt-1 block text-lg text-[var(--good)]">
+                  {money(totalSaved)}
+                </strong>
+              </div>
+              <div>
+                <span className="block text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
+                  Goals reached
+                </span>
+                <strong className="mt-1 block text-lg text-[var(--ink)]">
+                  {completedSavingsGoals}/{savingsGoals.length}
+                </strong>
+              </div>
+            </div>
           </div>
-        </section>
-        <section className="panel savings-placeholder" id="social-activities">
-          <div>
-            <p className="eyebrow">COMMUNITY</p>
-            <h2>Social activities</h2>
-            <p className="section-copy">
-              Social activity tracking is not available yet. This section is
-              ready for a dedicated workflow.
-            </p>
-          </div>
-        </section>
-        <section className="panel savings-placeholder" id="investment">
-          <div>
-            <p className="eyebrow">INVESTMENTS</p>
-            <h2>Investment</h2>
-            <p className="section-copy">
-              Investment tracking is not available yet. This section is ready
-              for a dedicated workflow.
-            </p>
-          </div>
-        </section>
-        <section className="panel savings-placeholder" id="debt">
-          <div>
-            <p className="eyebrow">DEBT MANAGEMENT</p>
-            <h2>Debt management</h2>
-            <p className="section-copy">
-              Use this area to manage outstanding balances, repayment plans, due
-              dates, and payment history. Debt tracking is not available yet.
-            </p>
+
+          <div className="grid gap-6 lg:grid-cols-[minmax(16rem,0.8fr)_minmax(0,1.2fr)]">
+            <div className="h-fit rounded-xl border border-[var(--line)] p-4 sm:p-5">
+              <h3 className="mb-1 text-lg font-semibold">Create a savings goal</h3>
+              <p className="mb-4 text-sm text-[var(--muted)]">
+                Give your goal a name and a target amount.
+              </p>
+              <ActionForm action={createSavingsGoal} submit="Create goal">
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Goal name
+                  <input
+                    className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
+                    name="name"
+                    placeholder="e.g. Emergency fund"
+                    minLength={2}
+                    required
+                  />
+                </label>
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Target amount
+                  <span className="flex min-h-11 items-center rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3">
+                    <span className="mr-2 text-[var(--muted)]" aria-hidden="true">$</span>
+                    <input
+                      className="w-full bg-transparent text-[var(--ink)] outline-none"
+                      name="targetAmount"
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      placeholder="0.00"
+                      required
+                    />
+                  </span>
+                </label>
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Target date <span className="font-normal text-[var(--muted)]">(optional)</span>
+                  <input
+                    className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
+                    name="targetDate"
+                    type="date"
+                  />
+                </label>
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Note <span className="font-normal text-[var(--muted)]">(optional)</span>
+                  <input
+                    className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
+                    name="description"
+                    placeholder="What are you saving for?"
+                  />
+                </label>
+              </ActionForm>
+            </div>
+
+            <div>
+              <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="text-lg font-semibold">Your savings goals</h3>
+                {savingsGoals.length > 0 && (
+                  <span className="text-sm text-[var(--muted)]">
+                    {money(totalSaved)} of {money(totalSavingsTarget)} saved
+                  </span>
+                )}
+              </div>
+              {savingsGoals.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-[var(--line)] px-5 py-10 text-center">
+                  <p className="mb-1 font-medium">No savings goals yet</p>
+                  <p className="text-sm text-[var(--muted)]">
+                    Create your first goal to start tracking your progress.
+                  </p>
+                </div>
+              ) : (
+                <ul className="grid gap-3">
+                  {savingsGoals.map((goal) => {
+                    const saved = Number(goal.currentAmount);
+                    const target = Number(goal.targetAmount);
+                    const progress = Math.min(100, Math.round((saved / target) * 100));
+                    const complete = saved >= target;
+                    return (
+                      <li
+                        key={goal.id}
+                        className="rounded-xl border border-[var(--line)] p-4 sm:p-5"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div>
+                            <h4 className="font-semibold">{goal.name}</h4>
+                            {goal.description && (
+                              <p className="mt-1 text-sm text-[var(--muted)]">
+                                {goal.description}
+                              </p>
+                            )}
+                          </div>
+                          {complete ? (
+                            <span className="rounded-full bg-[color-mix(in_srgb,var(--good)_12%,var(--surface))] px-3 py-1 text-xs font-semibold text-[var(--good)]">
+                              Goal reached
+                            </span>
+                          ) : (
+                            <span className="text-sm font-semibold text-[var(--primary)]">
+                              {progress}%
+                            </span>
+                          )}
+                        </div>
+                        <div className="mt-4 flex justify-between gap-3 text-sm">
+                          <strong>{money(saved)} saved</strong>
+                          <span className="text-[var(--muted)]">of {money(target)}</span>
+                        </div>
+                        <div
+                          className="mt-2 h-2.5 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--primary)_12%,var(--surface))]"
+                          role="progressbar"
+                          aria-label={`${goal.name} savings progress`}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-valuenow={progress}
+                        >
+                          <div
+                            className="h-full rounded-full bg-[var(--primary)] transition-[width]"
+                            style={{ width: `${progress}%` }}
+                          />
+                        </div>
+                        <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
+                          <div className="flex flex-wrap items-end gap-3">
+                            {!complete && (
+                              <ActionForm
+                                action={addSavingsContribution.bind(null, goal.id)}
+                                submit="Add savings"
+                              >
+                                <label className="grid gap-1 text-xs font-medium">
+                                  Contribution
+                                  <span className="flex h-10 items-center rounded-lg border border-[var(--line)] px-2">
+                                    <span className="mr-1 text-[var(--muted)]" aria-hidden="true">$</span>
+                                    <input
+                                      className="w-28 bg-transparent text-sm text-[var(--ink)] outline-none"
+                                      name="amount"
+                                      type="number"
+                                      min="0.01"
+                                      step="0.01"
+                                      placeholder="0.00"
+                                      required
+                                    />
+                                  </span>
+                                </label>
+                              </ActionForm>
+                            )}
+                            {goal.targetDate && (
+                              <span className="pb-2 text-xs text-[var(--muted)]">
+                                Target: {new Intl.DateTimeFormat("en", {
+                                  month: "short",
+                                  day: "numeric",
+                                  year: "numeric",
+                                }).format(new Date(`${goal.targetDate}T12:00:00`))}
+                              </span>
+                            )}
+                          </div>
+                          {me.role === "admin" && (
+                            <DeleteButton
+                              action={deleteSavingsGoal.bind(null, goal.id)}
+                              what="savings goal"
+                            />
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
           </div>
         </section>
       </div>

@@ -1,16 +1,50 @@
-import { Body, Controller, Delete, Get, Injectable, Module, Param, ParseIntPipe, Patch, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Injectable, Module, NotFoundException, Param, ParseIntPipe, Patch, Post, Query, Req } from '@nestjs/common';
 import { InjectRepository, TypeOrmModule } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CrudService } from '../common/crud.service';
 import { Roles } from '../common/decorators';
 import { Role } from '../common/roles';
-import { CreateTransactionDto, UpdateTransactionDto } from './finance.dto';
+import { CreateSavingsContributionDto, CreateSavingsGoalDto, CreateTransactionDto, UpdateTransactionDto } from './finance.dto';
+import { SavingsGoal } from './savings-goal.entity';
 import { Transaction } from './transaction.entity';
 
 @Injectable()
 export class FinanceService extends CrudService<Transaction> {
-  constructor(@InjectRepository(Transaction) repo: Repository<Transaction>) {
+  constructor(
+    @InjectRepository(Transaction) repo: Repository<Transaction>,
+    @InjectRepository(SavingsGoal) private savingsRepo: Repository<SavingsGoal>,
+  ) {
     super(repo);
+  }
+
+  listSavingsGoals() {
+    return this.savingsRepo.find({ order: { createdAt: 'DESC', id: 'DESC' } });
+  }
+
+  createSavingsGoal(data: CreateSavingsGoalDto, createdById: number, createdBy: string) {
+    return this.savingsRepo.save(this.savingsRepo.create({
+      ...data,
+      targetDate: data.targetDate ?? null,
+      description: data.description ?? null,
+      currentAmount: 0,
+      createdById,
+      createdBy,
+    }));
+  }
+
+  async addSavingsContribution(id: number, amount: number) {
+    const result = await this.savingsRepo.increment({ id }, 'currentAmount', amount);
+    if (!result.affected) throw new NotFoundException('Savings goal not found');
+    const goal = await this.savingsRepo.findOne({ where: { id } });
+    if (!goal) throw new NotFoundException('Savings goal not found');
+    return goal;
+  }
+
+  async removeSavingsGoal(id: number) {
+    const goal = await this.savingsRepo.findOne({ where: { id } });
+    if (!goal) throw new NotFoundException('Savings goal not found');
+    await this.savingsRepo.remove(goal);
+    return { deleted: true };
   }
 
   list(type?: string, tourId?: number, from?: string, to?: string) {
@@ -77,6 +111,26 @@ export class FinanceController {
 
   @Get('summary') summary() { return this.svc.summary(); }
 
+  @Get('savings') listSavingsGoals() { return this.svc.listSavingsGoals(); }
+
+  @Post('savings') @Roles(Role.Admin, Role.Operator)
+  createSavingsGoal(@Body() dto: CreateSavingsGoalDto, @Req() req: any) {
+    return this.svc.createSavingsGoal(dto, req.user.id, req.user.name);
+  }
+
+  @Post('savings/:id/contributions') @Roles(Role.Admin, Role.Operator)
+  addSavingsContribution(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: CreateSavingsContributionDto,
+  ) {
+    return this.svc.addSavingsContribution(id, dto.amount);
+  }
+
+  @Delete('savings/:id') @Roles(Role.Admin)
+  removeSavingsGoal(@Param('id', ParseIntPipe) id: number) {
+    return this.svc.removeSavingsGoal(id);
+  }
+
   @Get('transactions')
   list(
     @Query('type') type?: string,
@@ -103,7 +157,7 @@ export class FinanceController {
 }
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Transaction])],
+  imports: [TypeOrmModule.forFeature([Transaction, SavingsGoal])],
   controllers: [FinanceController],
   providers: [FinanceService],
 })

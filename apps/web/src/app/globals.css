@@ -381,6 +381,7 @@ textarea { min-height: 7rem; resize: vertical; }
 .finance-page [id] { scroll-margin-top: 7rem; }
 .finance-page:has(#income:target) > :not(#income) { display: none; }
 .finance-page:has(#expense:target) > :not(.finance-columns):not(.expense-trend-panel):not(.expense-history-panel) { display: none; }
+.finance-page:has(#saving:target) > :not(#saving) { display: none; }
 .user-management-content [id] { scroll-margin-top: 7rem; }
 .savings-placeholder { min-height: 9rem; }
 .savings-placeholder .section-copy { margin: .5rem 0 0; }

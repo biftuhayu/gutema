@@ -51,6 +51,21 @@ export async function createExpense(_: FormState, f: FormData) {
     date: str(f, 'date'), description: str(f, 'description'), tourId: num(f, 'tourId'),
   }, '/dashboard/finance');
 }
+export async function createSavingsGoal(_: FormState, f: FormData) {
+  return run('/finance/savings', 'POST', {
+    name: str(f, 'name'), targetAmount: num(f, 'targetAmount'),
+    targetDate: str(f, 'targetDate'), description: str(f, 'description'),
+  }, '/dashboard/finance');
+}
+export async function addSavingsContribution(id: number, _: FormState, f: FormData) {
+  return run(`/finance/savings/${id}/contributions`, 'POST', {
+    amount: num(f, 'amount'),
+  }, '/dashboard/finance');
+}
+export async function deleteSavingsGoal(id: number) {
+  const result = await run(`/finance/savings/${id}`, 'DELETE', undefined, '/dashboard/finance');
+  if (result?.error) throw new Error(result.error);
+}
 export async function updateTransaction(id: number, _: FormState, f: FormData) {
   return run(`/finance/transactions/${id}`, 'PATCH', {
     category: str(f, 'category'), amount: num(f, 'amount'), date: str(f, 'date'),
