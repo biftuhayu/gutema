@@ -3,6 +3,7 @@ import { ActionForm } from "@/components/ActionForm";
 import { DeleteButton } from "@/components/Buttons";
 import { FinanceSectionNav } from "@/components/FinanceSectionNav";
 import { IncomeExportButtons } from "@/components/IncomeExportButtons";
+import { SavingsTabs } from "@/components/SavingsTabs";
 import { api, getMe, money } from "@/lib/api";
 import type { SavingsGoal, Summary, Tour, Transaction } from "@/lib/types";
 import {
@@ -80,6 +81,14 @@ export default async function FinancePage({
   const completedSavingsGoals = savingsGoals.filter(
     (goal) => Number(goal.currentAmount) >= Number(goal.targetAmount),
   ).length;
+  const totalSavingsRemaining = savingsGoals.reduce(
+    (total, goal) =>
+      total + Math.max(0, Number(goal.targetAmount) - Number(goal.currentAmount)),
+    0,
+  );
+  const savingsProgress = totalSavingsTarget
+    ? Math.min(100, Math.round((totalSaved / totalSavingsTarget) * 100))
+    : 0;
   const incomesByCategory = incomes.reduce<Record<string, Transaction[]>>(
     (groups, income) => {
       (groups[income.category] ??= []).push(income);
@@ -1050,6 +1059,8 @@ export default async function FinancePage({
             </div>
           </div>
 
+          <SavingsTabs
+            plan={
           <div className="grid gap-6 lg:grid-cols-[minmax(16rem,0.8fr)_minmax(0,1.2fr)]">
             <div className="h-fit rounded-xl border border-[var(--line)] p-4 sm:p-5">
               <h3 className="mb-1 text-lg font-semibold">Create a savings goal</h3>
@@ -1213,6 +1224,140 @@ export default async function FinancePage({
               )}
             </div>
           </div>
+            }
+            accounts={
+              <section aria-labelledby="saving-accounts-heading">
+                <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <h3 id="saving-accounts-heading" className="text-lg font-semibold">
+                      Savings accounts
+                    </h3>
+                    <p className="mt-1 text-sm text-[var(--muted)]">
+                      Each savings goal is shown as an account with its current balance.
+                    </p>
+                  </div>
+                  <p className="text-sm text-[var(--muted)]">
+                    Total balance: <strong className="text-[var(--ink)]">{money(totalSaved)}</strong>
+                  </p>
+                </div>
+                {savingsGoals.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-[var(--line)] px-5 py-10 text-center">
+                    <p className="mb-1 font-medium">No savings accounts yet</p>
+                    <p className="text-sm text-[var(--muted)]">
+                      Create a savings goal in the Plan tab to get started.
+                    </p>
+                  </div>
+                ) : (
+                  <ul className="divide-y divide-[var(--line)] rounded-xl border border-[var(--line)]">
+                    {savingsGoals.map((goal) => {
+                      const saved = Number(goal.currentAmount);
+                      const target = Number(goal.targetAmount);
+                      const complete = saved >= target;
+                      return (
+                        <li
+                          key={goal.id}
+                          className="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-5"
+                        >
+                          <div>
+                            <h4 className="font-semibold">{goal.name}</h4>
+                            <p className="mt-1 text-sm text-[var(--muted)]">
+                              {complete ? "Goal reached" : `${money(Math.max(0, target - saved))} to target`}
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <strong className="block">{money(saved)}</strong>
+                            <span className="text-xs text-[var(--muted)]">
+                              Target {money(target)}
+                            </span>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </section>
+            }
+            analysis={
+              <section aria-labelledby="saving-analysis-heading">
+                <div className="mb-5">
+                  <h3 id="saving-analysis-heading" className="text-lg font-semibold">
+                    Saving analysis
+                  </h3>
+                  <p className="mt-1 text-sm text-[var(--muted)]">
+                    Progress across all your savings goals.
+                  </p>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="rounded-xl border border-[var(--line)] p-4">
+                    <span className="text-sm text-[var(--muted)]">Total saved</span>
+                    <strong className="mt-1 block text-xl text-[var(--good)]">
+                      {money(totalSaved)}
+                    </strong>
+                  </div>
+                  <div className="rounded-xl border border-[var(--line)] p-4">
+                    <span className="text-sm text-[var(--muted)]">Remaining to target</span>
+                    <strong className="mt-1 block text-xl">{money(totalSavingsRemaining)}</strong>
+                  </div>
+                  <div className="rounded-xl border border-[var(--line)] p-4">
+                    <span className="text-sm text-[var(--muted)]">Goals reached</span>
+                    <strong className="mt-1 block text-xl">
+                      {completedSavingsGoals} of {savingsGoals.length}
+                    </strong>
+                  </div>
+                </div>
+                <div className="mt-6 rounded-xl border border-[var(--line)] p-4 sm:p-5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h4 className="font-semibold">Overall target progress</h4>
+                    <span className="text-sm font-semibold text-[var(--primary)]">
+                      {savingsProgress}%
+                    </span>
+                  </div>
+                  <div
+                    className="mt-3 h-3 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--primary)_12%,var(--surface))]"
+                    role="progressbar"
+                    aria-label="Overall savings progress"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={savingsProgress}
+                  >
+                    <div
+                      className="h-full rounded-full bg-[var(--primary)] transition-[width]"
+                      style={{ width: `${savingsProgress}%` }}
+                    />
+                  </div>
+                  <p className="mt-2 text-sm text-[var(--muted)]">
+                    {money(totalSaved)} saved toward {money(totalSavingsTarget)} in goals
+                  </p>
+                </div>
+                {savingsGoals.length > 0 && (
+                  <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+                    {savingsGoals.map((goal) => {
+                      const saved = Number(goal.currentAmount);
+                      const target = Number(goal.targetAmount);
+                      const progress = Math.min(100, Math.round((saved / target) * 100));
+                      return (
+                        <li key={goal.id} className="rounded-xl border border-[var(--line)] p-4">
+                          <div className="flex justify-between gap-3 text-sm">
+                            <span className="font-medium">{goal.name}</span>
+                            <span className="text-[var(--muted)]">{progress}%</span>
+                          </div>
+                          <p className="mt-1 text-xs text-[var(--muted)]">
+                            {money(saved)} of {money(target)}
+                          </p>
+                          <div className="mt-3 h-2 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--primary)_12%,var(--surface))]">
+                            <div
+                              className="h-full rounded-full bg-[var(--primary)]"
+                              style={{ width: `${progress}%` }}
+                            />
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </section>
+            }
+          />
         </section>
       </div>
     </div>
