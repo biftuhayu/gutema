@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Injectable, Module, NotFoundException, Param, ParseIntPipe, Patch, Post, Query, Req } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Injectable, Module, NotFoundException, Param, ParseIntPipe, Patch, Post, Query, Req } from '@nestjs/common';
 import { InjectRepository, TypeOrmModule } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CrudService } from '../common/crud.service';
@@ -7,7 +7,7 @@ import { Role } from '../common/roles';
 import { CreateOtherSavingDto, CreateSavingsContributionDto, CreateSavingsGoalDto, CreateTransactionDto, UpdateOtherSavingDto, UpdateSavingsAccountDto, UpdateSavingsGoalDto, UpdateTransactionDto } from './finance.dto';
 import { OtherSaving } from './other-saving.entity';
 import { SavingsGoal } from './savings-goal.entity';
-import { Transaction } from './transaction.entity';
+import { Transaction, TxType } from './transaction.entity';
 
 @Injectable()
 export class FinanceService extends CrudService<Transaction> {
@@ -90,6 +90,26 @@ export class FinanceService extends CrudService<Transaction> {
     const goal = await this.savingsRepo.findOne({ where: { id } });
     if (!goal) throw new NotFoundException('Savings goal not found');
     return goal;
+  }
+
+  createTransaction(data: CreateTransactionDto, createdById: number, createdBy: string) {
+    this.validateTransactionAmount(data.type, data.amount);
+    return this.repo.save(this.repo.create({ ...data, createdById, createdBy }));
+  }
+
+  async updateTransaction(id: number, data: UpdateTransactionDto) {
+    const transaction = await this.findOne(id);
+    this.validateTransactionAmount(
+      data.type ?? transaction.type,
+      data.amount ?? transaction.amount,
+    );
+    return this.repo.save(this.repo.merge(transaction, data));
+  }
+
+  private validateTransactionAmount(type: TxType, amount: number) {
+    if (type === TxType.Income && amount === 0) {
+      throw new BadRequestException('Income amount must be greater than zero');
+    }
   }
 
   async removeSavingsGoal(id: number) {
@@ -231,12 +251,12 @@ export class FinanceController {
 
   @Post('transactions') @Roles(Role.Admin, Role.Operator)
   create(@Body() dto: CreateTransactionDto, @Req() req: any) {
-    return this.svc.create({ ...dto, createdById: req.user.id, createdBy: req.user.name });
+    return this.svc.createTransaction(dto, req.user.id, req.user.name);
   }
 
   @Patch('transactions/:id') @Roles(Role.Admin, Role.Operator)
   update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateTransactionDto) {
-    return this.svc.update(id, dto);
+    return this.svc.updateTransaction(id, dto);
   }
 
   // Deleting financial records is admin-only.

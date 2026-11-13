@@ -12,7 +12,6 @@ import type {
   OtherSaving,
   SavingsGoal,
   Summary,
-  Tour,
   Transaction,
 } from "@/lib/types";
 import {
@@ -31,6 +30,30 @@ import {
 
 type SearchParams = Promise<{ date?: string }>;
 
+const WEEKDAYS = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
 function localDate(date = new Date()) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -45,12 +68,9 @@ function validDate(value?: string) {
 }
 
 function dateLabel(value: string) {
-  return new Intl.DateTimeFormat("en", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  }).format(new Date(`${value}T12:00:00`));
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return `${WEEKDAYS[date.getUTCDay()]}, ${MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}, ${date.getUTCFullYear()}`;
 }
 
 export default async function FinancePage({
@@ -72,7 +92,6 @@ export default async function FinancePage({
   const [
     me,
     summary,
-    tours,
     dailyExpenses,
     monthlyExpenses,
     incomes,
@@ -81,7 +100,6 @@ export default async function FinancePage({
   ] = await Promise.all([
     getMe(),
     api<Summary>("/finance/summary"),
-    api<Tour[]>("/tours"),
     api<Transaction[]>(
       `/finance/transactions?type=expense&from=${selectedDate}&to=${selectedDate}`,
     ),
@@ -191,6 +209,9 @@ export default async function FinancePage({
     (total, expense) => total + Number(expense.amount),
     0,
   );
+  const daysWithExpenses = new Set(
+    monthlyExpenses.map((expense) => expense.date),
+  ).size;
   const expensesByCategory = monthlyExpenses.reduce<
     Record<string, { total: number; count: number }>
   >((groups, expense) => {
@@ -223,11 +244,13 @@ export default async function FinancePage({
   const dailyTrend = Array.from({ length: daysInMonth }, (_, index) => ({
     date: `${monthStart.slice(0, 7)}-${String(index + 1).padStart(2, "0")}`,
     total: 0,
+    count: 0,
   }));
   for (const expense of monthlyExpenses) {
     const dayIndex = Number(expense.date.slice(-2)) - 1;
     if (dayIndex >= 0 && dayIndex < dailyTrend.length) {
       dailyTrend[dayIndex].total += Number(expense.amount);
+      dailyTrend[dayIndex].count += 1;
     }
   }
   const chartMax = Math.max(1, ...dailyTrend.map((day) => day.total));
@@ -368,14 +391,16 @@ export default async function FinancePage({
                     <option value="" disabled>
                       Select a category
                     </option>
-                    <option value="Field expenses">Intertainment </option>
-                    <option value="Fuel">Cafe</option>
-                    <option value="Meals">Home expenses</option>
+                    <option value="Intertainment">Intertainment</option>
+                    <option value="Cafe spending">Cafe Spending</option>
+                    <option value="Home expenses">Home Expenses</option>
                     <option value="Transport">Transport</option>
                     <option value="Accommodation">Accommodation</option>
-                    <option value="Social activities">Social activities</option>
-                    <option value="Accommodation">Lobby</option>
+                    <option value="social activities">Social activities</option>
+                    <option value="family activities">Family activities</option>
+                    <option value="lobby">Lobby</option>
                     <option value="Other">Other</option>
+                    <option value="None">None</option>
                   </select>
                 </label>
                 <label>
@@ -386,7 +411,7 @@ export default async function FinancePage({
                       name="amount"
                       type="number"
                       step="0.01"
-                      min="0.01"
+                      min="0"
                       placeholder="0.00"
                       required
                     />
@@ -400,17 +425,6 @@ export default async function FinancePage({
                     defaultValue={selectedDate}
                     required
                   />
-                </label>
-                <label>
-                  Tour <span className="optional">(optional)</span>
-                  <select name="tourId" defaultValue="">
-                    <option value="">General expense</option>
-                    {tours.map((tour) => (
-                      <option key={tour.id} value={tour.id}>
-                        {tour.name}
-                      </option>
-                    ))}
-                  </select>
                 </label>
               </div>
               <label>
@@ -447,6 +461,10 @@ export default async function FinancePage({
               <div className="summary-metric">
                 <span>Average per day this month</span>
                 <strong>{money(monthAveragePerDay)}</strong>
+              </div>
+              <div className="summary-metric">
+                <span>Days with expenses</span>
+                <strong>{daysWithExpenses}</strong>
               </div>
             </div>
             <p className="summary-footnote">
@@ -526,7 +544,7 @@ export default async function FinancePage({
                       width={barWidth}
                       height={height}
                       rx={Math.min(4, barWidth / 3)}
-                      aria-label={`${dateLabel(day.date)}: ${money(day.total)}`}
+                      aria-label={`${dateLabel(day.date)}: ${money(day.total)} from ${day.count} expenses`}
                     />
                     {(index % 5 === 0 || index === daysInMonth - 1) && (
                       <text
@@ -713,7 +731,7 @@ export default async function FinancePage({
                                     name="amount"
                                     type="number"
                                     step="0.01"
-                                    min="0.01"
+                                    min="0"
                                     defaultValue={expense.amount}
                                     required
                                   />
@@ -1026,16 +1044,8 @@ export default async function FinancePage({
                           cy={y}
                           r="4"
                           tabIndex={0}
-                        >
-                          <title>
-                            {`${new Intl.DateTimeFormat("en", {
-                              month: "short",
-                              year: "numeric",
-                            }).format(
-                              new Date(`${month}-01T12:00:00`),
-                            )}: ${money(income)}`}
-                          </title>
-                        </circle>
+                          aria-label={`${month}: ${money(income)} income`}
+                        />
                         <text
                           className="trend-day"
                           x={x}

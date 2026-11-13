@@ -46,7 +46,7 @@ export class CreateSavingsContributionDto {
 export class CreateTransactionDto {
   @IsEnum(TxType) type: TxType;
   @IsString() @MinLength(2) category: string;
-  @IsNumber({ maxDecimalPlaces: 2 }) @IsPositive() amount: number;
+  @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) amount: number;
   @IsOptional() @IsString() description?: string;
   @IsDateString() date: string;
   @IsOptional() @IsInt() tourId?: number;

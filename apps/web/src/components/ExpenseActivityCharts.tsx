@@ -1,4 +1,4 @@
-type DailySpend = { date: string; total: number };
+type DailySpend = { date: string; total: number; count: number };
 type MonthlyMetric = { month: string; income: number; expense: number };
 type Point = { x: number; y: number };
 
@@ -124,7 +124,13 @@ export function ExpenseActivityCharts({
             <path className="expense-daily-line" d={linePath(dailyPoints)} />
             {dailyPoints.map(({ x, y }, index) => (
               <g key={dailySpend[index].date}>
-                <circle className="expense-daily-point" cx={x} cy={y} r="3" />
+                <circle
+                  className="expense-daily-point"
+                  cx={x}
+                  cy={y}
+                  r="3"
+                  aria-label={`${dailySpend[index].date}: ${formatMoney(dailySpend[index].total)} from ${dailySpend[index].count} expenses`}
+                />
                 {(index % 5 === 0 || index === dailyPoints.length - 1) && (
                   <text
                     className="expense-insight-label"
