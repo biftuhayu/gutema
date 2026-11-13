@@ -54,7 +54,21 @@ export async function createExpense(_: FormState, f: FormData) {
 export async function createSavingsGoal(_: FormState, f: FormData) {
   return run('/finance/savings', 'POST', {
     name: str(f, 'name'), targetAmount: num(f, 'targetAmount'),
+    bankName: str(f, 'bankName'), accountNumber: str(f, 'accountNumber'),
+    accountStatus: str(f, 'accountStatus'),
     targetDate: str(f, 'targetDate'), description: str(f, 'description'),
+  }, '/dashboard/finance');
+}
+export async function createOtherSaving(_: FormState, f: FormData) {
+  return run('/finance/savings/other', 'POST', {
+    name: str(f, 'name'), amount: num(f, 'amount'), description: str(f, 'description'),
+  }, '/dashboard/finance');
+}
+export async function updateOtherSaving(id: number, _: FormState, f: FormData) {
+  return run(`/finance/savings/other/${id}`, 'PATCH', {
+    name: str(f, 'name'),
+    amount: num(f, 'amount'),
+    description: String(f.get('description') ?? '').trim(),
   }, '/dashboard/finance');
 }
 export async function addSavingsContribution(id: number, _: FormState, f: FormData) {
@@ -62,8 +76,30 @@ export async function addSavingsContribution(id: number, _: FormState, f: FormDa
     amount: num(f, 'amount'),
   }, '/dashboard/finance');
 }
+export async function updateSavingsAccount(id: number, _: FormState, f: FormData) {
+  return run(`/finance/savings/${id}`, 'PATCH', {
+    bankName: String(f.get('bankName') ?? '').trim(),
+    accountNumber: String(f.get('accountNumber') ?? '').trim(),
+    accountStatus: str(f, 'accountStatus'),
+  }, '/dashboard/finance');
+}
+export async function updateSavingsGoal(id: number, _: FormState, f: FormData) {
+  const result = await run(`/finance/savings/goals/${id}`, 'PATCH', {
+    name: str(f, 'name'),
+    targetAmount: num(f, 'targetAmount'),
+    currentAmount: num(f, 'currentAmount'),
+    targetDate: String(f.get('targetDate') ?? '').trim() || null,
+    description: String(f.get('description') ?? '').trim() || null,
+  }, '/dashboard/finance');
+  if (result?.ok) redirect('/dashboard/finance#saving');
+  return result;
+}
 export async function deleteSavingsGoal(id: number) {
   const result = await run(`/finance/savings/${id}`, 'DELETE', undefined, '/dashboard/finance');
+  if (result?.error) throw new Error(result.error);
+}
+export async function deleteOtherSaving(id: number) {
+  const result = await run(`/finance/savings/other/${id}`, 'DELETE', undefined, '/dashboard/finance');
   if (result?.error) throw new Error(result.error);
 }
 export async function updateTransaction(id: number, _: FormState, f: FormData) {

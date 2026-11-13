@@ -41,9 +41,14 @@ export type Transaction = {
   date: string; tourId: number | null; tour: Tour | null; createdBy: string; createdById?: number | null;
 };
 export type SavingsGoal = {
-  id: number; name: string; targetAmount: number; currentAmount: number;
+  id: number; name: string; targetAmount: number | null; currentAmount: number;
+  bankName: string | null; accountNumber: string | null; accountStatus: 'open' | 'closed';
   targetDate: string | null; description: string | null; createdBy: string;
   createdById?: number | null; createdAt: string;
+};
+export type OtherSaving = {
+  id: number; name: string; amount: number; description: string | null;
+  createdBy: string; createdById?: number | null; createdAt: string;
 };
 export type Summary = {
   income: number; expense: number; balance: number;

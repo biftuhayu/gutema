@@ -1,6 +1,57 @@
 'use client';
 
-import { useId, useRef } from 'react';
+import { useRouter } from 'next/navigation';
+import { useCallback, useId, useRef, type ReactNode } from 'react';
+import { EditDialogContext } from './EditDialogContext';
+
+export function EditButton({ title = 'Edit item', children }: { title?: string; children: ReactNode }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const dialogId = useId();
+  const router = useRouter();
+  const closeDialog = useCallback(() => dialogRef.current?.close(), []);
+  const returnToPage = useCallback(() => {
+    closeDialog();
+    router.refresh();
+  }, [closeDialog, router]);
+
+  return (
+    <>
+      <button
+        className="link action-link"
+        type="button"
+        onClick={() => dialogRef.current?.showModal()}
+      >
+        Edit
+      </button>
+      <dialog
+        ref={dialogRef}
+        className="profile-dialog edit-dialog"
+        aria-labelledby={`${dialogId}-title`}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) closeDialog();
+        }}
+      >
+        <div className="profile-dialog-heading">
+          <div>
+            <p className="eyebrow">EDIT</p>
+            <h2 id={`${dialogId}-title`}>{title}</h2>
+          </div>
+          <button
+            className="profile-dialog-close"
+            type="button"
+            aria-label="Close"
+            onClick={closeDialog}
+          >
+            ×
+          </button>
+        </div>
+        <EditDialogContext.Provider value={returnToPage}>
+          <div className="edit-dialog-body">{children}</div>
+        </EditDialogContext.Provider>
+      </dialog>
+    </>
+  );
+}
 
 export function DeleteButton({ action, what = 'this item' }: { action: () => Promise<void>; what?: string }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -9,7 +60,7 @@ export function DeleteButton({ action, what = 'this item' }: { action: () => Pro
   return (
     <>
       <button
-        className="link danger"
+        className="link danger action-link action-link-danger"
         type="button"
         onClick={() => dialogRef.current?.showModal()}
       >

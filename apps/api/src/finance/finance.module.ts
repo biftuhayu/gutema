@@ -4,7 +4,8 @@ import { Repository } from 'typeorm';
 import { CrudService } from '../common/crud.service';
 import { Roles } from '../common/decorators';
 import { Role } from '../common/roles';
-import { CreateSavingsContributionDto, CreateSavingsGoalDto, CreateTransactionDto, UpdateTransactionDto } from './finance.dto';
+import { CreateOtherSavingDto, CreateSavingsContributionDto, CreateSavingsGoalDto, CreateTransactionDto, UpdateOtherSavingDto, UpdateSavingsAccountDto, UpdateSavingsGoalDto, UpdateTransactionDto } from './finance.dto';
+import { OtherSaving } from './other-saving.entity';
 import { SavingsGoal } from './savings-goal.entity';
 import { Transaction } from './transaction.entity';
 
@@ -13,8 +14,38 @@ export class FinanceService extends CrudService<Transaction> {
   constructor(
     @InjectRepository(Transaction) repo: Repository<Transaction>,
     @InjectRepository(SavingsGoal) private savingsRepo: Repository<SavingsGoal>,
+    @InjectRepository(OtherSaving) private otherSavingsRepo: Repository<OtherSaving>,
   ) {
     super(repo);
+  }
+
+  listOtherSavings() {
+    return this.otherSavingsRepo.find({ order: { createdAt: 'DESC', id: 'DESC' } });
+  }
+
+  createOtherSaving(data: CreateOtherSavingDto, createdById: number, createdBy: string) {
+    return this.otherSavingsRepo.save(this.otherSavingsRepo.create({
+      ...data,
+      description: data.description ?? null,
+      createdById,
+      createdBy,
+    }));
+  }
+
+  async updateOtherSaving(id: number, data: UpdateOtherSavingDto) {
+    const saving = await this.otherSavingsRepo.findOne({ where: { id } });
+    if (!saving) throw new NotFoundException('Other saving not found');
+    if (data.name !== undefined) saving.name = data.name.trim();
+    if (data.amount !== undefined) saving.amount = data.amount;
+    if (data.description !== undefined) saving.description = data.description?.trim() || null;
+    return this.otherSavingsRepo.save(saving);
+  }
+
+  async removeOtherSaving(id: number) {
+    const saving = await this.otherSavingsRepo.findOne({ where: { id } });
+    if (!saving) throw new NotFoundException('Other saving not found');
+    await this.otherSavingsRepo.remove(saving);
+    return { deleted: true };
   }
 
   listSavingsGoals() {
@@ -24,12 +55,33 @@ export class FinanceService extends CrudService<Transaction> {
   createSavingsGoal(data: CreateSavingsGoalDto, createdById: number, createdBy: string) {
     return this.savingsRepo.save(this.savingsRepo.create({
       ...data,
+      targetAmount: data.targetAmount ?? null,
       targetDate: data.targetDate ?? null,
       description: data.description ?? null,
       currentAmount: 0,
       createdById,
       createdBy,
     }));
+  }
+
+  async updateSavingsAccount(id: number, data: UpdateSavingsAccountDto) {
+    const goal = await this.savingsRepo.findOne({ where: { id } });
+    if (!goal) throw new NotFoundException('Savings account not found');
+    if (data.bankName !== undefined) goal.bankName = data.bankName?.trim() || null;
+    if (data.accountNumber !== undefined) goal.accountNumber = data.accountNumber?.trim() || null;
+    if (data.accountStatus !== undefined) goal.accountStatus = data.accountStatus;
+    return this.savingsRepo.save(goal);
+  }
+
+  async updateSavingsGoal(id: number, data: UpdateSavingsGoalDto) {
+    const goal = await this.savingsRepo.findOne({ where: { id } });
+    if (!goal) throw new NotFoundException('Savings goal not found');
+    if (data.name !== undefined) goal.name = data.name;
+    if (data.targetAmount !== undefined) goal.targetAmount = data.targetAmount;
+    if (data.currentAmount !== undefined) goal.currentAmount = data.currentAmount;
+    if (data.targetDate !== undefined) goal.targetDate = data.targetDate || null;
+    if (data.description !== undefined) goal.description = data.description?.trim() || null;
+    return this.savingsRepo.save(goal);
   }
 
   async addSavingsContribution(id: number, amount: number) {
@@ -111,11 +163,47 @@ export class FinanceController {
 
   @Get('summary') summary() { return this.svc.summary(); }
 
+  @Get('savings/other') listOtherSavings() { return this.svc.listOtherSavings(); }
+
+  @Post('savings/other') @Roles(Role.Admin, Role.Operator)
+  createOtherSaving(@Body() dto: CreateOtherSavingDto, @Req() req: any) {
+    return this.svc.createOtherSaving(dto, req.user.id, req.user.name);
+  }
+
+  @Patch('savings/other/:id') @Roles(Role.Admin, Role.Operator)
+  updateOtherSaving(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateOtherSavingDto,
+  ) {
+    return this.svc.updateOtherSaving(id, dto);
+  }
+
+  @Delete('savings/other/:id') @Roles(Role.Admin)
+  removeOtherSaving(@Param('id', ParseIntPipe) id: number) {
+    return this.svc.removeOtherSaving(id);
+  }
+
   @Get('savings') listSavingsGoals() { return this.svc.listSavingsGoals(); }
 
   @Post('savings') @Roles(Role.Admin, Role.Operator)
   createSavingsGoal(@Body() dto: CreateSavingsGoalDto, @Req() req: any) {
     return this.svc.createSavingsGoal(dto, req.user.id, req.user.name);
+  }
+
+  @Patch('savings/:id') @Roles(Role.Admin, Role.Operator)
+  updateSavingsAccount(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateSavingsAccountDto,
+  ) {
+    return this.svc.updateSavingsAccount(id, dto);
+  }
+
+  @Patch('savings/goals/:id') @Roles(Role.Admin, Role.Operator)
+  updateSavingsGoal(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateSavingsGoalDto,
+  ) {
+    return this.svc.updateSavingsGoal(id, dto);
   }
 
   @Post('savings/:id/contributions') @Roles(Role.Admin, Role.Operator)
@@ -157,7 +245,7 @@ export class FinanceController {
 }
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Transaction, SavingsGoal])],
+  imports: [TypeOrmModule.forFeature([Transaction, SavingsGoal, OtherSaving])],
   controllers: [FinanceController],
   providers: [FinanceService],
 })

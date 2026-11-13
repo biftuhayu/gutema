@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { NavigationIcon } from '@/components/NavigationIcon';
 
 const sections = [
-  { id: 'finance-overview', label: 'Finance overview', icon: 'finance' },
   { id: 'income', label: 'Income', icon: 'income' },
   { id: 'expense', label: 'Expense', icon: 'expense' },
   { id: 'saving', label: 'Saving', icon: 'saving' },
@@ -13,13 +12,16 @@ const sections = [
   { id: 'debt', label: 'Debt', icon: 'debt' },
 ] as const;
 
+const expenseSectionIds = ['expense', 'spending-snapshot', 'monthly-activity', 'expense-management'];
+
 export function FinanceSectionNav() {
-  const [activeSection, setActiveSection] = useState('finance-overview');
+  const [activeSection, setActiveSection] = useState('');
 
   useEffect(() => {
     const updateActiveSection = () => {
       const section = window.location.hash.slice(1);
-      setActiveSection(sections.some(({ id }) => id === section) ? section : 'finance-overview');
+      const activeExpense = expenseSectionIds.includes(section);
+      setActiveSection(activeExpense ? 'expense' : sections.some(({ id }) => id === section) ? section : '');
     };
 
     updateActiveSection();
