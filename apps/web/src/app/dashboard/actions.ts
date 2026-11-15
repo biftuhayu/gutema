@@ -2,8 +2,9 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { api } from '@/lib/api';
+import { API_URL, api, getToken } from '@/lib/api';
 import type { FormState } from '@/lib/types';
+import { verifyCurrentPassword } from '@/lib/password';
 
 const str = (f: FormData, k: string) => {
   const v = String(f.get(k) ?? '').trim();
@@ -12,6 +13,12 @@ const str = (f: FormData, k: string) => {
 const num = (f: FormData, k: string) => {
   const v = str(f, k);
   return v === undefined ? undefined : Number(v);
+};
+const localDate = () => {
+  const date = new Date();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
 };
 
 async function run(path: string, method: string, body: unknown | undefined, revalidate: string): Promise<FormState> {
@@ -24,6 +31,48 @@ async function run(path: string, method: string, body: unknown | undefined, reva
   return { ok: true };
 }
 
+async function runMultipart(
+  path: string,
+  method: string,
+  body: FormData,
+  revalidate: string,
+): Promise<FormState> {
+  let response: Response;
+  try {
+    const token = await getToken();
+    response = await fetch(`${API_URL}${path}`, {
+      method,
+      body,
+      cache: 'no-store',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : 'Upload failed.' };
+  }
+
+  if (!response.ok) {
+    const result = await response.json().catch(() => null);
+    const message = Array.isArray(result?.message)
+      ? result.message.join(', ')
+      : result?.message;
+    return { error: message ?? `Request failed (${response.status})` };
+  }
+
+  await response.arrayBuffer();
+  revalidatePath(revalidate);
+  return { ok: true };
+}
+
+async function deleteWithPassword(
+  path: string,
+  formData: FormData,
+  revalidate: string,
+): Promise<FormState> {
+  const passwordError = await verifyCurrentPassword(formData, 'password');
+  if (passwordError) return passwordError;
+  return run(path, 'DELETE', undefined, revalidate);
+}
+
 // ---- resources ----
 export async function createResource(_: FormState, f: FormData) {
   return run('/resources', 'POST', {
@@ -34,8 +83,8 @@ export async function createResource(_: FormState, f: FormData) {
 export async function setResourceStatus(id: number, f: FormData) {
   await run(`/resources/${id}`, 'PATCH', { status: str(f, 'status') }, '/dashboard/resources');
 }
-export async function deleteResource(id: number) {
-  await run(`/resources/${id}`, 'DELETE', undefined, '/dashboard/resources');
+export async function deleteResource(id: number, _: FormState, formData: FormData) {
+  return deleteWithPassword(`/resources/${id}`, formData, '/dashboard/resources');
 }
 
 // ---- finance ----
@@ -52,12 +101,13 @@ export async function createExpense(_: FormState, f: FormData) {
   }, '/dashboard/finance');
 }
 export async function createSavingsGoal(_: FormState, f: FormData) {
-  return run('/finance/savings', 'POST', {
-    name: str(f, 'name'), targetAmount: num(f, 'targetAmount'),
-    bankName: str(f, 'bankName'), accountNumber: str(f, 'accountNumber'),
-    accountStatus: str(f, 'accountStatus'),
-    targetDate: str(f, 'targetDate'), description: str(f, 'description'),
-  }, '/dashboard/finance');
+  const body = new FormData();
+  for (const key of ['name', 'bankName', 'accountNumber', 'accountStatus', 'logoFit', 'logoScale']) {
+    body.append(key, String(f.get(key) ?? '').trim());
+  }
+  const logo = f.get('logo');
+  if (logo instanceof File && logo.size > 0) body.append('logo', logo, logo.name);
+  return runMultipart('/finance/savings', 'POST', body, '/dashboard/finance');
 }
 export async function createOtherSaving(_: FormState, f: FormData) {
   return run('/finance/savings/other', 'POST', {
@@ -65,6 +115,8 @@ export async function createOtherSaving(_: FormState, f: FormData) {
   }, '/dashboard/finance');
 }
 export async function updateOtherSaving(id: number, _: FormState, f: FormData) {
+  const passwordError = await verifyCurrentPassword(f);
+  if (passwordError) return passwordError;
   return run(`/finance/savings/other/${id}`, 'PATCH', {
     name: str(f, 'name'),
     amount: num(f, 'amount'),
@@ -74,42 +126,76 @@ export async function updateOtherSaving(id: number, _: FormState, f: FormData) {
 export async function addSavingsContribution(id: number, _: FormState, f: FormData) {
   return run(`/finance/savings/${id}/contributions`, 'POST', {
     amount: num(f, 'amount'),
+    date: localDate(),
+  }, '/dashboard/finance');
+}
+export async function updateSavingsContributionMonth(
+  id: number,
+  month: string,
+  _: FormState,
+  f: FormData,
+) {
+  const passwordError = await verifyCurrentPassword(f);
+  if (passwordError) return passwordError;
+  return run(`/finance/savings/${id}/contributions/${month}`, 'PATCH', {
+    amount: num(f, 'amount'),
+  }, '/dashboard/finance');
+}
+export async function updateSavingsContributionYear(
+  id: number,
+  year: string,
+  _: FormState,
+  f: FormData,
+) {
+  const passwordError = await verifyCurrentPassword(f);
+  if (passwordError) return passwordError;
+  return run(`/finance/savings/${id}/contributions/year/${year}`, 'PATCH', {
+    amount: num(f, 'amount'),
   }, '/dashboard/finance');
 }
 export async function updateSavingsAccount(id: number, _: FormState, f: FormData) {
-  return run(`/finance/savings/${id}`, 'PATCH', {
-    bankName: String(f.get('bankName') ?? '').trim(),
-    accountNumber: String(f.get('accountNumber') ?? '').trim(),
-    accountStatus: str(f, 'accountStatus'),
-  }, '/dashboard/finance');
+  const passwordError = await verifyCurrentPassword(f);
+  if (passwordError) return passwordError;
+  const body = new FormData();
+  for (const key of ['name', 'bankName', 'accountNumber', 'accountStatus', 'logoFit', 'logoScale']) {
+    body.append(key, String(f.get(key) ?? '').trim());
+  }
+  const logo = f.get('logo');
+  if (logo instanceof File && logo.size > 0) body.append('logo', logo, logo.name);
+  return runMultipart(`/finance/savings/${id}`, 'PATCH', body, '/dashboard/finance');
 }
 export async function updateSavingsGoal(id: number, _: FormState, f: FormData) {
-  const result = await run(`/finance/savings/goals/${id}`, 'PATCH', {
+  const passwordError = await verifyCurrentPassword(f);
+  if (passwordError) return passwordError;
+  return run(`/finance/savings/goals/${id}`, 'PATCH', {
     name: str(f, 'name'),
     targetAmount: num(f, 'targetAmount'),
     currentAmount: num(f, 'currentAmount'),
     targetDate: String(f.get('targetDate') ?? '').trim() || null,
     description: String(f.get('description') ?? '').trim() || null,
   }, '/dashboard/finance');
-  if (result?.ok) redirect('/dashboard/finance#saving');
-  return result;
 }
-export async function deleteSavingsGoal(id: number) {
-  const result = await run(`/finance/savings/${id}`, 'DELETE', undefined, '/dashboard/finance');
-  if (result?.error) throw new Error(result.error);
+export async function resetSavingsGoal(id: number, _: FormState, formData: FormData) {
+  const passwordError = await verifyCurrentPassword(formData, 'password');
+  if (passwordError) return passwordError;
+  return run(`/finance/savings/goals/${id}`, 'PATCH', { currentAmount: 0 }, '/dashboard/finance');
 }
-export async function deleteOtherSaving(id: number) {
-  const result = await run(`/finance/savings/other/${id}`, 'DELETE', undefined, '/dashboard/finance');
-  if (result?.error) throw new Error(result.error);
+export async function deleteSavingsGoal(id: number, _: FormState, formData: FormData) {
+  return deleteWithPassword(`/finance/savings/${id}`, formData, '/dashboard/finance');
+}
+export async function deleteOtherSaving(id: number, _: FormState, formData: FormData) {
+  return deleteWithPassword(`/finance/savings/other/${id}`, formData, '/dashboard/finance');
 }
 export async function updateTransaction(id: number, _: FormState, f: FormData) {
+  const passwordError = await verifyCurrentPassword(f);
+  if (passwordError) return passwordError;
   return run(`/finance/transactions/${id}`, 'PATCH', {
     category: str(f, 'category'), amount: num(f, 'amount'), date: str(f, 'date'),
     description: str(f, 'description'), tourId: num(f, 'tourId'),
   }, '/dashboard/finance');
 }
-export async function deleteTransaction(id: number) {
-  await run(`/finance/transactions/${id}`, 'DELETE', undefined, '/dashboard/finance');
+export async function deleteTransaction(id: number, _: FormState, formData: FormData) {
+  return deleteWithPassword(`/finance/transactions/${id}`, formData, '/dashboard/finance');
 }
 
 // ---- tours ----
@@ -124,8 +210,8 @@ export async function createTour(_: FormState, f: FormData) {
 export async function setTourStatus(id: number, f: FormData) {
   await run(`/tours/${id}`, 'PATCH', { status: str(f, 'status') }, '/dashboard/tours');
 }
-export async function deleteTour(id: number) {
-  await run(`/tours/${id}`, 'DELETE', undefined, '/dashboard/tours');
+export async function deleteTour(id: number, _: FormState, formData: FormData) {
+  return deleteWithPassword(`/tours/${id}`, formData, '/dashboard/tours');
 }
 
 // ---- blog posts ----
@@ -139,12 +225,17 @@ export async function togglePost(id: number, published: boolean) {
   await run(`/posts/${id}`, 'PATCH', { published: !published }, '/dashboard/blog/posts');
   revalidatePath('/');
 }
-export async function deletePost(id: number) {
-  await run(`/posts/${id}`, 'DELETE', undefined, '/dashboard/blog/posts');
-  revalidatePath('/dashboard/blog/view');
-  revalidatePath('/');
+export async function deletePost(id: number, _: FormState, formData: FormData) {
+  const result = await deleteWithPassword(`/posts/${id}`, formData, '/dashboard/blog/posts');
+  if (result?.ok) {
+    revalidatePath('/dashboard/blog/view');
+    revalidatePath('/');
+  }
+  return result;
 }
 export async function updateBlogSettings(_: FormState, f: FormData) {
+  const passwordError = await verifyCurrentPassword(f);
+  if (passwordError) return passwordError;
   const result = await run('/posts/settings', 'PATCH', {
     title: str(f, 'title'), description: str(f, 'description') ?? '',
   }, '/dashboard/blog/settings');
@@ -152,6 +243,8 @@ export async function updateBlogSettings(_: FormState, f: FormData) {
   return result;
 }
 export async function updateSocialMediaSettings(_: FormState, f: FormData) {
+  const passwordError = await verifyCurrentPassword(f);
+  if (passwordError) return passwordError;
   const fields = [
     'telegramUrl', 'whatsappUrl', 'linkedinUrl', 'facebookUrl', 'instagramUrl',
     'wechatUrl', 'youtubeUrl', 'tiktokUrl', 'xUrl',
@@ -195,6 +288,8 @@ export async function createUser(_: FormState, f: FormData) {
   }, '/dashboard/users');
 }
 export async function updateUser(id: number, _: FormState, f: FormData) {
+  const passwordError = await verifyCurrentPassword(f);
+  if (passwordError) return passwordError;
   const result = await run(`/users/${id}`, 'PATCH', {
     name: str(f, 'name'), email: str(f, 'email'), password: str(f, 'password'), role: str(f, 'role'),
   }, '/dashboard/users/manage');
@@ -206,11 +301,13 @@ export async function updateUser(id: number, _: FormState, f: FormData) {
 export async function toggleUser(id: number, active: boolean) {
   await run(`/users/${id}`, 'PATCH', { active: !active }, '/dashboard/users');
 }
-export async function deleteUser(id: number) {
-  await run(`/users/${id}`, 'DELETE', undefined, '/dashboard/users');
+export async function deleteUser(id: number, _: FormState, formData: FormData) {
+  return deleteWithPassword(`/users/${id}`, formData, '/dashboard/users');
 }
 
 export async function updateProfile(_: FormState, f: FormData) {
+  const passwordError = await verifyCurrentPassword(f);
+  if (passwordError) return passwordError;
   const result = await run('/auth/me', 'PATCH', {
     name: str(f, 'name'), email: str(f, 'email'), password: str(f, 'password'),
   }, '/dashboard/profile');

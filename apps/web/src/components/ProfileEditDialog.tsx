@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState, type FormEvent } from 'rea
 import { useRouter } from 'next/navigation';
 import type { FormState } from '@/lib/types';
 import { ProfilePhoto } from './ProfilePhoto';
+import { CurrentPasswordField } from './CurrentPasswordField';
 
 const CROP_SIZE = 512;
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
@@ -121,8 +122,8 @@ export function ProfileEditDialog({
         return;
       }
       const croppedPhoto = await createCroppedPhoto(selectedPhoto, cropZoom, cropHorizontal, cropVertical);
-      const formData = new FormData();
-      formData.append('photo', croppedPhoto);
+      const formData = new FormData(event.currentTarget);
+      formData.set('photo', croppedPhoto);
       const response = await fetch('/dashboard/profile/photo', {
         method: 'POST',
         body: formData,
@@ -201,12 +202,14 @@ export function ProfileEditDialog({
             )}
             {photoError && <p className="error" role="alert">{photoError}</p>}
             {photoSuccess && <p className="good" role="status">Profile photo updated.</p>}
+            <CurrentPasswordField />
             <button className="btn btn-secondary" type="submit" disabled={photoPending}>{photoPending ? 'Uploading…' : 'Upload photo'}</button>
           </div>
         </form>
         <form action={formAction} className="stack">
           <label>Name<input name="name" required minLength={2} defaultValue={name} /></label>
           <label>Email<input name="email" type="email" required defaultValue={email} /></label>
+          <CurrentPasswordField />
           <label>New password<input name="password" type="password" minLength={8} autoComplete="new-password" placeholder="Leave blank to keep current password" /></label>
           {state?.error && <p className="error" role="alert">{state.error}</p>}
           <div className="profile-dialog-actions">

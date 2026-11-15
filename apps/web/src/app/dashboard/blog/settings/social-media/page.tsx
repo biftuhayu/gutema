@@ -4,6 +4,7 @@ import { BlogSettingsTabs } from '@/components/BlogSettingsTabs';
 import { api, getMe } from '@/lib/api';
 import type { BlogSettings } from '@/lib/types';
 import { CustomSocialLinksEditor } from '@/components/CustomSocialLinksEditor';
+import { CurrentPasswordField } from '@/components/CurrentPasswordField';
 import { updateSocialMediaSettings } from '../../../actions';
 
 const SOCIAL_LINK_FIELDS = [
@@ -48,6 +49,7 @@ export default async function SocialMediaSettingsPage() {
           ))}
           <p className="meta">Add an HTTPS profile or contact link for each platform. Leave a field blank to hide that platform&apos;s button.</p>
           <CustomSocialLinksEditor links={settings.customSocialLinks ?? []} />
+          <CurrentPasswordField />
         </ActionForm>
       </section>
     </>

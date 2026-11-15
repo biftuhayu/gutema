@@ -224,6 +224,7 @@ function downloadPdf(incomes: Transaction[], total: number) {
 }
 
 export function IncomeExportButtons({ incomes }: { incomes: Transaction[] }) {
+  const [format, setFormat] = useState<ExportFormat>('pdf');
   const [exporting, setExporting] = useState<ExportFormat | null>(null);
   const [error, setError] = useState('');
   const total = incomes.reduce((sum, income) => sum + Number(income.amount), 0);
@@ -245,14 +246,29 @@ export function IncomeExportButtons({ incomes }: { incomes: Transaction[] }) {
   return (
     <div className="income-export">
       <div className="income-export-actions" aria-label="Download income report">
-        <button className="btn btn-secondary" type="button" disabled={exporting !== null} onClick={() => void exportFile('pdf')}>
-          {exporting === 'pdf' ? 'Preparing PDF…' : 'Download PDF'}
-        </button>
-        <button className="btn btn-secondary" type="button" disabled={exporting !== null} onClick={() => void exportFile('excel')}>
-          {exporting === 'excel' ? 'Preparing Excel…' : 'Download Excel'}
-        </button>
-        <button className="btn btn-secondary" type="button" disabled={exporting !== null} onClick={() => void exportFile('csv')}>
-          {exporting === 'csv' ? 'Preparing CSV…' : 'Download CSV'}
+        <select
+          className="income-export-format"
+          aria-label="Export format"
+          value={format}
+          disabled={exporting !== null}
+          onChange={(event) => {
+            const value = event.target.value;
+            if (value === 'pdf' || value === 'excel' || value === 'csv') {
+              setFormat(value);
+            }
+          }}
+        >
+          <option value="pdf">PDF</option>
+          <option value="excel">Excel</option>
+          <option value="csv">CSV</option>
+        </select>
+        <button
+          className="btn btn-secondary"
+          type="button"
+          disabled={exporting !== null}
+          onClick={() => void exportFile(format)}
+        >
+          {exporting ? `Preparing ${exporting.toUpperCase()}…` : 'Download'}
         </button>
       </div>
       {error && <p className="error" role="alert">{error}</p>}

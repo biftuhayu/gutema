@@ -1,4 +1,5 @@
 import { ActionForm } from '@/components/ActionForm';
+import { CurrencyInput } from '@/components/CurrencyInput';
 import { DeleteButton, StatusSelect } from '@/components/Buttons';
 import { NavigationIcon } from '@/components/NavigationIcon';
 import { api, getMe, money } from '@/lib/api';
@@ -62,7 +63,7 @@ export default async function ResourcesPage() {
               <label>Quantity<input name="quantity" type="number" min={0} defaultValue={1} /></label>
               <label>Unit<input name="unit" placeholder="seats, units, hours" /></label>
               <label>Location<input name="location" /></label>
-              <label>Cost per day<input name="costPerDay" type="number" min={0} step="0.01" defaultValue={0} /></label>
+              <label>Cost per day<CurrencyInput name="costPerDay" type="number" min={0} step="0.01" defaultValue={0} /></label>
             </div>
             <label>Notes<input name="notes" /></label>
           </ActionForm>

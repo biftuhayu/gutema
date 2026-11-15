@@ -1,4 +1,5 @@
 import { ActionForm } from '@/components/ActionForm';
+import { CurrencyInput } from '@/components/CurrencyInput';
 import { DeleteButton, StatusSelect } from '@/components/Buttons';
 import { NavigationIcon } from '@/components/NavigationIcon';
 import { api, getMe, money } from '@/lib/api';
@@ -61,7 +62,7 @@ export default async function ToursPage() {
               <label>Destination<input name="destination" required minLength={2} /></label>
               <label>Start date<input name="startDate" type="date" required /></label>
               <label>End date<input name="endDate" type="date" required /></label>
-              <label>Price per person<input name="price" type="number" min={0} step="0.01" defaultValue={0} /></label>
+              <label>Price per person<CurrencyInput name="price" type="number" min={0} step="0.01" defaultValue={0} /></label>
               <label>Capacity<input name="capacity" type="number" min={0} defaultValue={0} /></label>
             </div>
             <label>Description<input name="description" /></label>

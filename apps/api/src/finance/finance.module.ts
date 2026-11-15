@@ -1,10 +1,14 @@
-import { BadRequestException, Body, Controller, Delete, Get, Injectable, Module, NotFoundException, Param, ParseIntPipe, Patch, Post, Query, Req } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Injectable, Module, NotFoundException, Param, ParseIntPipe, Patch, Post, Query, Req, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { InjectRepository, TypeOrmModule } from '@nestjs/typeorm';
+import type { Response } from 'express';
 import { Repository } from 'typeorm';
 import { CrudService } from '../common/crud.service';
 import { Roles } from '../common/decorators';
+import { getImageMimeType } from '../common/image.util';
 import { Role } from '../common/roles';
-import { CreateOtherSavingDto, CreateSavingsContributionDto, CreateSavingsGoalDto, CreateTransactionDto, UpdateOtherSavingDto, UpdateSavingsAccountDto, UpdateSavingsGoalDto, UpdateTransactionDto } from './finance.dto';
+import { CreateOtherSavingDto, CreateSavingsContributionDto, CreateSavingsGoalDto, CreateTransactionDto, UpdateOtherSavingDto, UpdateSavingsAccountDto, UpdateSavingsContributionMonthDto, UpdateSavingsGoalDto, UpdateTransactionDto } from './finance.dto';
+import { SavingsContribution } from './savings-contribution.entity';
 import { OtherSaving } from './other-saving.entity';
 import { SavingsGoal } from './savings-goal.entity';
 import { Transaction, TxType } from './transaction.entity';
@@ -15,6 +19,7 @@ export class FinanceService extends CrudService<Transaction> {
     @InjectRepository(Transaction) repo: Repository<Transaction>,
     @InjectRepository(SavingsGoal) private savingsRepo: Repository<SavingsGoal>,
     @InjectRepository(OtherSaving) private otherSavingsRepo: Repository<OtherSaving>,
+    @InjectRepository(SavingsContribution) private contributionsRepo: Repository<SavingsContribution>,
   ) {
     super(repo);
   }
@@ -49,28 +54,61 @@ export class FinanceService extends CrudService<Transaction> {
   }
 
   listSavingsGoals() {
-    return this.savingsRepo.find({ order: { createdAt: 'DESC', id: 'DESC' } });
+    return this.savingsRepo
+      .createQueryBuilder('goal')
+      .addSelect('goal.logoMimeType')
+      .orderBy('goal.createdAt', 'DESC')
+      .addOrderBy('goal.id', 'DESC')
+      .getMany();
   }
 
-  createSavingsGoal(data: CreateSavingsGoalDto, createdById: number, createdBy: string) {
+  createSavingsGoal(
+    data: CreateSavingsGoalDto,
+    createdById: number,
+    createdBy: string,
+    logo?: { data: Buffer; mimeType: string },
+  ) {
     return this.savingsRepo.save(this.savingsRepo.create({
       ...data,
       targetAmount: data.targetAmount ?? null,
       targetDate: data.targetDate ?? null,
       description: data.description ?? null,
+      logo: logo?.data ?? null,
+      logoMimeType: logo?.mimeType ?? null,
       currentAmount: 0,
       createdById,
       createdBy,
     }));
   }
 
-  async updateSavingsAccount(id: number, data: UpdateSavingsAccountDto) {
+  async updateSavingsAccount(
+    id: number,
+    data: UpdateSavingsAccountDto,
+    logo?: { data: Buffer; mimeType: string },
+  ) {
     const goal = await this.savingsRepo.findOne({ where: { id } });
     if (!goal) throw new NotFoundException('Savings account not found');
+    if (data.name !== undefined) goal.name = data.name.trim();
     if (data.bankName !== undefined) goal.bankName = data.bankName?.trim() || null;
     if (data.accountNumber !== undefined) goal.accountNumber = data.accountNumber?.trim() || null;
     if (data.accountStatus !== undefined) goal.accountStatus = data.accountStatus;
+    if (data.logoFit !== undefined) goal.logoFit = data.logoFit;
+    if (data.logoScale !== undefined) goal.logoScale = data.logoScale;
+    if (logo) {
+      goal.logo = logo.data;
+      goal.logoMimeType = logo.mimeType;
+    }
     return this.savingsRepo.save(goal);
+  }
+
+  async getSavingsLogo(id: number) {
+    const goal = await this.savingsRepo
+      .createQueryBuilder('goal')
+      .addSelect(['goal.logo', 'goal.logoMimeType'])
+      .where('goal.id = :id', { id })
+      .getOne();
+    if (!goal?.logo || !goal.logoMimeType) return null;
+    return { data: goal.logo, mimeType: goal.logoMimeType };
   }
 
   async updateSavingsGoal(id: number, data: UpdateSavingsGoalDto) {
@@ -84,12 +122,142 @@ export class FinanceService extends CrudService<Transaction> {
     return this.savingsRepo.save(goal);
   }
 
-  async addSavingsContribution(id: number, amount: number) {
-    const result = await this.savingsRepo.increment({ id }, 'currentAmount', amount);
-    if (!result.affected) throw new NotFoundException('Savings goal not found');
-    const goal = await this.savingsRepo.findOne({ where: { id } });
-    if (!goal) throw new NotFoundException('Savings goal not found');
-    return goal;
+  async addSavingsContribution(id: number, amount: number, date: string) {
+    return this.contributionsRepo.manager.transaction(async (manager) => {
+      const savingsRepo = manager.getRepository(SavingsGoal);
+      const goal = await savingsRepo.findOne({ where: { id } });
+      if (!goal) throw new NotFoundException('Savings goal not found');
+
+      await savingsRepo.increment({ id }, 'currentAmount', amount);
+      await manager.getRepository(SavingsContribution).save({
+        savingsGoalId: id,
+        amount,
+        date,
+      });
+
+      const updatedGoal = await savingsRepo.findOne({ where: { id } });
+      if (!updatedGoal) throw new NotFoundException('Savings goal not found');
+      return updatedGoal;
+    });
+  }
+
+  async updateSavingsContributionMonth(id: number, month: string, amount: number) {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || Number(month.slice(0, 4)) < 1000) {
+      throw new BadRequestException('Invalid savings contribution month');
+    }
+
+    const [year, monthNumber] = month.split('-').map(Number);
+    const nextMonth = new Date(Date.UTC(year, monthNumber, 1))
+      .toISOString()
+      .slice(0, 10);
+    return this.updateSavingsContributionRange(id, `${month}-01`, nextMonth, amount);
+  }
+
+  async updateSavingsContributionYear(id: number, year: string, amount: number) {
+    const yearNumber = Number(year);
+    if (!/^\d{4}$/.test(year) || yearNumber < 1000 || yearNumber > 9998) {
+      throw new BadRequestException('Invalid savings contribution year');
+    }
+
+    return this.updateSavingsContributionRange(
+      id,
+      `${year}-01-01`,
+      `${yearNumber + 1}-01-01`,
+      amount,
+    );
+  }
+
+  private async updateSavingsContributionRange(
+    id: number,
+    startDate: string,
+    endDate: string,
+    amount: number,
+  ) {
+    return this.contributionsRepo.manager.transaction(async (manager) => {
+      const savingsRepo = manager.getRepository(SavingsGoal);
+      const goal = await savingsRepo.findOne({ where: { id } });
+      if (!goal) throw new NotFoundException('Savings goal not found');
+
+      const contributionsRepo = manager.getRepository(SavingsContribution);
+      const contributions = await contributionsRepo
+        .createQueryBuilder('contribution')
+        .where('contribution.savingsGoalId = :id', { id })
+        .andWhere('contribution.date >= :startDate', { startDate })
+        .andWhere('contribution.date < :endDate', { endDate })
+        .orderBy('contribution.date', 'DESC')
+        .addOrderBy('contribution.id', 'DESC')
+        .getMany();
+      const currentAmountCents = contributions.reduce(
+        (total, contribution) =>
+          total + Math.round(Number(contribution.amount) * 100),
+        0,
+      );
+      const differenceCents = Math.round(amount * 100) - currentAmountCents;
+
+      if (differenceCents > 0) {
+        if (contributions[0]) {
+          contributions[0].amount =
+            (Math.round(Number(contributions[0].amount) * 100) +
+              differenceCents) /
+            100;
+          await contributionsRepo.save(contributions[0]);
+        } else {
+          await contributionsRepo.save(
+            contributionsRepo.create({
+              savingsGoalId: id,
+              amount: differenceCents / 100,
+              date: startDate,
+            }),
+          );
+        }
+      } else if (differenceCents < 0) {
+        let remainingReduction = -differenceCents;
+        const updated: SavingsContribution[] = [];
+        const removed: SavingsContribution[] = [];
+        for (const contribution of contributions) {
+          if (remainingReduction === 0) break;
+          const contributionCents = Math.round(
+            Number(contribution.amount) * 100,
+          );
+          const reduction = Math.min(contributionCents, remainingReduction);
+          const remainingCents = contributionCents - reduction;
+          contribution.amount = remainingCents / 100;
+          remainingReduction -= reduction;
+          if (remainingCents === 0) removed.push(contribution);
+          else updated.push(contribution);
+        }
+        if (updated.length) await contributionsRepo.save(updated);
+        if (removed.length) await contributionsRepo.remove(removed);
+      }
+
+      const updatedCurrentAmount =
+        Math.round(Number(goal.currentAmount) * 100) + differenceCents;
+      if (updatedCurrentAmount < 0) {
+        throw new BadRequestException(
+          'The updated contribution would make the savings balance negative',
+        );
+      }
+      goal.currentAmount = updatedCurrentAmount / 100;
+      return savingsRepo.save(goal);
+    });
+  }
+
+  async savingsAnalysis() {
+    const rows = await this.contributionsRepo
+      .createQueryBuilder('contribution')
+      .select('contribution.savingsGoalId', 'accountId')
+      .addSelect("DATE_FORMAT(contribution.date, '%Y-%m')", 'month')
+      .addSelect('SUM(contribution.amount)', 'amount')
+      .groupBy('contribution.savingsGoalId')
+      .addGroupBy('month')
+      .orderBy('month', 'ASC')
+      .getRawMany<{ accountId: string; month: string; amount: string }>();
+
+    return rows.map(({ accountId, month, amount }) => ({
+      accountId: Number(accountId),
+      month,
+      amount: Number(amount),
+    }));
   }
 
   createTransaction(data: CreateTransactionDto, createdById: number, createdBy: string) {
@@ -205,17 +373,39 @@ export class FinanceController {
 
   @Get('savings') listSavingsGoals() { return this.svc.listSavingsGoals(); }
 
+  @Get('savings/analysis') savingsAnalysis() { return this.svc.savingsAnalysis(); }
+
+  @Get('savings/:id/logo')
+  async getSavingsLogo(@Param('id', ParseIntPipe) id: number, @Res() res: Response) {
+    const logo = await this.svc.getSavingsLogo(id);
+    if (!logo) return res.status(404).send();
+    return res.set({ 'Content-Type': logo.mimeType, 'Cache-Control': 'private, no-store' }).send(logo.data);
+  }
+
   @Post('savings') @Roles(Role.Admin, Role.Operator)
-  createSavingsGoal(@Body() dto: CreateSavingsGoalDto, @Req() req: any) {
-    return this.svc.createSavingsGoal(dto, req.user.id, req.user.name);
+  @UseInterceptors(FileInterceptor('logo', { limits: { fileSize: 2 * 1024 * 1024 } }))
+  createSavingsGoal(
+    @Body() dto: CreateSavingsGoalDto,
+    @Req() req: any,
+    @UploadedFile() file?: { buffer: Buffer },
+  ) {
+    const logo = file
+      ? { data: file.buffer, mimeType: getImageMimeType(file.buffer) }
+      : undefined;
+    return this.svc.createSavingsGoal(dto, req.user.id, req.user.name, logo);
   }
 
   @Patch('savings/:id') @Roles(Role.Admin, Role.Operator)
+  @UseInterceptors(FileInterceptor('logo', { limits: { fileSize: 2 * 1024 * 1024 } }))
   updateSavingsAccount(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateSavingsAccountDto,
+    @UploadedFile() file?: { buffer: Buffer },
   ) {
-    return this.svc.updateSavingsAccount(id, dto);
+    const logo = file
+      ? { data: file.buffer, mimeType: getImageMimeType(file.buffer) }
+      : undefined;
+    return this.svc.updateSavingsAccount(id, dto, logo);
   }
 
   @Patch('savings/goals/:id') @Roles(Role.Admin, Role.Operator)
@@ -231,7 +421,25 @@ export class FinanceController {
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: CreateSavingsContributionDto,
   ) {
-    return this.svc.addSavingsContribution(id, dto.amount);
+    return this.svc.addSavingsContribution(id, dto.amount, dto.date ?? new Date().toISOString().slice(0, 10));
+  }
+
+  @Patch('savings/:id/contributions/:month') @Roles(Role.Admin, Role.Operator)
+  updateSavingsContributionMonth(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('month') month: string,
+    @Body() dto: UpdateSavingsContributionMonthDto,
+  ) {
+    return this.svc.updateSavingsContributionMonth(id, month, dto.amount);
+  }
+
+  @Patch('savings/:id/contributions/year/:year') @Roles(Role.Admin, Role.Operator)
+  updateSavingsContributionYear(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('year') year: string,
+    @Body() dto: UpdateSavingsContributionMonthDto,
+  ) {
+    return this.svc.updateSavingsContributionYear(id, year, dto.amount);
   }
 
   @Delete('savings/:id') @Roles(Role.Admin)
@@ -265,7 +473,7 @@ export class FinanceController {
 }
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Transaction, SavingsGoal, OtherSaving])],
+  imports: [TypeOrmModule.forFeature([Transaction, SavingsGoal, OtherSaving, SavingsContribution])],
   controllers: [FinanceController],
   providers: [FinanceService],
 })

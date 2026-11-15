@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import { ActionForm } from '@/components/ActionForm';
+import { CurrentPasswordField } from '@/components/CurrentPasswordField';
 import { api, getMe } from '@/lib/api';
 import type { User } from '@/lib/types';
 import { updateUser } from '../../../actions';
@@ -34,6 +35,7 @@ export default async function EditUserPage({ params }: { params: Promise<{ id: s
                 <option value="operator">Operator</option><option value="admin">Admin</option>
               </select>
             </label>
+            <CurrentPasswordField />
           </div>
         </ActionForm>
         <a className="link" href="/dashboard/users/manage">Cancel</a>

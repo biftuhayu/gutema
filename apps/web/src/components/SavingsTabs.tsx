@@ -38,7 +38,7 @@ export function SavingsTabs({
   }
 
   return (
-    <div className="mt-6">
+    <div>
       <div
         className="flex overflow-x-auto border-b border-[var(--line)]"
         role="tablist"

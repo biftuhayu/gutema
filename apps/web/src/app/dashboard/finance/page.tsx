@@ -1,15 +1,26 @@
 import Link from "next/link";
-import { AddSavingsForm } from "@/components/AddSavingsForm";
+import {
+  AddSavingsAccountDialog,
+  AddSavingsDialog,
+  CreateSavingsPlanDialog,
+} from "@/components/AddSavingsForm";
 import { ActionForm } from "@/components/ActionForm";
-import { DeleteButton, EditButton } from "@/components/Buttons";
+import { DeleteButton, EditButton, ResetButton } from "@/components/Buttons";
+import { CurrentPasswordField } from "@/components/CurrentPasswordField";
+import { CurrencyInput } from "@/components/CurrencyInput";
 import { ExpenseSectionTabs } from "@/components/ExpenseSectionTabs";
 import { ExpenseActivityCharts } from "@/components/ExpenseActivityCharts";
 import { FinanceSectionNav } from "@/components/FinanceSectionNav";
 import { IncomeExportButtons } from "@/components/IncomeExportButtons";
+import { SavingsAnalysis } from "@/components/SavingsAnalysis";
+import { SavingsAccountLogo } from "@/components/SavingsAccountLogo";
+import { SavingsAccountLogoPicker } from "@/components/SavingsAccountLogoPicker";
 import { SavingsTabs } from "@/components/SavingsTabs";
+import { SavingsGoalSelector } from "@/components/SavingsGoalSelector";
 import { api, getMe, money } from "@/lib/api";
 import type {
   OtherSaving,
+  SavingsContributionMonth,
   SavingsGoal,
   Summary,
   Transaction,
@@ -17,18 +28,18 @@ import type {
 import {
   addSavingsContribution,
   createExpense,
-  createSavingsGoal,
   createTransaction,
   deleteOtherSaving,
   deleteSavingsGoal,
   deleteTransaction,
+  resetSavingsGoal,
   updateOtherSaving,
   updateSavingsAccount,
   updateSavingsGoal,
   updateTransaction,
 } from "../actions";
 
-type SearchParams = Promise<{ date?: string }>;
+type SearchParams = Promise<{ date?: string; month?: string }>;
 
 const WEEKDAYS = [
   "Sunday",
@@ -67,6 +78,17 @@ function validDate(value?: string) {
   return !Number.isNaN(date.getTime()) && localDate(date) === value;
 }
 
+function validMonth(value?: string) {
+  return (
+    !!value && /^\d{4}-(0[1-9]|1[0-2])$/.test(value) && validDate(`${value}-01`)
+  );
+}
+
+function shiftMonth(value: string, offset: number) {
+  const [year, month] = value.split("-").map(Number);
+  return localDate(new Date(year, month - 1 + offset, 1)).slice(0, 7);
+}
+
 function dateLabel(value: string) {
   const [year, month, day] = value.split("-").map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));
@@ -81,14 +103,23 @@ export default async function FinancePage({
   const params = await searchParams;
   const today = localDate();
   const selectedDate = validDate(params.date) ? params.date! : today;
-  const monthStart = `${selectedDate.slice(0, 7)}-01`;
+  const selectedMonth = validMonth(params.month)
+    ? params.month!
+    : selectedDate.slice(0, 7);
+  const monthStart = `${selectedMonth}-01`;
   const monthEnd = localDate(
     new Date(
-      Number(selectedDate.slice(0, 4)),
-      Number(selectedDate.slice(5, 7)),
+      Number(selectedMonth.slice(0, 4)),
+      Number(selectedMonth.slice(5, 7)),
       0,
     ),
   );
+  const monthLabel = new Intl.DateTimeFormat("en", {
+    month: "long",
+    year: "numeric",
+  }).format(new Date(`${monthStart}T12:00:00`));
+  const previousMonth = shiftMonth(selectedMonth, -1);
+  const nextMonth = shiftMonth(selectedMonth, 1);
   const [
     me,
     summary,
@@ -96,6 +127,7 @@ export default async function FinancePage({
     monthlyExpenses,
     incomes,
     savingsGoals,
+    savingsContributions,
     otherSavings,
   ] = await Promise.all([
     getMe(),
@@ -108,6 +140,7 @@ export default async function FinancePage({
     ),
     api<Transaction[]>("/finance/transactions?type=income"),
     api<SavingsGoal[]>("/finance/savings"),
+    api<SavingsContributionMonth[]>("/finance/savings/analysis"),
     api<OtherSaving[]>("/finance/savings/other"),
   ]);
   const totalSaved = savingsGoals.reduce(
@@ -139,12 +172,10 @@ export default async function FinancePage({
       Math.max(0, Number(goal.targetAmount ?? 0) - Number(goal.currentAmount)),
     0,
   );
-  const savingsProgress = totalSavingsTarget
-    ? Math.min(
-        100,
-        Math.round((totalSavedTowardGoals / totalSavingsTarget) * 100),
-      )
+  const savingsPercentage = totalSavingsTarget
+    ? Math.round((totalSavedTowardGoals / totalSavingsTarget) * 100)
     : 0;
+  const savingsProgress = Math.min(100, savingsPercentage);
   const incomesByCategory = incomes.reduce<Record<string, Transaction[]>>(
     (groups, income) => {
       (groups[income.category] ??= []).push(income);
@@ -241,6 +272,12 @@ export default async function FinancePage({
     .map(({ color, start, end }) => `${color} ${start}% ${end}%`)
     .join(", ");
   const daysInMonth = Number(monthEnd.slice(-2));
+  const firstWeekday = new Date(`${monthStart}T12:00:00`).getDay();
+  const calendarOffsetDays = Array.from(
+    { length: firstWeekday },
+    (_, index) => index,
+  );
+  const daysWithoutExpenses = daysInMonth - daysWithExpenses;
   const dailyTrend = Array.from({ length: daysInMonth }, (_, index) => ({
     date: `${monthStart.slice(0, 7)}-${String(index + 1).padStart(2, "0")}`,
     total: 0,
@@ -405,17 +442,14 @@ export default async function FinancePage({
                 </label>
                 <label>
                   Amount
-                  <span className="amount-input">
-                    <span aria-hidden="true">$</span>
-                    <input
-                      name="amount"
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      placeholder="0.00"
-                      required
-                    />
-                  </span>
+                  <CurrencyInput
+                    name="amount"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    placeholder="0.00"
+                    required
+                  />
                 </label>
                 <label>
                   Date
@@ -463,10 +497,77 @@ export default async function FinancePage({
                 <strong>{money(monthAveragePerDay)}</strong>
               </div>
               <div className="summary-metric">
-                <span>Days with expenses</span>
+                <span>Registered days</span>
                 <strong>{daysWithExpenses}</strong>
               </div>
+              <div className="summary-metric">
+                <span>Unregistered days</span>
+                <strong>{daysWithoutExpenses}</strong>
+              </div>
             </div>
+            <section
+              className="expense-calendar"
+              aria-label={`${monthLabel} expense registration`}
+            >
+              <div className="expense-calendar-heading">
+                <Link
+                  className="expense-calendar-nav"
+                  href={`/dashboard/finance?date=${selectedDate}&month=${previousMonth}#spending-snapshot`}
+                  aria-label="Previous month"
+                >
+                  &lt;
+                </Link>
+                <h3>{monthLabel}</h3>
+                <Link
+                  className="expense-calendar-nav"
+                  href={`/dashboard/finance?date=${selectedDate}&month=${nextMonth}#spending-snapshot`}
+                  aria-label="Next month"
+                >
+                  &gt;
+                </Link>
+              </div>
+              <div className="expense-calendar-weekdays">
+                {WEEKDAYS.map((weekday) => (
+                  <span className="expense-calendar-weekday" key={weekday}>
+                    {weekday.slice(0, 2)}
+                  </span>
+                ))}
+              </div>
+              <div className="expense-calendar-days">
+                {calendarOffsetDays.map((offset) => (
+                  <span
+                    className="expense-calendar-empty"
+                    key={`empty-${offset}`}
+                    aria-hidden="true"
+                  />
+                ))}
+                {dailyTrend.map((day, index) => {
+                  const registered = day.count > 0;
+                  const selected = day.date === selectedDate;
+                  return (
+                    <Link
+                      className={`expense-calendar-day ${registered ? "is-registered" : "is-unregistered"}${selected ? " is-selected" : ""}`}
+                      href={`/dashboard/finance?date=${day.date}&month=${selectedMonth}#spending-snapshot`}
+                      aria-label={`${dateLabel(day.date)}: ${registered ? "registered" : "unregistered"}`}
+                      aria-current={selected ? "date" : undefined}
+                      key={day.date}
+                    >
+                      {index + 1}
+                    </Link>
+                  );
+                })}
+              </div>
+              <div className="expense-calendar-legend">
+                <span>
+                  <i className="is-registered" aria-hidden="true" />
+                  Registered
+                </span>
+                <span>
+                  <i className="is-unregistered" aria-hidden="true" />
+                  Unregistered
+                </span>
+              </div>
+            </section>
             <p className="summary-footnote">
               {monthlyExpenses.length} expense
               {monthlyExpenses.length === 1 ? "" : "s"} across {daysInMonth}{" "}
@@ -485,12 +586,7 @@ export default async function FinancePage({
               <p className="eyebrow">MONTHLY ACTIVITY</p>
               <h2 id="expense-trend-title">Daily spending trend</h2>
               <p className="section-copy">
-                Expenses recorded each day in{" "}
-                {new Intl.DateTimeFormat("en", {
-                  month: "long",
-                  year: "numeric",
-                }).format(new Date(`${monthStart}T12:00:00`))}
-                .
+                Expenses recorded each day in {monthLabel}.
               </p>
             </div>
             <span className="trend-legend">
@@ -727,7 +823,7 @@ export default async function FinancePage({
                               <div className="grid">
                                 <label>
                                   Amount
-                                  <input
+                                  <CurrencyInput
                                     name="amount"
                                     type="number"
                                     step="0.01"
@@ -753,6 +849,7 @@ export default async function FinancePage({
                                   defaultValue={expense.description ?? ""}
                                 />
                               </label>
+                              <CurrentPasswordField />
                             </ActionForm>
                           </EditButton>
                           {me.role === "admin" && (
@@ -789,28 +886,46 @@ export default async function FinancePage({
                   action={createTransaction}
                   submit="Save transaction"
                 >
+                  <input type="hidden" name="type" value="income" />
                   <div className="grid">
                     <label>
-                      Type
-                      <select name="type" defaultValue="income">
-                        <option value="income">Income</option>
+                      Category
+                      <select name="category" defaultValue="" required>
+                        <option value="" disabled>
+                          Select a category
+                        </option>
+                        <option value="Salaries">Salaries</option>
+                        <option value="Perdiem">Perdiem</option>
+                        <option value="Bonuses">Bonuses</option>
+                        <option value="Business">Business</option>
+                        <option value="Capital Gains">Capital Gains</option>
+                        <option value="Dividends">Dividends</option>
+                        <option value="Interest Income">Interest Income</option>
+                        <option value="Rental Income">Rental Income</option>
+                        <option value="Royalties">Royalties</option>
+                        <option value="Residual / Digital Revenue">
+                          Residual / Digital Revenue
+                        </option>
+                        <option value="Government Assistance">
+                          Government Assistance
+                        </option>
+                        <option value="Gifts">Gifts</option>
+                        <option value="Inheritances">Inheritances</option>
+                        <option value="Tips and Commissions">
+                          Tips and Commissions
+                        </option>
+                        <option value="Stocks">Stocks</option>
+                        <option value="Others">Others</option>
                       </select>
                     </label>
                     <label>
-                      Category
-                      <input
-                        name="category"
-                        required
-                        placeholder="Tour fees, fuel, salaries"
-                      />
-                    </label>
-                    <label>
                       Amount
-                      <input
+                      <CurrencyInput
                         name="amount"
                         type="number"
                         step="0.01"
                         min="0.01"
+                        placeholder="0.00"
                         required
                       />
                     </label>
@@ -893,7 +1008,7 @@ export default async function FinancePage({
                                       <div className="grid">
                                         <label>
                                           Amount
-                                          <input
+                                          <CurrencyInput
                                             name="amount"
                                             type="number"
                                             step="0.01"
@@ -921,6 +1036,7 @@ export default async function FinancePage({
                                           }
                                         />
                                       </label>
+                                      <CurrentPasswordField />
                                     </ActionForm>
                                   </EditButton>
                                   {me.role === "admin" && (
@@ -1152,249 +1268,131 @@ export default async function FinancePage({
           </div>
         </section>
         <section
-          className="scroll-mt-8 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-sm sm:p-7"
-          id="saving"
-          aria-labelledby="savings-title"
+          className="scroll-mt-8 rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-5 pb-5 pt-0 shadow-sm sm:px-7 sm:pb-7"
+          id="saving-section"
+          aria-label="Savings plan"
         >
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="eyebrow">SAVINGS PLAN</p>
-              <h2
-                id="savings-title"
-                className="text-2xl font-semibold tracking-tight"
-              >
-                Money goals
-              </h2>
-              <p className="section-copy mt-2">
-                Set a target, add contributions, and track your progress over
-                time.
-              </p>
-            </div>
-            <div className="grid min-w-56 grid-cols-2 gap-3 rounded-xl bg-[color-mix(in_srgb,var(--primary)_7%,var(--surface))] p-4">
-              <div>
-                <span className="block text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
-                  Total saved
-                </span>
-                <strong className="mt-1 block text-lg text-[var(--good)]">
-                  {money(totalAllSavings)}
-                </strong>
-              </div>
-              <div>
-                <span className="block text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
-                  Goals reached
-                </span>
-                <strong className="mt-1 block text-lg text-[var(--ink)]">
-                  {completedSavingsGoals}/{savingsGoalsWithTargets.length}
-                </strong>
-              </div>
-            </div>
-          </div>
-
           <SavingsTabs
             plan={
-              <div className="grid gap-6 lg:grid-cols-[minmax(16rem,0.8fr)_minmax(0,1.2fr)]">
-                <div className="h-fit rounded-xl border border-[var(--line)] p-4 sm:p-5">
-                  <h3 className="mb-1 text-lg font-semibold">
-                    Create a savings goal
-                  </h3>
-                  <p className="mb-4 text-sm text-[var(--muted)]">
-                    Give your goal a name and a target amount.
-                  </p>
-                  <ActionForm action={createSavingsGoal} submit="Create goal">
-                    <label className="grid gap-1.5 text-sm font-medium">
-                      Goal name
-                      <input
-                        className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
-                        name="name"
-                        placeholder="e.g. Emergency fund"
-                        minLength={2}
-                        required
-                      />
-                    </label>
-                    <label className="grid gap-1.5 text-sm font-medium">
-                      Target amount
-                      <span className="flex min-h-11 items-center rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3">
-                        <span
-                          className="mr-2 text-[var(--muted)]"
-                          aria-hidden="true"
-                        >
-                          $
-                        </span>
-                        <input
-                          className="w-full bg-transparent text-[var(--ink)] outline-none"
-                          name="targetAmount"
-                          type="number"
-                          min="0.01"
-                          step="0.01"
-                          placeholder="0.00"
-                          required
-                        />
-                      </span>
-                    </label>
-                    <div className="grid gap-3 rounded-xl bg-[color-mix(in_srgb,var(--primary)_5%,var(--surface))] p-4 sm:grid-cols-2">
-                      <p className="text-sm font-semibold sm:col-span-2">
-                        Bank account details
-                      </p>
-                      <label className="grid gap-1.5 text-sm font-medium">
-                        Bank name{" "}
-                        <span className="font-normal text-[var(--muted)]">
-                          (optional)
-                        </span>
-                        <input
-                          className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
-                          name="bankName"
-                          placeholder="e.g. Commercial Bank"
-                          maxLength={120}
-                        />
-                      </label>
-                      <label className="grid gap-1.5 text-sm font-medium">
-                        Account number{" "}
-                        <span className="font-normal text-[var(--muted)]">
-                          (optional)
-                        </span>
-                        <input
-                          className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
-                          name="accountNumber"
-                          placeholder="Enter account number"
-                          maxLength={64}
-                        />
-                      </label>
-                      <label className="grid gap-1.5 text-sm font-medium sm:col-span-2">
-                        Account status
-                        <select
-                          className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
-                          name="accountStatus"
-                          defaultValue="open"
-                        >
-                          <option value="open">Open account</option>
-                          <option value="closed">Closed account</option>
-                        </select>
-                      </label>
-                    </div>
-                    <label className="grid gap-1.5 text-sm font-medium">
-                      Target date{" "}
-                      <span className="font-normal text-[var(--muted)]">
-                        (optional)
-                      </span>
-                      <input
-                        className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
-                        name="targetDate"
-                        type="date"
-                      />
-                    </label>
-                    <label className="grid gap-1.5 text-sm font-medium">
-                      Note{" "}
-                      <span className="font-normal text-[var(--muted)]">
-                        (optional)
-                      </span>
-                      <input
-                        className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
-                        name="description"
-                        placeholder="What are you saving for?"
-                      />
-                    </label>
-                  </ActionForm>
+              <div className="grid items-start gap-6 lg:grid-cols-[minmax(18rem,0.9fr)_minmax(0,1.1fr)]">
+                <div className="flex flex-wrap items-start gap-3 lg:col-start-1 lg:row-start-1">
+                  <AddSavingsDialog
+                    goals={savingsGoals.map(({ id, name }) => ({ id, name }))}
+                  />
+                  <CreateSavingsPlanDialog accounts={savingsGoals} />
                 </div>
 
-                <div>
+                <div className="lg:col-start-2">
                   <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-                    <h3 className="text-lg font-semibold">
+                    <h3 id="saving" className="text-lg font-semibold">
                       Your savings goals
                     </h3>
                     {savingsGoals.length > 0 && (
                       <span className="text-sm text-[var(--muted)]">
-                        {money(totalSavedTowardGoals)} of{" "}
-                        {money(totalSavingsTarget)} saved
+                        {savingsPercentage}% saved
                       </span>
                     )}
                   </div>
-                  {savingsGoals.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-[var(--line)] px-5 py-10 text-center">
-                      <p className="mb-1 font-medium">No savings goals yet</p>
-                      <p className="text-sm text-[var(--muted)]">
-                        Create your first goal to start tracking your progress.
-                      </p>
-                    </div>
-                  ) : (
-                    <ul className="grid gap-3">
-                      {savingsGoals.map((goal) => {
-                        const saved = Number(goal.currentAmount);
-                        const target = Number(goal.targetAmount ?? 0);
-                        const progress =
-                          target > 0
-                            ? Math.min(100, Math.round((saved / target) * 100))
-                            : 0;
-                        const complete = target > 0 && saved >= target;
-                        return (
-                          <li
-                            key={goal.id}
-                            className="rounded-xl border border-[var(--line)] p-4 sm:p-5"
-                          >
-                            <div className="flex flex-wrap items-start justify-between gap-3">
-                              <div>
-                                <h4 className="font-semibold">{goal.name}</h4>
-                                {goal.description && (
-                                  <p className="mt-1 text-sm text-[var(--muted)]">
-                                    {goal.description}
-                                  </p>
+                    {savingsGoals.length === 0 ? (
+                      <div className="rounded-xl border border-dashed border-[var(--line)] px-5 py-10 text-center">
+                        <p className="mb-1 font-medium">No savings goals yet</p>
+                        <p className="text-sm text-[var(--muted)]">
+                          Create your first goal to start tracking your
+                          progress.
+                        </p>
+                      </div>
+                    ) : (
+                      <SavingsGoalSelector
+                        goals={savingsGoals.map((goal) => ({
+                          id: goal.id,
+                          name: goal.bankName || goal.name,
+                          logoMimeType: goal.logoMimeType,
+                          logoFit: goal.logoFit,
+                          logoScale: goal.logoScale,
+                        }))}
+                        cards={savingsGoals.map((goal) => {
+                          const saved = Number(goal.currentAmount);
+                          const target = Number(goal.targetAmount ?? 0);
+                          const displayName = goal.bankName || goal.name;
+                          const progress =
+                            target > 0
+                              ? Math.min(100, Math.round((saved / target) * 100))
+                              : 0;
+                          const complete = target > 0 && saved >= target;
+                          return (
+                            <div
+                              key={goal.id}
+                              className="rounded-xl border border-[var(--line)] p-4 sm:p-5"
+                            >
+                              <div className="flex flex-wrap items-start justify-between gap-3">
+                                <div className="flex items-center gap-3">
+                                  <SavingsAccountLogo
+                                    accountId={goal.id}
+                                    name={displayName}
+                                    hasLogo={Boolean(goal.logoMimeType)}
+                                    fit={goal.logoFit ?? "contain"}
+                                    scale={goal.logoScale ?? "normal"}
+                                    size="small"
+                                  />
+                                  <div>
+                                    <h4 className="font-semibold">{displayName}</h4>
+                                    {goal.description && (
+                                      <p className="mt-1 text-sm text-[var(--muted)]">
+                                        {goal.description}
+                                      </p>
+                                    )}
+                                  </div>
+                                </div>
+                                {complete ? (
+                                  <span className="rounded-full bg-[color-mix(in_srgb,var(--good)_12%,var(--surface))] px-3 py-1 text-xs font-semibold text-[var(--good)]">
+                                    Goal reached
+                                  </span>
+                                ) : target > 0 ? (
+                                  <span className="text-sm font-semibold text-[var(--primary)]">
+                                    {progress}%
+                                  </span>
+                                ) : (
+                                  <span className="text-sm font-medium text-[var(--muted)]">
+                                    Account
+                                  </span>
                                 )}
                               </div>
-                              {complete ? (
-                                <span className="rounded-full bg-[color-mix(in_srgb,var(--good)_12%,var(--surface))] px-3 py-1 text-xs font-semibold text-[var(--good)]">
-                                  Goal reached
+                              <div className="mt-4 flex justify-between gap-3 text-sm">
+                                <strong>{money(saved)} saved</strong>
+                                <span className="text-[var(--muted)]">
+                                  {target > 0
+                                    ? `of ${money(target)}`
+                                    : "No target set"}
                                 </span>
-                              ) : target > 0 ? (
-                                <span className="text-sm font-semibold text-[var(--primary)]">
-                                  {progress}%
-                                </span>
-                              ) : (
-                                <span className="text-sm font-medium text-[var(--muted)]">
-                                  Account
-                                </span>
-                              )}
-                            </div>
-                            <div className="mt-4 flex justify-between gap-3 text-sm">
-                              <strong>{money(saved)} saved</strong>
-                              <span className="text-[var(--muted)]">
-                                {target > 0
-                                  ? `of ${money(target)}`
-                                  : "No target set"}
-                              </span>
-                            </div>
-                            <div
-                              className="mt-2 h-2.5 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--primary)_12%,var(--surface))]"
-                              role="progressbar"
-                              aria-label={`${goal.name} savings progress`}
-                              aria-valuemin={0}
-                              aria-valuemax={100}
-                              aria-valuenow={progress}
-                            >
+                              </div>
                               <div
-                                className="h-full rounded-full bg-[var(--primary)] transition-[width]"
-                                style={{ width: `${progress}%` }}
-                              />
-                            </div>
-                            <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
-                              <div className="flex flex-wrap items-end gap-3">
-                                {!complete && (
-                                  <ActionForm
-                                    action={addSavingsContribution.bind(
-                                      null,
-                                      goal.id,
-                                    )}
-                                    submit="Add savings"
-                                  >
-                                    <label className="grid gap-1 text-xs font-medium">
-                                      Contribution
-                                      <span className="flex h-10 items-center rounded-lg border border-[var(--line)] px-2">
-                                        <span
-                                          className="mr-1 text-[var(--muted)]"
-                                          aria-hidden="true"
-                                        >
-                                          $
-                                        </span>
-                                        <input
-                                          className="w-28 bg-transparent text-sm text-[var(--ink)] outline-none"
+                                className="mt-2 h-2.5 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--primary)_12%,var(--surface))]"
+                                role="progressbar"
+                                aria-label={`${displayName} savings progress`}
+                                aria-valuemin={0}
+                                aria-valuemax={100}
+                                aria-valuenow={progress}
+                              >
+                                <div
+                                  className="h-full rounded-full bg-[var(--primary)] transition-[width]"
+                                  style={{ width: `${progress}%` }}
+                                />
+                              </div>
+                              <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
+                                <div className="flex flex-wrap items-end gap-3">
+                                  {!complete && (
+                                    <ActionForm
+                                      action={addSavingsContribution.bind(
+                                        null,
+                                        goal.id,
+                                      )}
+                                      submit="Add savings"
+                                    >
+                                      <label className="grid gap-1 text-xs font-medium">
+                                        Contribution
+                                        <CurrencyInput
+                                          wrapperClassName="px-2"
+                                          inputClassName="w-28 bg-transparent text-sm text-[var(--ink)] outline-none"
                                           name="amount"
                                           type="number"
                                           min="0.01"
@@ -1402,29 +1400,26 @@ export default async function FinancePage({
                                           placeholder="0.00"
                                           required
                                         />
-                                      </span>
-                                    </label>
-                                  </ActionForm>
-                                )}
-                                {goal.targetDate && (
-                                  <span className="pb-2 text-xs text-[var(--muted)]">
-                                    Target:{" "}
-                                    {new Intl.DateTimeFormat("en", {
-                                      month: "short",
-                                      day: "numeric",
-                                      year: "numeric",
-                                    }).format(
-                                      new Date(`${goal.targetDate}T12:00:00`),
-                                    )}
-                                  </span>
-                                )}
-                              </div>
-                              <div className="flex flex-wrap items-center gap-3">
-                                <details>
-                                  <summary className="inline-flex cursor-pointer list-none items-center rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm font-semibold text-[var(--primary)] shadow-sm transition-colors hover:border-[var(--primary)] hover:bg-[color-mix(in_srgb,var(--primary)_8%,var(--surface))]">
-                                    Edit goal
-                                  </summary>
-                                  <div className="mt-3 w-full min-w-64 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-sm sm:min-w-80">
+                                      </label>
+                                    </ActionForm>
+                                  )}
+                                  {goal.targetDate && (
+                                    <span className="pb-2 text-xs text-[var(--muted)]">
+                                      Target:{" "}
+                                      {new Intl.DateTimeFormat("en", {
+                                        month: "short",
+                                        day: "numeric",
+                                        year: "numeric",
+                                      }).format(
+                                        new Date(`${goal.targetDate}T12:00:00`),
+                                      )}
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="flex flex-wrap items-center gap-3">
+                                  <EditButton
+                                    title={`Edit ${goal.name} savings goal`}
+                                  >
                                     <ActionForm
                                       action={updateSavingsGoal.bind(
                                         null,
@@ -1444,11 +1439,10 @@ export default async function FinancePage({
                                       </label>
                                       <label className="grid gap-1.5 text-sm font-medium">
                                         Target amount
-                                        <input
-                                          className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
+                                        <CurrencyInput
                                           name="targetAmount"
                                           type="number"
-                                          min="0.01"
+                                          min="0"
                                           step="0.01"
                                           defaultValue={goal.targetAmount ?? ""}
                                           required={goal.targetAmount != null}
@@ -1456,8 +1450,7 @@ export default async function FinancePage({
                                       </label>
                                       <label className="grid gap-1.5 text-sm font-medium">
                                         Saved amount
-                                        <input
-                                          className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
+                                        <CurrencyInput
                                           name="currentAmount"
                                           type="number"
                                           min="0"
@@ -1489,26 +1482,26 @@ export default async function FinancePage({
                                           defaultValue={goal.description ?? ""}
                                         />
                                       </label>
+                                      <CurrentPasswordField />
                                     </ActionForm>
-                                  </div>
-                                </details>
-                                {me.role === "admin" && (
-                                  <DeleteButton
-                                    action={deleteSavingsGoal.bind(
-                                      null,
-                                      goal.id,
-                                    )}
-                                    what="savings goal"
-                                  />
-                                )}
+                                  </EditButton>
+                                  {me.role === "admin" && (
+                                    <ResetButton
+                                      action={resetSavingsGoal.bind(
+                                        null,
+                                        goal.id,
+                                      )}
+                                      what={goal.name}
+                                    />
+                                  )}
+                                </div>
                               </div>
                             </div>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </div>
+                          );
+                        })}
+                      />
+                    )}
+                  </div>
               </div>
             }
             accounts={
@@ -1551,109 +1544,8 @@ export default async function FinancePage({
                     </span>
                   </div>
                 </div>
-                <div className="mb-5 grid gap-3 sm:grid-cols-2">
-                  <details className="mb-0 rounded-xl border border-[var(--line)] bg-[color-mix(in_srgb,var(--primary)_4%,var(--surface))] sm:open:col-span-2">
-                    <summary className="btn flex cursor-pointer list-none items-center gap-2 rounded-xl">
-                      <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        className="size-4"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="M12 5v14M5 12h14"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                      Add account
-                    </summary>
-                    <div className="border-t border-[var(--line)] p-4 sm:p-5">
-                      <p className="mb-4 text-sm text-[var(--muted)]">
-                        Add a bank account and its details.
-                      </p>
-                      <ActionForm
-                        action={createSavingsGoal}
-                        submit="Add account"
-                      >
-                        <div className="grid gap-4 sm:grid-cols-2">
-                          <label className="grid gap-1.5 text-sm font-medium">
-                            Account name
-                            <input
-                              className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
-                              name="name"
-                              placeholder="e.g. Emergency savings"
-                              minLength={2}
-                              required
-                            />
-                          </label>
-                          <label className="grid gap-1.5 text-sm font-medium">
-                            Bank name{" "}
-                            <span className="font-normal text-[var(--muted)]">
-                              (optional)
-                            </span>
-                            <input
-                              className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
-                              name="bankName"
-                              placeholder="e.g. Commercial Bank"
-                              maxLength={120}
-                            />
-                          </label>
-                          <label className="grid gap-1.5 text-sm font-medium">
-                            Account number
-                            <input
-                              className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
-                              name="accountNumber"
-                              placeholder="Enter account number"
-                              maxLength={64}
-                              required
-                            />
-                          </label>
-                          <label className="grid gap-1.5 text-sm font-medium sm:col-span-2">
-                            Account status
-                            <select
-                              className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
-                              name="accountStatus"
-                              defaultValue="open"
-                            >
-                              <option value="open">Open account</option>
-                              <option value="closed">Closed account</option>
-                            </select>
-                          </label>
-                        </div>
-                      </ActionForm>
-                    </div>
-                  </details>
-                  <details className="mb-0 rounded-xl border border-[var(--line)] bg-[color-mix(in_srgb,var(--primary)_4%,var(--surface))] sm:open:col-span-2">
-                    <summary className="btn flex cursor-pointer list-none items-center gap-2 rounded-xl">
-                      <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        className="size-4"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="M12 5v14M5 12h14"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                      Add saving
-                    </summary>
-                    <div className="border-t border-[var(--line)] p-4 sm:p-5">
-                      <p className="mb-4 text-sm text-[var(--muted)]">
-                        Add money to a savings goal or record a separate saving.
-                      </p>
-                      <AddSavingsForm
-                        goals={savingsGoals.map(({ id, name }) => ({
-                          id,
-                          name,
-                        }))}
-                      />
-                    </div>
-                  </details>
+                <div className="mb-5">
+                  <AddSavingsAccountDialog />
                 </div>
                 {savingsGoals.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-[var(--line)] px-5 py-10 text-center">
@@ -1714,11 +1606,22 @@ export default async function FinancePage({
                                 scope="row"
                                 className="px-4 py-4 font-semibold text-[var(--ink)]"
                               >
-                                {goal.name}
-                                <span className="mt-1 block text-xs font-normal text-[var(--muted)]">
-                                  {target > 0
-                                    ? `Target ${money(target)}`
-                                    : "No target set"}
+                                <span className="flex items-center gap-3">
+                                  <SavingsAccountLogo
+                                    accountId={goal.id}
+                                    name={goal.name}
+                                    hasLogo={Boolean(goal.logoMimeType)}
+                                    fit={goal.logoFit ?? "contain"}
+                                    scale={goal.logoScale ?? "normal"}
+                                  />
+                                  <span>
+                                    {goal.name}
+                                    <span className="mt-1 block text-xs font-normal text-[var(--muted)]">
+                                      {target > 0
+                                        ? `Target ${money(target)}`
+                                        : "No target set"}
+                                    </span>
+                                  </span>
                                 </span>
                               </th>
                               <td className="px-4 py-4 text-[var(--muted)]">
@@ -1764,58 +1667,77 @@ export default async function FinancePage({
                               </td>
                               <td className="px-4 py-4">
                                 <div className="flex min-w-52 flex-col items-start gap-2">
-                                  <details>
-                                    <summary className="cursor-pointer rounded-lg px-2 py-1 text-sm font-semibold text-[var(--primary)] hover:bg-[color-mix(in_srgb,var(--primary)_8%,var(--surface))]">
-                                      Edit
-                                    </summary>
-                                    <div className="mt-2 min-w-64 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 shadow-sm">
-                                      <ActionForm
-                                        action={updateSavingsAccount.bind(
-                                          null,
-                                          goal.id,
-                                        )}
-                                        submit="Save changes"
-                                      >
-                                        <label className="grid gap-1.5 text-sm font-medium">
-                                          Bank name
-                                          <input
-                                            className="min-h-10 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
-                                            name="bankName"
-                                            defaultValue={goal.bankName ?? ""}
-                                            maxLength={120}
-                                          />
-                                        </label>
-                                        <label className="grid gap-1.5 text-sm font-medium">
-                                          Account number
-                                          <input
-                                            className="min-h-10 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 font-mono text-[var(--ink)]"
-                                            name="accountNumber"
-                                            defaultValue={
-                                              goal.accountNumber ?? ""
-                                            }
-                                            maxLength={64}
-                                          />
-                                        </label>
-                                        <label className="grid gap-1.5 text-sm font-medium">
-                                          Account status
-                                          <select
-                                            className="min-h-10 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
-                                            name="accountStatus"
-                                            defaultValue={
-                                              goal.accountStatus || "open"
-                                            }
-                                          >
-                                            <option value="open">
-                                              Open account
-                                            </option>
-                                            <option value="closed">
-                                              Closed account
-                                            </option>
-                                          </select>
-                                        </label>
-                                      </ActionForm>
-                                    </div>
-                                  </details>
+                                  <EditButton
+                                    title={`Edit ${goal.name} savings account`}
+                                    dialogClassName="savings-account-edit-dialog"
+                                  >
+                                    <ActionForm
+                                      action={updateSavingsAccount.bind(
+                                        null,
+                                        goal.id,
+                                      )}
+                                      submit="Save changes"
+                                      className="stack savings-account-edit-form"
+                                    >
+                                      <label className="grid gap-1.5 text-sm font-medium">
+                                        Account name
+                                        <input
+                                          className="min-h-10 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
+                                          name="name"
+                                          defaultValue={goal.name}
+                                          minLength={2}
+                                          maxLength={120}
+                                          required
+                                        />
+                                      </label>
+                                      <label className="grid gap-1.5 text-sm font-medium">
+                                        Bank name
+                                        <input
+                                          className="min-h-10 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
+                                          name="bankName"
+                                          defaultValue={goal.bankName ?? ""}
+                                          maxLength={120}
+                                        />
+                                      </label>
+                                      <label className="grid gap-1.5 text-sm font-medium">
+                                        Account number
+                                        <input
+                                          className="min-h-10 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 font-mono text-[var(--ink)]"
+                                          name="accountNumber"
+                                          defaultValue={
+                                            goal.accountNumber ?? ""
+                                          }
+                                          maxLength={64}
+                                        />
+                                      </label>
+                                      <SavingsAccountLogoPicker
+                                        accountId={goal.id}
+                                        name={goal.name}
+                                        hasLogo={Boolean(goal.logoMimeType)}
+                                        label="Replace logo"
+                                        initialFit={goal.logoFit ?? "contain"}
+                                        initialScale={goal.logoScale ?? "normal"}
+                                      />
+                                      <label className="grid gap-1.5 text-sm font-medium">
+                                        Account status
+                                        <select
+                                          className="min-h-10 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
+                                          name="accountStatus"
+                                          defaultValue={
+                                            goal.accountStatus || "open"
+                                          }
+                                        >
+                                          <option value="open">
+                                            Open account
+                                          </option>
+                                          <option value="closed">
+                                            Closed account
+                                          </option>
+                                        </select>
+                                      </label>
+                                      <CurrentPasswordField />
+                                    </ActionForm>
+                                  </EditButton>
                                   {me.role === "admin" && (
                                     <DeleteButton
                                       action={deleteSavingsGoal.bind(
@@ -1907,54 +1829,49 @@ export default async function FinancePage({
                               </td>
                               <td className="px-4 py-3">
                                 <div className="flex min-w-52 flex-col items-start gap-2">
-                                  <details>
-                                    <summary className="inline-flex cursor-pointer list-none items-center rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm font-semibold text-[var(--primary)] shadow-sm transition-colors hover:border-[var(--primary)] hover:bg-[color-mix(in_srgb,var(--primary)_8%,var(--surface))]">
-                                      Edit
-                                    </summary>
-                                    <div className="mt-2 min-w-64 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 shadow-sm">
-                                      <ActionForm
-                                        action={updateOtherSaving.bind(
-                                          null,
-                                          saving.id,
-                                        )}
-                                        submit="Save changes"
-                                      >
-                                        <label className="grid gap-1.5 text-sm font-medium">
-                                          Saving name
-                                          <input
-                                            className="min-h-10 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
-                                            name="name"
-                                            defaultValue={saving.name}
-                                            minLength={2}
-                                            maxLength={120}
-                                            required
-                                          />
-                                        </label>
-                                        <label className="grid gap-1.5 text-sm font-medium">
-                                          Amount
-                                          <input
-                                            className="min-h-10 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
-                                            name="amount"
-                                            type="number"
-                                            min="0.01"
-                                            step="0.01"
-                                            defaultValue={Number(saving.amount)}
-                                            required
-                                          />
-                                        </label>
-                                        <label className="grid gap-1.5 text-sm font-medium">
-                                          Note
-                                          <input
-                                            className="min-h-10 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
-                                            name="description"
-                                            defaultValue={
-                                              saving.description ?? ""
-                                            }
-                                          />
-                                        </label>
-                                      </ActionForm>
-                                    </div>
-                                  </details>
+                                  <EditButton
+                                    title={`Edit ${saving.name} saving`}
+                                  >
+                                    <ActionForm
+                                      action={updateOtherSaving.bind(
+                                        null,
+                                        saving.id,
+                                      )}
+                                      submit="Save changes"
+                                    >
+                                      <label className="grid gap-1.5 text-sm font-medium">
+                                        Saving name
+                                        <input
+                                          className="min-h-10 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
+                                          name="name"
+                                          defaultValue={saving.name}
+                                          minLength={2}
+                                          maxLength={120}
+                                          required
+                                        />
+                                      </label>
+                                      <label className="grid gap-1.5 text-sm font-medium">
+                                        Amount
+                                        <CurrencyInput
+                                          name="amount"
+                                          type="number"
+                                          min="0.01"
+                                          step="0.01"
+                                          defaultValue={Number(saving.amount)}
+                                          required
+                                        />
+                                      </label>
+                                      <label className="grid gap-1.5 text-sm font-medium">
+                                        Note
+                                        <input
+                                          className="min-h-10 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
+                                          name="description"
+                                          defaultValue={saving.description ?? ""}
+                                        />
+                                      </label>
+                                      <CurrentPasswordField />
+                                    </ActionForm>
+                                  </EditButton>
                                   {me.role === "admin" && (
                                     <DeleteButton
                                       action={deleteOtherSaving.bind(
@@ -2084,6 +2001,17 @@ export default async function FinancePage({
                     })}
                   </ul>
                 )}
+                <SavingsAnalysis
+                  accounts={savingsGoals.map((goal) => ({
+                    id: goal.id,
+                    name: goal.bankName || goal.name,
+                    logoMimeType: goal.logoMimeType,
+                    logoFit: goal.logoFit,
+                    logoScale: goal.logoScale,
+                  }))}
+                  contributions={savingsContributions}
+                  currentDate={today}
+                />
               </section>
             }
           />

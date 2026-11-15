@@ -3,6 +3,7 @@ import { ActionForm } from '@/components/ActionForm';
 import { api, getMe } from '@/lib/api';
 import type { BlogSettings } from '@/lib/types';
 import { BlogSettingsTabs } from '@/components/BlogSettingsTabs';
+import { CurrentPasswordField } from '@/components/CurrentPasswordField';
 import { updateBlogSettings } from '../../actions';
 
 export default async function BlogSettingsPage() {
@@ -28,6 +29,7 @@ export default async function BlogSettingsPage() {
           <label>Blog description
             <textarea name="description" defaultValue={settings.description} maxLength={500} />
           </label>
+          <CurrentPasswordField />
         </ActionForm>
       </section>
     </>

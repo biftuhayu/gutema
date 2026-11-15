@@ -1,4 +1,5 @@
 import { API_URL, getToken } from '@/lib/api';
+import { verifyCurrentPassword } from '@/lib/password';
 
 export const dynamic = 'force-dynamic';
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
@@ -32,6 +33,13 @@ export async function POST(request: Request) {
   }
   if (photo.size > MAX_PHOTO_SIZE) {
     return Response.json({ message: 'Photo must be 5 MB or smaller.' }, { status: 413 });
+  }
+  const passwordError = await verifyCurrentPassword(form);
+  if (passwordError) {
+    return Response.json(
+      { message: passwordError.error ?? 'Password verification failed.' },
+      { status: 400 },
+    );
   }
 
   const upload = new FormData();
