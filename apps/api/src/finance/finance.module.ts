@@ -7,7 +7,9 @@ import { CrudService } from '../common/crud.service';
 import { Roles } from '../common/decorators';
 import { getImageMimeType } from '../common/image.util';
 import { Role } from '../common/roles';
-import { CreateOtherSavingDto, CreateSavingsContributionDto, CreateSavingsGoalDto, CreateTransactionDto, UpdateOtherSavingDto, UpdateSavingsAccountDto, UpdateSavingsContributionMonthDto, UpdateSavingsGoalDto, UpdateTransactionDto } from './finance.dto';
+import { CreateDebtDto, CreateDebtPaymentDto, CreateOtherSavingDto, CreateSavingsContributionDto, CreateSavingsGoalDto, CreateTransactionDto, UpdateDebtDto, UpdateOtherSavingDto, UpdateSavingsAccountDto, UpdateSavingsContributionMonthDto, UpdateSavingsGoalDto, UpdateTransactionDto } from './finance.dto';
+import { Debt } from './debt.entity';
+import { DebtPayment } from './debt-payment.entity';
 import { SavingsContribution } from './savings-contribution.entity';
 import { OtherSaving } from './other-saving.entity';
 import { SavingsGoal } from './savings-goal.entity';
@@ -20,8 +22,120 @@ export class FinanceService extends CrudService<Transaction> {
     @InjectRepository(SavingsGoal) private savingsRepo: Repository<SavingsGoal>,
     @InjectRepository(OtherSaving) private otherSavingsRepo: Repository<OtherSaving>,
     @InjectRepository(SavingsContribution) private contributionsRepo: Repository<SavingsContribution>,
+    @InjectRepository(Debt) private debtsRepo: Repository<Debt>,
   ) {
     super(repo);
+  }
+
+  listDebts() {
+    return this.debtsRepo
+      .createQueryBuilder('debt')
+      .leftJoinAndSelect('debt.payments', 'payment')
+      .orderBy('debt.createdAt', 'DESC')
+      .addOrderBy('debt.id', 'DESC')
+      .addOrderBy('payment.date', 'DESC')
+      .addOrderBy('payment.id', 'DESC')
+      .getMany();
+  }
+
+  async createDebt(
+    data: CreateDebtDto,
+    createdById: number,
+    createdBy: string,
+  ) {
+    this.validateDebtDates(data.startDate, data.dueDate ?? undefined);
+    return this.debtsRepo.save(
+      this.debtsRepo.create({
+        ...data,
+        annualInterestRate: data.annualInterestRate ?? null,
+        dueDate: data.dueDate ?? null,
+        balance: data.principalAmount,
+        description: data.description?.trim() || null,
+        createdById,
+        createdBy,
+      }),
+    );
+  }
+
+  async updateDebt(id: number, data: UpdateDebtDto) {
+    const debt = await this.debtsRepo.findOne({ where: { id } });
+    if (!debt) throw new NotFoundException('Debt not found');
+    const startDate = data.startDate ?? debt.startDate;
+    const dueDate =
+      data.dueDate === undefined ? debt.dueDate : data.dueDate || null;
+    this.validateDebtDates(startDate, dueDate ?? undefined);
+
+    if (data.title !== undefined) debt.title = data.title.trim();
+    if (data.counterparty !== undefined) {
+      debt.counterparty = data.counterparty.trim();
+    }
+    if (data.annualInterestRate !== undefined) {
+      debt.annualInterestRate = data.annualInterestRate;
+    }
+    debt.startDate = startDate;
+    debt.dueDate = dueDate;
+    if (data.description !== undefined) {
+      debt.description = data.description?.trim() || null;
+    }
+    return this.debtsRepo.save(debt);
+  }
+
+  async addDebtPayment(
+    id: number,
+    data: CreateDebtPaymentDto,
+    createdById: number,
+    createdBy: string,
+  ) {
+    return this.debtsRepo.manager.transaction(async (manager) => {
+      const debtsRepo = manager.getRepository(Debt);
+      const paymentsRepo = manager.getRepository(DebtPayment);
+      const debt = await debtsRepo.findOne({
+        where: { id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!debt) throw new NotFoundException('Debt not found');
+
+      const balanceCents = Math.round(Number(debt.balance) * 100);
+      const amountCents = Math.round(data.amount * 100);
+      if (amountCents > balanceCents) {
+        throw new BadRequestException(
+          'Payment cannot exceed the remaining balance',
+        );
+      }
+
+      debt.balance = (balanceCents - amountCents) / 100;
+      await debtsRepo.save(debt);
+      await paymentsRepo.save(
+        paymentsRepo.create({
+          debtId: id,
+          amount: amountCents / 100,
+          date: data.date,
+          note: data.note?.trim() || null,
+          createdById,
+          createdBy,
+        }),
+      );
+
+      const updatedDebt = await debtsRepo.findOne({
+        where: { id },
+        relations: { payments: true },
+      });
+      if (!updatedDebt) throw new NotFoundException('Debt not found');
+      return updatedDebt;
+    });
+  }
+
+  async removeDebt(id: number) {
+    const debt = await this.debtsRepo.findOne({ where: { id } });
+    if (!debt) throw new NotFoundException('Debt not found');
+    await this.debtsRepo.remove(debt);
+    return { deleted: true };
+  }
+
+  private validateDebtDates(startDate: string, dueDate?: string) {
+    if (dueDate && dueDate < startDate) {
+      throw new BadRequestException('Due date cannot be before the start date');
+    }
   }
 
   listOtherSavings() {
@@ -351,6 +465,35 @@ export class FinanceController {
 
   @Get('summary') summary() { return this.svc.summary(); }
 
+  @Get('debts') debts() { return this.svc.listDebts(); }
+
+  @Post('debts') @Roles(Role.Admin, Role.Operator)
+  createDebt(@Body() dto: CreateDebtDto, @Req() req: any) {
+    return this.svc.createDebt(dto, req.user.id, req.user.name);
+  }
+
+  @Patch('debts/:id') @Roles(Role.Admin, Role.Operator)
+  updateDebt(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateDebtDto,
+  ) {
+    return this.svc.updateDebt(id, dto);
+  }
+
+  @Post('debts/:id/payments') @Roles(Role.Admin, Role.Operator)
+  addDebtPayment(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: CreateDebtPaymentDto,
+    @Req() req: any,
+  ) {
+    return this.svc.addDebtPayment(id, dto, req.user.id, req.user.name);
+  }
+
+  @Delete('debts/:id') @Roles(Role.Admin)
+  removeDebt(@Param('id', ParseIntPipe) id: number) {
+    return this.svc.removeDebt(id);
+  }
+
   @Get('savings/other') listOtherSavings() { return this.svc.listOtherSavings(); }
 
   @Post('savings/other') @Roles(Role.Admin, Role.Operator)
@@ -473,7 +616,7 @@ export class FinanceController {
 }
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Transaction, SavingsGoal, OtherSaving, SavingsContribution])],
+  imports: [TypeOrmModule.forFeature([Transaction, SavingsGoal, OtherSaving, SavingsContribution, Debt, DebtPayment])],
   controllers: [FinanceController],
   providers: [FinanceService],
 })

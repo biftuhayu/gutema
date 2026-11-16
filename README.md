@@ -59,6 +59,7 @@ apps/web/src
 - Include the nullable `sliderPhotoTitle` (`VARCHAR(160)`) and `sliderPhotoDescription` (`TEXT`) columns, the `sliderPhotoCropX` and `sliderPhotoCropY` (`INT`, default 50) columns, and `sliderPhotoRotation` (`INT`, default 0) on `posts` in the production migration.
 - Create the standalone `blog_slider_photos` table for sign-in slides, with `image` (`LONGBLOB`), `mimeType`, `title`, `description`, `cropX` and `cropY` (`INT`, default 50), `rotation` (`INT`, default 0), and `createdAt` columns. When upgrading an existing database, retain its existing photo rows and drop the obsolete `postId` column and index.
 - Include the nullable `createdById` columns on transactions, posts, tours, and resources in the production migration.
+- Create the `visited_places` table and the `visited_place_links` join table for saved GPS locations and their two-way links.
 - Use a long random `JWT_SECRET` and change the seeded admin password.
 - Serve the web app over HTTPS (the login cookie is `secure` in production).
 - The tours page loads each tour's profit with one request per tour. Fine for hundreds of tours; add a combined endpoint if you grow past that.

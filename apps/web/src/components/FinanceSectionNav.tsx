@@ -10,6 +10,7 @@ const sections = [
   { id: 'social-activities', label: 'Social activities', icon: 'social' },
   { id: 'investment', label: 'Investment', icon: 'investment' },
   { id: 'debt', label: 'Debt', icon: 'debt' },
+  { id: 'business', label: 'Business', icon: 'business' },
 ] as const;
 
 const expenseSectionIds = ['expense', 'spending-snapshot', 'monthly-activity', 'expense-management'];

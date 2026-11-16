@@ -2,8 +2,9 @@ import { ActionForm } from '@/components/ActionForm';
 import { CurrencyInput } from '@/components/CurrencyInput';
 import { DeleteButton, StatusSelect } from '@/components/Buttons';
 import { NavigationIcon } from '@/components/NavigationIcon';
+import { VisitedPlaces } from '@/components/VisitedPlaces';
 import { api, getMe, money } from '@/lib/api';
-import type { Resource, Role, Tour } from '@/lib/types';
+import type { Resource, Role, Tour, VisitedPlace } from '@/lib/types';
 import { createTour, deleteTour, setTourStatus } from '../actions';
 
 const STATUS = ['planned', 'ongoing', 'completed', 'cancelled'].map((s) => ({ value: s, label: s[0].toUpperCase() + s.slice(1) }));
@@ -31,7 +32,12 @@ function ToursTable({ entries, role }: { entries: { tour: Tour; profit: number }
 }
 
 export default async function ToursPage() {
-  const [me, tours, resources] = await Promise.all([getMe(), api<Tour[]>('/tours'), api<Resource[]>('/resources')]);
+  const [me, tours, resources, visitedPlaces] = await Promise.all([
+    getMe(),
+    api<Tour[]>('/tours'),
+    api<Resource[]>('/resources'),
+    api<VisitedPlace[]>('/visited-places'),
+  ]);
   const tourProfits = await Promise.all(tours.map((tour) => api<{ profit: number }>(`/tours/${tour.id}/money`).then((result) => result.profit)));
   const entries = tours.map((tour, index) => ({ tour, profit: tourProfits[index] }));
   const overviewTours = entries.filter(({ tour }) => tour.status !== 'completed');
@@ -80,6 +86,10 @@ export default async function ToursPage() {
         <section className="panel scroll" id="visited">
           <h2>Visited</h2>
           <ToursTable entries={visitedTours} role={me.role} />
+          <div className="visited-places-section">
+            <h2>Visited places</h2>
+            <VisitedPlaces places={visitedPlaces} role={me.role} />
+          </div>
         </section>
       </div>
     </div>

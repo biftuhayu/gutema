@@ -1,5 +1,6 @@
 import { PartialType } from '@nestjs/mapped-types';
-import { IsDateString, IsEnum, IsInt, IsNumber, IsOptional, IsPositive, IsString, MaxLength, Min, MinLength } from 'class-validator';
+import { IsDateString, IsEnum, IsInt, IsNumber, IsOptional, IsPositive, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { DebtDirection } from './debt.entity';
 import { SavingsAccountStatus, SavingsLogoFit, SavingsLogoScale } from './savings-goal.entity';
 import { TxType } from './transaction.entity';
 
@@ -62,3 +63,29 @@ export class CreateTransactionDto {
   @IsOptional() @IsInt() tourId?: number;
 }
 export class UpdateTransactionDto extends PartialType(CreateTransactionDto) {}
+
+export class CreateDebtDto {
+  @IsEnum(DebtDirection) direction: DebtDirection;
+  @IsString() @MinLength(2) @MaxLength(120) title: string;
+  @IsString() @MinLength(2) @MaxLength(120) counterparty: string;
+  @IsNumber({ maxDecimalPlaces: 2 }) @IsPositive() @Max(9999999999.99) principalAmount: number;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) @Max(999.99) annualInterestRate?: number | null;
+  @IsDateString() startDate: string;
+  @IsOptional() @IsDateString() dueDate?: string | null;
+  @IsOptional() @IsString() @MaxLength(500) description?: string | null;
+}
+
+export class UpdateDebtDto {
+  @IsOptional() @IsString() @MinLength(2) @MaxLength(120) title?: string;
+  @IsOptional() @IsString() @MinLength(2) @MaxLength(120) counterparty?: string;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) @Max(999.99) annualInterestRate?: number | null;
+  @IsOptional() @IsDateString() startDate?: string;
+  @IsOptional() @IsDateString() dueDate?: string | null;
+  @IsOptional() @IsString() @MaxLength(500) description?: string | null;
+}
+
+export class CreateDebtPaymentDto {
+  @IsNumber({ maxDecimalPlaces: 2 }) @IsPositive() @Max(9999999999.99) amount: number;
+  @IsDateString() date: string;
+  @IsOptional() @IsString() @MaxLength(500) note?: string | null;
+}

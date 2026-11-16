@@ -13,7 +13,8 @@ export type NavigationIconName =
   | 'saving'
   | 'social'
   | 'investment'
-  | 'debt';
+  | 'debt'
+  | 'business';
 
 export function NavigationIcon({ name }: { name: NavigationIconName }) {
   let shape;
@@ -62,6 +63,9 @@ export function NavigationIcon({ name }: { name: NavigationIconName }) {
       break;
     case 'debt':
       shape = <><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 8h8M8 12h8M8 16h4" /><path d="M16 16h.01" /></>;
+      break;
+    case 'business':
+      shape = <><rect x="3" y="7" width="18" height="14" rx="2" /><path d="M8 7V4h8v3M3 12h18M10 12v2h4v-2" /></>;
       break;
   }
 

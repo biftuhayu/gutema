@@ -8,17 +8,21 @@ import { ActionForm } from "@/components/ActionForm";
 import { DeleteButton, EditButton, ResetButton } from "@/components/Buttons";
 import { CurrentPasswordField } from "@/components/CurrentPasswordField";
 import { CurrencyInput } from "@/components/CurrencyInput";
+import { DebtManagementSection } from "@/components/DebtManagementSection";
 import { ExpenseSectionTabs } from "@/components/ExpenseSectionTabs";
 import { ExpenseActivityCharts } from "@/components/ExpenseActivityCharts";
 import { FinanceSectionNav } from "@/components/FinanceSectionNav";
 import { IncomeExportButtons } from "@/components/IncomeExportButtons";
+import { InvestmentIdeasSection } from "@/components/InvestmentIdeasSection";
 import { SavingsAnalysis } from "@/components/SavingsAnalysis";
 import { SavingsAccountLogo } from "@/components/SavingsAccountLogo";
 import { SavingsAccountLogoPicker } from "@/components/SavingsAccountLogoPicker";
 import { SavingsTabs } from "@/components/SavingsTabs";
 import { SavingsGoalSelector } from "@/components/SavingsGoalSelector";
+import { SocialActivitiesSection } from "@/components/SocialActivitiesSection";
 import { api, getMe, money } from "@/lib/api";
 import type {
+  Debt,
   OtherSaving,
   SavingsContributionMonth,
   SavingsGoal,
@@ -29,11 +33,9 @@ import {
   addSavingsContribution,
   createExpense,
   createTransaction,
-  deleteOtherSaving,
   deleteSavingsGoal,
   deleteTransaction,
   resetSavingsGoal,
-  updateOtherSaving,
   updateSavingsAccount,
   updateSavingsGoal,
   updateTransaction,
@@ -129,6 +131,7 @@ export default async function FinancePage({
     savingsGoals,
     savingsContributions,
     otherSavings,
+    debts,
   ] = await Promise.all([
     getMe(),
     api<Summary>("/finance/summary"),
@@ -142,6 +145,7 @@ export default async function FinancePage({
     api<SavingsGoal[]>("/finance/savings"),
     api<SavingsContributionMonth[]>("/finance/savings/analysis"),
     api<OtherSaving[]>("/finance/savings/other"),
+    api<Debt[]>("/finance/debts"),
   ]);
   const totalSaved = savingsGoals.reduce(
     (total, goal) => total + Number(goal.currentAmount),
@@ -433,6 +437,11 @@ export default async function FinancePage({
                     <option value="Home expenses">Home Expenses</option>
                     <option value="Transport">Transport</option>
                     <option value="Accommodation">Accommodation</option>
+                    <option value="Social issue support">
+                      Social issue support
+                    </option>
+                    <option value="Community support">Community support</option>
+                    <option value="Encouragement">Encouragement</option>
                     <option value="social activities">Social activities</option>
                     <option value="family activities">Family activities</option>
                     <option value="lobby">Lobby</option>
@@ -1756,140 +1765,6 @@ export default async function FinancePage({
                     </table>
                   </div>
                 )}
-                <section
-                  className="mt-6"
-                  aria-labelledby="other-savings-heading"
-                >
-                  <div className="mb-3 flex flex-wrap items-baseline justify-between gap-3">
-                    <div>
-                      <h4 id="other-savings-heading" className="font-semibold">
-                        Other savings
-                      </h4>
-                      <p className="mt-1 text-sm text-[var(--muted)]">
-                        Savings recorded outside of a savings goal.
-                      </p>
-                    </div>
-                    <strong className="text-sm">
-                      {money(totalOtherSaved)}
-                    </strong>
-                  </div>
-                  {otherSavings.length === 0 ? (
-                    <p className="rounded-xl border border-dashed border-[var(--line)] p-4 text-sm text-[var(--muted)]">
-                      No other savings recorded yet.
-                    </p>
-                  ) : (
-                    <div className="overflow-x-auto rounded-xl border border-[var(--line)]">
-                      <table className="w-full min-w-[640px] border-collapse text-left text-sm">
-                        <caption className="sr-only">
-                          Savings recorded outside of a goal
-                        </caption>
-                        <thead className="bg-[color-mix(in_srgb,var(--primary)_6%,var(--surface))] text-xs uppercase tracking-wide text-[var(--muted)]">
-                          <tr>
-                            <th scope="col" className="px-4 py-3 font-semibold">
-                              Saving
-                            </th>
-                            <th scope="col" className="px-4 py-3 font-semibold">
-                              Note
-                            </th>
-                            <th scope="col" className="px-4 py-3 font-semibold">
-                              Added
-                            </th>
-                            <th scope="col" className="px-4 py-3 font-semibold">
-                              Amount
-                            </th>
-                            <th scope="col" className="px-4 py-3 font-semibold">
-                              Actions
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-[var(--line)]">
-                          {otherSavings.map((saving) => (
-                            <tr
-                              key={saving.id}
-                              className="transition-colors hover:bg-[color-mix(in_srgb,var(--primary)_3%,var(--surface))]"
-                            >
-                              <th
-                                scope="row"
-                                className="px-4 py-3 font-semibold"
-                              >
-                                {saving.name}
-                              </th>
-                              <td className="px-4 py-3 text-[var(--muted)]">
-                                {saving.description || "—"}
-                              </td>
-                              <td className="whitespace-nowrap px-4 py-3 text-[var(--muted)]">
-                                {new Intl.DateTimeFormat("en", {
-                                  month: "short",
-                                  day: "numeric",
-                                  year: "numeric",
-                                }).format(new Date(saving.createdAt))}
-                              </td>
-                              <td className="whitespace-nowrap px-4 py-3 font-semibold">
-                                {money(Number(saving.amount))}
-                              </td>
-                              <td className="px-4 py-3">
-                                <div className="flex min-w-52 flex-col items-start gap-2">
-                                  <EditButton
-                                    title={`Edit ${saving.name} saving`}
-                                  >
-                                    <ActionForm
-                                      action={updateOtherSaving.bind(
-                                        null,
-                                        saving.id,
-                                      )}
-                                      submit="Save changes"
-                                    >
-                                      <label className="grid gap-1.5 text-sm font-medium">
-                                        Saving name
-                                        <input
-                                          className="min-h-10 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
-                                          name="name"
-                                          defaultValue={saving.name}
-                                          minLength={2}
-                                          maxLength={120}
-                                          required
-                                        />
-                                      </label>
-                                      <label className="grid gap-1.5 text-sm font-medium">
-                                        Amount
-                                        <CurrencyInput
-                                          name="amount"
-                                          type="number"
-                                          min="0.01"
-                                          step="0.01"
-                                          defaultValue={Number(saving.amount)}
-                                          required
-                                        />
-                                      </label>
-                                      <label className="grid gap-1.5 text-sm font-medium">
-                                        Note
-                                        <input
-                                          className="min-h-10 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
-                                          name="description"
-                                          defaultValue={saving.description ?? ""}
-                                        />
-                                      </label>
-                                      <CurrentPasswordField />
-                                    </ActionForm>
-                                  </EditButton>
-                                  {me.role === "admin" && (
-                                    <DeleteButton
-                                      action={deleteOtherSaving.bind(
-                                        null,
-                                        saving.id,
-                                      )}
-                                      what={`other saving "${saving.name}"`}
-                                    />
-                                  )}
-                                </div>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </section>
               </section>
             }
             analysis={
@@ -2016,6 +1891,19 @@ export default async function FinancePage({
             }
           />
         </section>
+        <SocialActivitiesSection
+          expenses={monthlyExpenses}
+          otherSavings={otherSavings}
+          selectedDate={selectedDate}
+          monthLabel={monthLabel}
+          isAdmin={me.role === "admin"}
+        />
+        <InvestmentIdeasSection />
+        <DebtManagementSection
+          debts={debts}
+          today={today}
+          isAdmin={me.role === "admin"}
+        />
       </div>
     </div>
   );

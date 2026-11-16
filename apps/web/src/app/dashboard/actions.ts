@@ -94,6 +94,40 @@ export async function createTransaction(_: FormState, f: FormData) {
     date: str(f, 'date'), description: str(f, 'description'), tourId: num(f, 'tourId'),
   }, '/dashboard/finance');
 }
+export async function createDebt(_: FormState, f: FormData) {
+  return run('/finance/debts', 'POST', {
+    direction: str(f, 'direction'),
+    title: str(f, 'title'),
+    counterparty: str(f, 'counterparty'),
+    principalAmount: num(f, 'principalAmount'),
+    annualInterestRate: num(f, 'annualInterestRate'),
+    startDate: str(f, 'startDate'),
+    dueDate: str(f, 'dueDate') ?? null,
+    description: str(f, 'description') ?? null,
+  }, '/dashboard/finance');
+}
+export async function updateDebt(id: number, _: FormState, f: FormData) {
+  const passwordError = await verifyCurrentPassword(f);
+  if (passwordError) return passwordError;
+  return run(`/finance/debts/${id}`, 'PATCH', {
+    title: str(f, 'title'),
+    counterparty: str(f, 'counterparty'),
+    annualInterestRate: num(f, 'annualInterestRate') ?? null,
+    startDate: str(f, 'startDate'),
+    dueDate: str(f, 'dueDate') ?? null,
+    description: str(f, 'description') ?? null,
+  }, '/dashboard/finance');
+}
+export async function recordDebtPayment(id: number, _: FormState, f: FormData) {
+  return run(`/finance/debts/${id}/payments`, 'POST', {
+    amount: num(f, 'amount'),
+    date: str(f, 'date'),
+    note: str(f, 'note') ?? null,
+  }, '/dashboard/finance');
+}
+export async function deleteDebt(id: number, _: FormState, formData: FormData) {
+  return deleteWithPassword(`/finance/debts/${id}`, formData, '/dashboard/finance');
+}
 export async function createExpense(_: FormState, f: FormData) {
   return run('/finance/transactions', 'POST', {
     type: 'expense', category: str(f, 'category'), amount: num(f, 'amount'),
@@ -212,6 +246,30 @@ export async function setTourStatus(id: number, f: FormData) {
 }
 export async function deleteTour(id: number, _: FormState, formData: FormData) {
   return deleteWithPassword(`/tours/${id}`, formData, '/dashboard/tours');
+}
+
+export async function createVisitedPlace(_: FormState, f: FormData) {
+  return run('/visited-places', 'POST', {
+    name: str(f, 'name'),
+    location: str(f, 'location') ?? null,
+    latitude: num(f, 'latitude') ?? null,
+    longitude: num(f, 'longitude') ?? null,
+    description: str(f, 'description') ?? null,
+    linkedPlaceIds: f.getAll('linkedPlaceIds').map(Number),
+  }, '/dashboard/tours');
+}
+export async function updateVisitedPlace(id: number, _: FormState, f: FormData) {
+  return run(`/visited-places/${id}`, 'PATCH', {
+    name: str(f, 'name'),
+    location: str(f, 'location') ?? null,
+    latitude: num(f, 'latitude') ?? null,
+    longitude: num(f, 'longitude') ?? null,
+    description: str(f, 'description') ?? null,
+    linkedPlaceIds: f.getAll('linkedPlaceIds').map(Number),
+  }, '/dashboard/tours');
+}
+export async function deleteVisitedPlace(id: number, _: FormState, formData: FormData) {
+  return deleteWithPassword(`/visited-places/${id}`, formData, '/dashboard/tours');
 }
 
 // ---- blog posts ----

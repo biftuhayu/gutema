@@ -36,6 +36,16 @@ export type Tour = {
   capacity: number; status: 'planned' | 'ongoing' | 'completed' | 'cancelled'; description: string | null;
   resources: Resource[]; createdById?: number | null;
 };
+export type VisitedPlace = {
+  id: number;
+  name: string;
+  location: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  description: string | null;
+  linkedPlaces: { id: number; name: string }[];
+  linkedFrom: { id: number; name: string }[];
+};
 export type Transaction = {
   id: number; type: 'income' | 'expense'; category: string; amount: number; description: string | null;
   date: string; tourId: number | null; tour: Tour | null; createdBy: string; createdById?: number | null;
@@ -55,6 +65,33 @@ export type SavingsContributionMonth = {
 export type OtherSaving = {
   id: number; name: string; amount: number; description: string | null;
   createdBy: string; createdById?: number | null; createdAt: string;
+};
+export type DebtDirection = 'borrowed' | 'lent';
+export type DebtPayment = {
+  id: number;
+  debtId: number;
+  amount: number;
+  date: string;
+  note: string | null;
+  createdBy: string;
+  createdById?: number | null;
+  createdAt: string;
+};
+export type Debt = {
+  id: number;
+  direction: DebtDirection;
+  title: string;
+  counterparty: string;
+  principalAmount: number;
+  balance: number;
+  annualInterestRate: number | null;
+  startDate: string;
+  dueDate: string | null;
+  description: string | null;
+  createdBy: string;
+  createdById?: number | null;
+  createdAt: string;
+  payments: DebtPayment[];
 };
 export type Summary = {
   income: number; expense: number; balance: number;

@@ -8,6 +8,8 @@ import { Transaction } from '../finance/transaction.entity';
 import { Resource } from '../resources/resource.entity';
 import { Tour } from './tour.entity';
 import { CreateTourDto, UpdateTourDto } from './tours.dto';
+import { VisitedPlace } from './visited-place.entity';
+import { VisitedPlacesController, VisitedPlacesService } from './visited-places.controller';
 
 @Injectable()
 export class ToursService extends CrudService<Tour> {
@@ -67,8 +69,8 @@ export class ToursController {
 }
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Tour, Transaction, Resource])],
-  controllers: [ToursController],
-  providers: [ToursService],
+  imports: [TypeOrmModule.forFeature([Tour, Transaction, Resource, VisitedPlace])],
+  controllers: [ToursController, VisitedPlacesController],
+  providers: [ToursService, VisitedPlacesService],
 })
 export class ToursModule {}
