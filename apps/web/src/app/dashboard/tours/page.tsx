@@ -45,14 +45,14 @@ export default async function ToursPage() {
 
   return (
     <div className="finance-layout">
-      <nav className="finance-sidenav" aria-label="Tour sections">
-        <p className="finance-sidenav-title">Tours</p>
+      <nav className="finance-sidenav" aria-label="Business idea sections">
+        <p className="finance-sidenav-title">Business Ideas</p>
         <a href="#tour-overview"><NavigationIcon name="overview" />Tour overview</a>
         <a href="#plan-a-tour"><NavigationIcon name="tours" />Plan a tour</a>
         <a href="#visited"><NavigationIcon name="overview" />Visited</a>
       </nav>
       <div className="finance-page">
-        <h1>Tours</h1>
+        <h1>Business Ideas</h1>
         <section className="panel scroll" id="tour-overview">
           <h2>Tour overview</h2>
           {overviewTours.length === 0 ? <p className="empty">No upcoming tours yet. Plan your first one below.</p> : (

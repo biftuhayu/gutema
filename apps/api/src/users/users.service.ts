@@ -40,7 +40,7 @@ export class UsersService implements OnModuleInit {
     return u;
   }
 
-  async create(dto: CreateUserDto) {
+  async create(dto: CreateUserDto, profilePhoto?: { data: Buffer; mimeType: string }) {
     const email = dto.email.toLowerCase();
     if (await this.repo.findOne({ where: { email } })) throw new ConflictException('Email already in use');
     const saved = await this.repo.save(
@@ -49,9 +49,11 @@ export class UsersService implements OnModuleInit {
         name: dto.name,
         role: dto.role ?? Role.Operator,
         passwordHash: await bcrypt.hash(dto.password, 10),
+        profilePhoto: profilePhoto?.data ?? null,
+        profilePhotoMimeType: profilePhoto?.mimeType ?? null,
       }),
     );
-    const { passwordHash, ...safe } = saved;
+    const { passwordHash, profilePhoto: _photo, profilePhotoMimeType: _mimeType, ...safe } = saved;
     return safe;
   }
 

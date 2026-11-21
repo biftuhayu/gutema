@@ -40,15 +40,15 @@ export default async function ResourcesPage() {
 
   return (
     <div className="finance-layout">
-      <nav className="finance-sidenav" aria-label="Resource sections">
-        <p className="finance-sidenav-title">Resources</p>
+      <nav className="finance-sidenav" aria-label="Management sections">
+        <p className="finance-sidenav-title">Management</p>
         <a href="#resource-overview"><NavigationIcon name="overview" />Overview</a>
         {LOCATIONS.map((location) => (
           <a key={location} href={`#resource-${location.toLowerCase()}`}><NavigationIcon name="resources" />{location}</a>
         ))}
       </nav>
       <div className="finance-page">
-        <h1>Resources</h1>
+        <h1>Management</h1>
         <section className="panel" id="resource-overview">
           <h2>Add a resource</h2>
           <ActionForm action={createResource} submit="Add resource">

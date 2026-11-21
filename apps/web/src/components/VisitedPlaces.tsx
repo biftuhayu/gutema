@@ -73,6 +73,72 @@ function LinkedPlaceOptions({
   );
 }
 
+function VisitedDateFields({
+  initialDate,
+  initialPrecision,
+}: {
+  initialDate?: string | null;
+  initialPrecision?: VisitedPlace['visitedDatePrecision'];
+}) {
+  const [precision, setPrecision] = useState<VisitedPlace['visitedDatePrecision']>(initialPrecision ?? null);
+  const [date, setDate] = useState(initialDate ?? '');
+
+  function changePrecision(value: string) {
+    const next = value === 'day' || value === 'month' || value === 'year' ? value : null;
+    setPrecision(next);
+    setDate((current) => {
+      if (!next) return '';
+      if (next === 'year') return current.slice(0, 4);
+      if (next === 'month') return /^\d{4}-\d{2}/.test(current) ? current.slice(0, 7) : '';
+      return /^\d{4}-\d{2}-\d{2}$/.test(current) ? current : '';
+    });
+  }
+
+  return (
+    <div className="visited-date-fields">
+      <label>Date precision
+        <select
+          name="visitedDatePrecision"
+          value={precision ?? ''}
+          onChange={(event) => changePrecision(event.currentTarget.value)}
+        >
+          <option value="">Not specified</option>
+          <option value="day">Day</option>
+          <option value="month">Month</option>
+          <option value="year">Year</option>
+        </select>
+      </label>
+      {precision && (
+        <label>{precision === 'day' ? 'Date visited' : precision === 'month' ? 'Month visited' : 'Year visited'}
+          <input
+            name="visitedDate"
+            type={precision === 'day' ? 'date' : precision === 'month' ? 'month' : 'number'}
+            min={precision === 'year' ? 1 : undefined}
+            max={precision === 'year' ? 9999 : undefined}
+            step={precision === 'year' ? 1 : undefined}
+            value={date}
+            onChange={(event) => setDate(event.currentTarget.value)}
+            required
+          />
+        </label>
+      )}
+    </div>
+  );
+}
+
+function formatVisitedDate(place: VisitedPlace) {
+  if (!place.visitedDate || !place.visitedDatePrecision) return null;
+  if (place.visitedDatePrecision === 'year') return place.visitedDate;
+
+  const value = place.visitedDatePrecision === 'month'
+    ? `${place.visitedDate}-01T00:00:00.000Z`
+    : `${place.visitedDate}T00:00:00.000Z`;
+  const options: Intl.DateTimeFormatOptions = place.visitedDatePrecision === 'month'
+    ? { month: 'long', year: 'numeric', timeZone: 'UTC' }
+    : { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' };
+  return new Intl.DateTimeFormat('en-US', options).format(new Date(value));
+}
+
 function mapEmbedUrl(place: VisitedPlace) {
   if (place.latitude == null || place.longitude == null) return null;
   const latitude = Number(place.latitude);
@@ -117,6 +183,7 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
             <label>Place name<input name="name" required minLength={2} maxLength={160} /></label>
             <label>Location or address<input name="location" maxLength={255} placeholder="City, region, or address" /></label>
           </div>
+          <VisitedDateFields />
           <GpsFields />
           <label>Notes<textarea name="description" rows={3} /></label>
           <LinkedPlaceOptions places={places} />
@@ -162,6 +229,7 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
                   <div>
                     <h3>{place.name}</h3>
                     {place.location && <p className="meta">{place.location}</p>}
+                    {formatVisitedDate(place) && <p className="meta">Visited {formatVisitedDate(place)}</p>}
                     {place.latitude != null && place.longitude != null && (
                       <p className="meta">GPS: {Number(place.latitude).toFixed(6)}, {Number(place.longitude).toFixed(6)}</p>
                     )}
@@ -201,6 +269,10 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
                       <label>Place name<input name="name" required minLength={2} maxLength={160} defaultValue={place.name} /></label>
                       <label>Location or address<input name="location" maxLength={255} defaultValue={place.location ?? ''} /></label>
                     </div>
+                    <VisitedDateFields
+                      initialDate={place.visitedDate}
+                      initialPrecision={place.visitedDatePrecision}
+                    />
                     <GpsFields initialLatitude={place.latitude} initialLongitude={place.longitude} />
                     <label>Notes<textarea name="description" rows={3} defaultValue={place.description ?? ''} /></label>
                     <LinkedPlaceOptions

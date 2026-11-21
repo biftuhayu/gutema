@@ -1,20 +1,43 @@
 import Link from 'next/link';
+import { BlogSlider } from '@/components/BlogSlider';
 import { api, getMe, money } from '@/lib/api';
-import type { Resource, Summary, Tour } from '@/lib/types';
+import type { Resource, SliderPhoto, Summary, Tour } from '@/lib/types';
 
 export default async function Overview() {
   const me = await getMe();
-  const [summary, resources, tours] = await Promise.all([
+  const [summary, resources, tours, slides] = await Promise.all([
     api<Summary>('/finance/summary'),
     api<Resource[]>('/resources'),
     api<Tour[]>('/tours'),
+    api<SliderPhoto[]>('/blog/slider?audience=dashboard').catch((error: unknown) => {
+      console.error('Unable to load dashboard featured photos:', error);
+      return [];
+    }),
   ]);
   const today = new Date().toISOString().slice(0, 10);
   const upcoming = tours.filter((t) => t.startDate >= today && t.status !== 'cancelled').reverse().slice(0, 5);
 
   return (
     <>
-      <h1>Hello, {me.name.split(' ')[0]}</h1>
+      {slides.length > 0 ? (
+        <BlogSlider
+          slides={slides}
+          manageHref={me.role === 'admin' ? '/dashboard/blog/slider/dashboard' : undefined}
+        />
+      ) : (
+        <section className="panel dashboard-slider-empty">
+          <div>
+            <p className="eyebrow">DASHBOARD HIGHLIGHTS</p>
+            <h2>Featured photos</h2>
+            <p>No dashboard slides yet. Add photos to create an internal slideshow.</p>
+          </div>
+          {me.role === 'admin' && (
+            <Link className="action-link" href="/dashboard/blog/slider/dashboard">
+              Manage dashboard slides
+            </Link>
+          )}
+        </section>
+      )}
       <div className="stats">
         <div className="stat"><b className="good">{money(summary.income)}</b><span>Income</span></div>
         <div className="stat"><b className="bad">{money(summary.expense)}</b><span>Expenses</span></div>

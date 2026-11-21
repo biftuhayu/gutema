@@ -5,32 +5,61 @@ import { updateProfile } from '../actions';
 
 export default async function ProfilePage() {
   const me = await getMe();
+  const photoUrl = `/dashboard/profile/photo?v=${Date.now()}`;
 
   return (
     <>
-      <header className="page-heading">
+      <header className="page-heading profile-page-heading">
         <div>
-          <p className="eyebrow">ACCOUNT</p>
           <h1>Profile</h1>
-          <p className="page-subtitle">Your account information.</p>
+          <p className="page-subtitle">Manage your personal information and account security.</p>
         </div>
         <ProfileEditDialog
           action={updateProfile}
           name={me.name}
           email={me.email}
-          photoUrl={`/dashboard/profile/photo?v=${Date.now()}`}
+          photoUrl={photoUrl}
         />
       </header>
-      <section className="panel">
-        <div className="profile-photo-summary">
-          <ProfilePhoto name={me.name} src={`/dashboard/profile/photo?v=${Date.now()}`} />
+      <div className="profile-page-content">
+        <section className="profile-hero" aria-label="Profile summary">
+          <div className="profile-hero-main">
+            <ProfilePhoto name={me.name} src={photoUrl} className="profile-page-avatar" />
+            <div className="profile-hero-copy">
+              <span className={`badge ${me.role}`}>{me.role}</span>
+              <h2>{me.name}</h2>
+              <p>{me.email}</p>
+            </div>
+          </div>
+          <p className="profile-hero-note">Your profile details are used to identify your account across the workspace.</p>
+        </section>
+
+        <div className="profile-page-columns">
+          <section className="panel profile-details-panel">
+            <div className="profile-section-heading">
+              <div>
+                <h2>Personal details</h2>
+                <p>Contact information and workspace access.</p>
+              </div>
+            </div>
+            <dl className="profile-details">
+              <div><dt>Full name</dt><dd>{me.name}</dd></div>
+              <div><dt>Email address</dt><dd>{me.email}</dd></div>
+              <div><dt>Access level</dt><dd><span className={`badge ${me.role}`}>{me.role}</span></dd></div>
+            </dl>
+          </section>
+
+          <aside className="profile-security-panel">
+            <span className="profile-security-mark" aria-hidden="true">✓</span>
+            <h2>Profile &amp; security</h2>
+            <p>Use Edit profile to update your details, change your password, or replace your photo.</p>
+            <div className="profile-security-items">
+              <div><strong>Password changes</strong><span>Require your current password and a confirmation.</span></div>
+              <div><strong>Profile photo</strong><span>Choose a photo and adjust its crop in the edit form.</span></div>
+            </div>
+          </aside>
         </div>
-        <dl className="profile-details">
-          <div><dt>Name</dt><dd>{me.name}</dd></div>
-          <div><dt>Email</dt><dd>{me.email}</dd></div>
-          <div><dt>Role</dt><dd><span className={`badge ${me.role}`}>{me.role}</span></dd></div>
-        </dl>
-      </section>
+      </div>
     </>
   );
 }

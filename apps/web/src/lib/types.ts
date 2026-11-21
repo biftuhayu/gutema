@@ -4,8 +4,27 @@ export type Me = { id: number; email: string; name: string; role: Role };
 export type Post = {
   id: number; title: string; slug: string; excerpt: string; content: string;
   published: boolean; authorName: string; createdById?: number | null; createdAt: string;
+  updatedAt?: string;
   sliderPhotoMimeType?: string | null; sliderPhotoTitle?: string | null; sliderPhotoDescription?: string | null;
   sliderPhotos?: { id: number; title: string; description: string }[];
+};
+export type BlogPostEngagement = {
+  reactionCounts: {
+    like: number;
+    love: number;
+    dislike: number;
+    emojis: Record<string, number>;
+  };
+  myReaction: { reaction: 'like' | 'love' | 'dislike' | 'emoji'; emoji: string | null } | null;
+  comments: {
+    id: number;
+    userId: number;
+    authorName: string;
+    content: string;
+    hasPhoto: boolean;
+    createdAt: string;
+    updatedAt: string | null;
+  }[];
 };
 export type SocialMediaSettings = {
   telegramUrl: string | null;
@@ -20,6 +39,7 @@ export type SocialMediaSettings = {
   customSocialLinks: { name: string; url: string }[] | null;
 };
 export type BlogSettings = { title: string; description: string } & SocialMediaSettings;
+export type SliderAudience = 'homepage' | 'dashboard';
 export type SliderPhoto = {
   id: string; photoId: number | null;
   legacyPostId: number | null; createdAt: string;
@@ -43,6 +63,8 @@ export type VisitedPlace = {
   latitude: number | null;
   longitude: number | null;
   description: string | null;
+  visitedDate: string | null;
+  visitedDatePrecision: 'day' | 'month' | 'year' | null;
   linkedPlaces: { id: number; name: string }[];
   linkedFrom: { id: number; name: string }[];
 };

@@ -1,6 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import { ActionForm } from '@/components/ActionForm';
 import { CurrentPasswordField } from '@/components/CurrentPasswordField';
+import { ExpandableUserPhoto } from '@/components/ExpandableUserPhoto';
 import { api, getMe } from '@/lib/api';
 import type { User } from '@/lib/types';
 import { updateUser } from '../../../actions';
@@ -25,6 +26,13 @@ export default async function EditUserPage({ params }: { params: Promise<{ id: s
         </div>
       </header>
       <section className="panel">
+        <div className="user-photo-edit-row">
+          <ExpandableUserPhoto name={user.name} src={`/dashboard/users/${user.id}/photo`} />
+          <div>
+            <h2>Profile photo</h2>
+            <p className="section-copy">Select the photo to view or upload a replacement.</p>
+          </div>
+        </div>
         <ActionForm action={updateUser.bind(null, user.id)} submit="Save changes" resetOnSuccess={false}>
           <div className="grid">
             <label>Name<input name="name" required minLength={2} defaultValue={user.name} /></label>

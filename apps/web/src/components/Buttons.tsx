@@ -14,11 +14,17 @@ import type { FormState } from '@/lib/types';
 
 export function EditButton({
   title = 'Edit item',
+  eyebrow = 'EDIT',
   dialogClassName,
+  buttonLabel = 'Edit',
+  buttonClassName = 'link action-link',
   children,
 }: {
   title?: string;
+  eyebrow?: string;
   dialogClassName?: string;
+  buttonLabel?: string;
+  buttonClassName?: string;
   children: ReactNode;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -33,24 +39,25 @@ export function EditButton({
   return (
     <>
       <button
-        className="link action-link"
+        className={buttonClassName}
         type="button"
         onClick={() => dialogRef.current?.showModal()}
       >
-        Edit
+        {buttonLabel}
       </button>
       <dialog
         ref={dialogRef}
         className={`profile-dialog edit-dialog ${dialogClassName ?? ''}`}
-        aria-labelledby={`${dialogId}-title`}
+        aria-labelledby={title ? `${dialogId}-title` : undefined}
+        aria-label={!title ? eyebrow || 'Edit dialog' : undefined}
         onClick={(event) => {
           if (event.target === event.currentTarget) closeDialog();
         }}
       >
         <div className="profile-dialog-heading">
           <div>
-            <p className="eyebrow">EDIT</p>
-            <h2 id={`${dialogId}-title`}>{title}</h2>
+            {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+            {title && <h2 id={`${dialogId}-title`}>{title}</h2>}
           </div>
           <button
             className="profile-dialog-close"
@@ -114,7 +121,6 @@ export function DeleteButton({
       >
         <div className="profile-dialog-heading">
           <div>
-            <p className="eyebrow">CONFIRM DELETE</p>
             <h2 id={`${dialogId}-title`}>Delete {what}?</h2>
           </div>
           <button
@@ -150,13 +156,6 @@ export function DeleteButton({
             </p>
           )}
           <div className="profile-dialog-actions">
-            <button
-              className="link"
-              type="button"
-              onClick={closeDialog}
-            >
-              Cancel
-            </button>
             <button className="btn btn-danger" type="submit" disabled={pending}>
               {pending ? 'Verifying…' : 'Delete'}
             </button>

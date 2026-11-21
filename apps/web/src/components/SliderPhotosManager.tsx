@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
-import type { SliderPhoto } from '@/lib/types';
+import type { SliderAudience, SliderPhoto } from '@/lib/types';
 
 type PhotoCaption = { title: string; description: string; cropX: number; cropY: number; rotation: number };
 
@@ -31,7 +31,7 @@ async function optimizePhoto(file: File): Promise<File> {
   }
 }
 
-export function SliderPhotosManager({ slides }: { slides: SliderPhoto[] }) {
+export function SliderPhotosManager({ slides, audience }: { slides: SliderPhoto[]; audience: SliderAudience }) {
   const router = useRouter();
   const [files, setFiles] = useState<File[]>([]);
   const [captions, setCaptions] = useState<PhotoCaption[]>([]);
@@ -114,6 +114,7 @@ export function SliderPhotosManager({ slides }: { slides: SliderPhoto[] }) {
       const body = new FormData();
       optimizedFiles.forEach((file) => body.append('photos', file));
       body.append('captions', JSON.stringify(captions));
+      body.append('audience', audience);
       const result = await new Promise<{ ok: boolean; status: number; message?: string }>((resolve, reject) => {
         const request = new XMLHttpRequest();
         request.open('POST', '/dashboard/blog/slider/photos');
@@ -142,7 +143,8 @@ export function SliderPhotosManager({ slides }: { slides: SliderPhoto[] }) {
       setFiles([]);
       setCaptions([]);
       setUploadProgress(null);
-      setSuccess(`${files.length} photo${files.length === 1 ? '' : 's'} added to the slides.`);
+      const location = audience === 'dashboard' ? 'dashboard' : 'homepage';
+      setSuccess(`${files.length} photo${files.length === 1 ? '' : 's'} added to the ${location} slider.`);
       router.refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Photo upload failed.');
@@ -301,9 +303,8 @@ export function SliderPhotosManager({ slides }: { slides: SliderPhoto[] }) {
       ) : (
         <p className="empty">No slide photos yet.</p>
       )}
-      <label className="slider-photo-picker">Add slide photos
+      <label className="slider-photo-picker">Add {audience === 'dashboard' ? 'dashboard' : 'homepage'} slide photos
         <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={selectFiles} />
-        <span className="meta">JPEG, PNG, or WebP · up to 10 per upload · 5 MB each, 12 MB total</span>
       </label>
       {files.length > 0 && (
         <div className="slider-photo-caption-list">

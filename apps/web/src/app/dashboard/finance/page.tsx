@@ -381,8 +381,8 @@ export default async function FinancePage({
       <div className="finance-page">
         <header className="page-heading" id="finance-overview">
           <div>
-            <p className="eyebrow">MONEY MANAGEMENT</p>
-            <h1>Finance</h1>
+            <p className="eyebrow">BUSINESS TRANSACTIONS</p>
+            <h1>Transactions</h1>
             <p className="page-subtitle">
               A clear view of your cash flow and day-to-day spending.
             </p>

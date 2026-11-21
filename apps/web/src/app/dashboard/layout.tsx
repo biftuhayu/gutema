@@ -24,13 +24,13 @@ export default async function DashboardLayout({ children }: { children: React.Re
   ]);
   const links = [
     { href: '/dashboard', label: 'Overview', icon: 'overview' as const },
-    { href: '/dashboard/tours', label: 'Tours', icon: 'tours' as const },
-    { href: '/dashboard/finance', label: 'Finance', icon: 'finance' as const },
+    { href: '/dashboard/tours', label: 'Business Ideas', icon: 'tours' as const },
+    { href: '/dashboard/finance', label: 'Transactions', icon: 'finance' as const },
   ];
   const moreLinks = [
-    { href: '/dashboard/resources', label: 'Resources', icon: 'resources' as const },
-    { href: '/dashboard/blog/posts', label: 'Blog', icon: 'blog' as const },
-    ...(me.role === 'admin' ? [{ href: '/dashboard/users', label: 'Accounts', icon: 'users' as const }] : []),
+    { href: '/dashboard/resources', label: 'Management', icon: 'resources' as const },
+    { href: '/dashboard/blog/view', label: 'Blog', icon: 'blog' as const },
+    ...(me.role === 'admin' ? [{ href: '/dashboard/users', label: 'Registration', icon: 'users' as const }] : []),
   ];
   const socialLinks = SOCIAL_MEDIA_PLATFORMS.flatMap(({ key, name, icon }) => {
     const href = settings[key];
@@ -57,8 +57,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <main className="main">
         <div className="dashboard-content">{children}</div>
         <footer className="dashboard-footer">
-          <span>Gutema Operations</span>
-          <span>Workspace for admins and operators</span>
+          <span>Copyright © {new Date().getFullYear()}</span>
+          <span>Gutema Wendimu Tokon</span>
         </footer>
       </main>
       {socialLinks.length > 0 && <SocialMediaButton links={socialLinks} />}

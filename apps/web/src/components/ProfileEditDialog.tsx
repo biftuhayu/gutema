@@ -113,6 +113,7 @@ export function ProfileEditDialog({
 
   const submitPhoto = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const formData = new FormData(event.currentTarget);
     setPhotoError('');
     setPhotoSuccess(false);
     setPhotoPending(true);
@@ -122,7 +123,6 @@ export function ProfileEditDialog({
         return;
       }
       const croppedPhoto = await createCroppedPhoto(selectedPhoto, cropZoom, cropHorizontal, cropVertical);
-      const formData = new FormData(event.currentTarget);
       formData.set('photo', croppedPhoto);
       const response = await fetch('/dashboard/profile/photo', {
         method: 'POST',
@@ -140,7 +140,7 @@ export function ProfileEditDialog({
       setCropHorizontal(50);
       setCropVertical(50);
       setPhotoSuccess(true);
-      router.refresh();
+      window.location.reload();
     } catch (error) {
       setPhotoError(error instanceof Error ? error.message : 'Photo upload failed.');
     } finally {
@@ -154,7 +154,6 @@ export function ProfileEditDialog({
       <dialog ref={dialogRef} className="profile-dialog" aria-labelledby="profile-dialog-title">
         <div className="profile-dialog-heading">
           <div>
-            <p className="eyebrow">ACCOUNT</p>
             <h2 id="profile-dialog-title">Edit profile</h2>
           </div>
           <button className="profile-dialog-close" type="button" aria-label="Close" onClick={() => dialogRef.current?.close()}>×</button>
@@ -185,7 +184,6 @@ export function ProfileEditDialog({
                 setCropVertical(50);
               }}
             /></label>
-            <p className="meta">JPEG, PNG, or WebP. Maximum 5 MB.</p>
             {selectedPhoto && (
               <div className="profile-crop-controls" aria-label="Adjust photo crop">
                 <p className="meta">Adjust the crop to frame your photo.</p>
@@ -211,9 +209,9 @@ export function ProfileEditDialog({
           <label>Email<input name="email" type="email" required defaultValue={email} /></label>
           <CurrentPasswordField />
           <label>New password<input name="password" type="password" minLength={8} autoComplete="new-password" placeholder="Leave blank to keep current password" /></label>
+          <label>Confirm new password<input name="confirmPassword" type="password" minLength={8} autoComplete="new-password" /></label>
           {state?.error && <p className="error" role="alert">{state.error}</p>}
           <div className="profile-dialog-actions">
-            <button className="btn btn-secondary" type="button" onClick={() => dialogRef.current?.close()}>Cancel</button>
             <button className="btn" type="submit" disabled={pending}>{pending ? 'Saving…' : 'Save changes'}</button>
           </div>
         </form>

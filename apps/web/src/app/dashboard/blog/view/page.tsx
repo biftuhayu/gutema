@@ -1,47 +1,106 @@
-import Link from 'next/link';
-import { BlogSlider } from '@/components/BlogSlider';
-import { api } from '@/lib/api';
-import type { BlogSettings, Post, SliderPhoto } from '@/lib/types';
+import Link from "next/link";
+import { ActionForm } from "@/components/ActionForm";
+import { EditButton } from "@/components/Buttons";
+import { api } from "@/lib/api";
+import type { BlogSettings, Post } from "@/lib/types";
+import { createPost } from "../../actions";
 
 export default async function BlogViewPage() {
-  const [settings, posts, slides] = await Promise.all([
-    api<BlogSettings>('/blog/settings'),
-    api<Post[]>('/blog'),
-    api<SliderPhoto[]>('/blog/slider'),
+  const [settings, posts] = await Promise.all([
+    api<BlogSettings>("/blog/settings"),
+    api<Post[]>("/blog"),
   ]);
 
   return (
-    <>
-      <header className="page-heading">
+    <div className="blog-view-page">
+      <header className="page-heading blog-view-heading">
         <div>
           <p className="eyebrow">PUBLISHED CONTENT</p>
           <h1>{settings.title}</h1>
-          {settings.description && <p className="page-subtitle">{settings.description}</p>}
+          {settings.description && (
+            <p className="page-subtitle">{settings.description}</p>
+          )}
+        </div>
+        <div className="blog-view-heading-actions">
+          <div className="blog-view-count" aria-label={`${posts.length} published stories`}>
+            <strong>{String(posts.length).padStart(2, "0")}</strong>
+            <span>{posts.length === 1 ? "published story" : "published stories"}</span>
+          </div>
+          <EditButton
+            title=""
+            eyebrow="NEW POST"
+            dialogClassName="blog-post-dialog"
+            buttonLabel="Write post"
+            buttonClassName="btn"
+          >
+            <ActionForm action={createPost} submit="Save post">
+              <label>
+                <span>
+                  Title{" "}
+                  <span style={{ color: "#dc2626" }} aria-hidden="true">*</span>
+                </span>
+                <input name="title" required minLength={3} />
+              </label>
+              <label>
+                Summary
+                <input
+                  name="excerpt"
+                  placeholder="One or two sentences shown on the blog page"
+                />
+              </label>
+              <label>
+                <span>
+                  Post{" "}
+                  <span style={{ color: "#dc2626" }} aria-hidden="true">*</span>
+                </span>
+                <textarea name="content" required />
+              </label>
+              <label className="inline check">
+                <input type="checkbox" name="published" /> Publish now
+              </label>
+            </ActionForm>
+          </EditButton>
         </div>
       </header>
-      {slides.length > 0 && <BlogSlider slides={slides} />}
       {posts.length === 0 ? (
-        <section className="panel empty-state">
-          <h2>No published posts</h2>
-          <p>Publish a post to see it in the blog view.</p>
+        <section className="panel empty-state blog-view-empty">
+          <span className="blog-view-empty-mark" aria-hidden="true">✦</span>
+          <h2>Your stories will appear here</h2>
+          <p>Use the Write post button above to start building your blog collection.</p>
         </section>
-      ) : posts.length > 0 ? (
-        <section className="blog-preview-list">
-          {posts.map((post) => (
+      ) : (
+        <section className="blog-preview-list" aria-label="Published stories">
+          {posts.map((post, index) => (
             <article key={post.id} className="panel blog-preview-card">
-              <p className="eyebrow">{new Date(post.createdAt).toLocaleDateString('en-GB', { dateStyle: 'long' })}</p>
-              <h2><Link href={`/dashboard/blog/view/${encodeURIComponent(post.slug)}`}>{post.title}</Link></h2>
-              {post.excerpt && <p className="section-copy">{post.excerpt}</p>}
-              <Link className="blog-preview-link" href={`/dashboard/blog/view/${encodeURIComponent(post.slug)}`}>Read post</Link>
+              <div className="blog-preview-number" aria-hidden="true">
+                {String(index + 1).padStart(2, "0")}
+              </div>
+              <div className="blog-preview-content">
+                <div className="blog-preview-meta">
+                  <time dateTime={post.createdAt}>
+                    {new Date(post.createdAt).toLocaleDateString("en-GB", {
+                      dateStyle: "long",
+                    })}
+                  </time>
+                  {post.authorName && <span>By {post.authorName}</span>}
+                </div>
+                <h2>
+                  <Link href={`/dashboard/blog/view/${encodeURIComponent(post.slug)}`}>
+                    {post.title}
+                  </Link>
+                </h2>
+                {post.excerpt && <p className="blog-preview-excerpt">{post.excerpt}</p>}
+                <Link
+                  className="blog-preview-link"
+                  href={`/dashboard/blog/view/${encodeURIComponent(post.slug)}`}
+                >
+                  Read story <span aria-hidden="true">→</span>
+                </Link>
+              </div>
             </article>
           ))}
         </section>
-      ) : slides.length === 0 ? (
-        <section className="panel empty-state">
-          <h2>No published posts</h2>
-          <p>Publish a post to see it in the blog view.</p>
-        </section>
-      ) : null}
-    </>
+      )}
+    </div>
   );
 }

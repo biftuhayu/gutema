@@ -8,7 +8,7 @@ export default async function BlogSliderPage() {
   const me = await getMe();
   if (me.role !== "admin") redirect("/dashboard/blog/posts");
 
-  const slides = await api<SliderPhoto[]>("/blog/slider");
+  const slides = await api<SliderPhoto[]>("/blog/slider?audience=homepage");
 
   return (
     <>
@@ -17,9 +17,9 @@ export default async function BlogSliderPage() {
           <p className="eyebrow">Update Slider Photos</p>
         </div>
       </header>
-      <SliderAdminTabs active="photos" />
+      <SliderAdminTabs active="homepage" />
       <section className="panel">
-        <SliderPhotosManager slides={slides} />
+        <SliderPhotosManager slides={slides} audience="homepage" />
       </section>
     </>
   );

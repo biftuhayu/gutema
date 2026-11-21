@@ -1,15 +1,20 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CrudService } from '../common/crud.service';
-import { CreatePostDto, UpdateBlogSettingsDto, UpdateSocialMediaSettingsDto } from './blog.dto';
+import { BlogPostComment } from './blog-post-comment.entity';
+import { BlogPostReaction } from './blog-post-reaction.entity';
+import { CreatePostDto, UpdateBlogSettingsDto, UpdatePostDto, UpdateSocialMediaSettingsDto } from './blog.dto';
 import { BlogSettings } from './blog-settings.entity';
-import { BlogSliderPhoto } from './blog-slider-photo.entity';
+import { BlogSliderPhoto, type SliderAudience } from './blog-slider-photo.entity';
 import { Post } from './post.entity';
+import { Role } from '../common/roles';
 
 const slugify = (s: string) =>
   s.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'post';
+
+const POST_REACTION_EMOJIS = ['😂', '👏', '🔥', '😍', '🎉', '🙏', '😊', '💯'];
 
 type SliderPhotoItem = {
   id: string;
@@ -30,6 +35,8 @@ export class BlogService extends CrudService<Post> {
     @InjectRepository(Post) repo: Repository<Post>,
     @InjectRepository(BlogSettings) private settingsRepo: Repository<BlogSettings>,
     @InjectRepository(BlogSliderPhoto) private sliderPhotosRepo: Repository<BlogSliderPhoto>,
+    @InjectRepository(BlogPostComment) private postCommentsRepo: Repository<BlogPostComment>,
+    @InjectRepository(BlogPostReaction) private postReactionsRepo: Repository<BlogPostReaction>,
   ) {
     super(repo);
   }
@@ -105,8 +112,8 @@ export class BlogService extends CrudService<Post> {
     return postIds;
   }
 
-  async getSliderPhotos() {
-    const selectedPostIds = await this.getSliderPostIds();
+  async getSliderPhotos(audience: SliderAudience = 'homepage') {
+    const selectedPostIds = audience === 'homepage' ? await this.getSliderPostIds() : [];
     const selectedPosts = selectedPostIds.length
       ? await this.repo.createQueryBuilder('post')
           .addSelect(['post.sliderPhotoMimeType', 'post.sliderPhotoTitle', 'post.sliderPhotoDescription', 'post.sliderPhotoCropX', 'post.sliderPhotoCropY', 'post.sliderPhotoRotation'])
@@ -121,6 +128,7 @@ export class BlogService extends CrudService<Post> {
           .getMany()
       : [];
     const photos = await this.sliderPhotosRepo.find({
+      where: { audience },
       order: { id: 'ASC' },
       select: ['id', 'title', 'description', 'cropX', 'cropY', 'rotation', 'createdAt'],
     });
@@ -166,12 +174,13 @@ export class BlogService extends CrudService<Post> {
     return { data: post.sliderPhoto, mimeType: post.sliderPhotoMimeType };
   }
 
-  async addIndependentSliderPhotos(photos: { image: Buffer; mimeType: string; title: string; description: string; cropX: number; cropY: number; rotation: number }[]) {
+  async addIndependentSliderPhotos(photos: { image: Buffer; mimeType: string; title: string; description: string; cropX: number; cropY: number; rotation: number; audience: SliderAudience }[]) {
     await this.sliderPhotosRepo.insert(photos.map((photo) => ({
       image: photo.image,
       mimeType: photo.mimeType,
       title: photo.title.trim(),
       description: photo.description.trim(),
+      audience: photo.audience,
       cropX: photo.cropX,
       cropY: photo.cropY,
       rotation: photo.rotation,
@@ -249,11 +258,195 @@ export class BlogService extends CrudService<Post> {
     return post;
   }
 
-  listAll() {
-    return this.repo.createQueryBuilder('post')
+  async getPostEngagement(postId: number, userId: number) {
+    await this.requirePublishedPost(postId);
+    const [reactionRows, myReaction, comments] = await Promise.all([
+      this.postReactionsRepo.createQueryBuilder('reaction')
+        .select('reaction.reaction', 'reaction')
+        .addSelect('reaction.emoji', 'emoji')
+        .addSelect('COUNT(*)', 'count')
+        .where('reaction.postId = :postId', { postId })
+        .groupBy('reaction.reaction')
+        .addGroupBy('reaction.emoji')
+        .getRawMany<{ reaction: string; emoji: string | null; count: string }>(),
+      this.postReactionsRepo.findOneBy({ postId, userId }),
+      this.postCommentsRepo.createQueryBuilder('comment')
+        .addSelect('comment.photoMimeType')
+        .where('comment.postId = :postId', { postId })
+        .orderBy('comment.createdAt', 'ASC')
+        .getMany(),
+    ]);
+
+    const reactionCounts = {
+      like: 0,
+      love: 0,
+      dislike: 0,
+      emojis: {} as Record<string, number>,
+    };
+    for (const row of reactionRows) {
+      const count = Number(row.count);
+      if (row.reaction === 'emoji' && row.emoji) reactionCounts.emojis[row.emoji] = count;
+      else if (row.reaction === 'like' || row.reaction === 'love' || row.reaction === 'dislike') {
+        reactionCounts[row.reaction] = count;
+      }
+    }
+
+    return {
+      reactionCounts,
+      myReaction: myReaction ? { reaction: myReaction.reaction, emoji: myReaction.emoji } : null,
+      comments: comments.map((comment) => ({
+        id: comment.id,
+        userId: comment.userId,
+        authorName: comment.authorName,
+        content: comment.content,
+        hasPhoto: Boolean(comment.photoMimeType),
+        createdAt: comment.createdAt,
+        updatedAt: comment.updatedAt,
+      })),
+    };
+  }
+
+  async setPostReaction(postId: number, userId: number, reaction: string, emoji?: string) {
+    await this.requirePublishedPost(postId);
+    if (!['like', 'love', 'dislike', 'emoji'].includes(reaction)) {
+      throw new BadRequestException('Choose a supported reaction.');
+    }
+    if (reaction === 'emoji' && (!emoji || !POST_REACTION_EMOJIS.includes(emoji))) {
+      throw new BadRequestException('Choose an emoji from the available reactions.');
+    }
+
+    const normalizedEmoji = reaction === 'emoji' ? emoji! : null;
+    const current = await this.postReactionsRepo.findOneBy({ postId, userId });
+    if (current?.reaction === reaction && current.emoji === normalizedEmoji) {
+      await this.postReactionsRepo.delete({ postId, userId });
+    } else {
+      await this.postReactionsRepo.upsert(
+        { postId, userId, reaction: reaction as BlogPostReaction['reaction'], emoji: normalizedEmoji },
+        ['postId', 'userId'],
+      );
+    }
+    return this.getPostEngagement(postId, userId);
+  }
+
+  async addPostComment(
+    postId: number,
+    userId: number,
+    authorName: string,
+    content: string,
+    photo: Buffer | null,
+    photoMimeType: string | null,
+  ) {
+    await this.requirePublishedPost(postId);
+    const normalizedContent = content.trim();
+    if (!normalizedContent && !photo) {
+      throw new BadRequestException('Write a message or attach a photo.');
+    }
+    if (normalizedContent.length > 2000) {
+      throw new BadRequestException('Messages must be 2000 characters or fewer.');
+    }
+
+    const comment = await this.postCommentsRepo.save(this.postCommentsRepo.create({
+      postId,
+      userId,
+      authorName: authorName.trim().slice(0, 120),
+      content: normalizedContent,
+      photo,
+      photoMimeType,
+    }));
+    return {
+      id: comment.id,
+      authorName: comment.authorName,
+      content: comment.content,
+      hasPhoto: Boolean(photo),
+      createdAt: comment.createdAt,
+      updatedAt: comment.updatedAt,
+    };
+  }
+
+  async updatePostComment(postId: number, commentId: number, userId: number, content: string) {
+    await this.requirePublishedPost(postId);
+    const comment = await this.postCommentsRepo.createQueryBuilder('comment')
+      .addSelect('comment.photoMimeType')
+      .where('comment.id = :commentId', { commentId })
+      .andWhere('comment.postId = :postId', { postId })
+      .getOne();
+    if (!comment) throw new NotFoundException('Comment not found');
+    if (comment.userId !== userId) {
+      throw new ForbiddenException('You can only edit your own comments.');
+    }
+
+    const normalizedContent = content.trim();
+    if (!normalizedContent && !comment.photoMimeType) {
+      throw new BadRequestException('Write a message or attach a photo.');
+    }
+    if (normalizedContent.length > 2000) {
+      throw new BadRequestException('Messages must be 2000 characters or fewer.');
+    }
+
+    const update = await this.postCommentsRepo.update(
+      { id: commentId, postId },
+      { content: normalizedContent, updatedAt: new Date() },
+    );
+    if (!update.affected) throw new NotFoundException('Comment not found');
+    return { updated: true };
+  }
+
+  async getPostCommentPhoto(postId: number, commentId: number) {
+    const comment = await this.postCommentsRepo.createQueryBuilder('comment')
+      .addSelect(['comment.photo', 'comment.photoMimeType'])
+      .where('comment.id = :commentId', { commentId })
+      .andWhere('comment.postId = :postId', { postId })
+      .getOne();
+    if (!comment?.photo || !comment.photoMimeType) throw new NotFoundException('Photo reply not found');
+    return { data: comment.photo, mimeType: comment.photoMimeType };
+  }
+
+  async deletePostComment(postId: number, commentId: number, userId: number, role: Role) {
+    const comment = await this.postCommentsRepo.findOneBy({ id: commentId, postId });
+    if (!comment) throw new NotFoundException('Comment not found');
+    if (role !== Role.Admin && comment.userId !== userId) {
+      throw new ForbiddenException('You can only delete your own comments.');
+    }
+    await this.postCommentsRepo.delete(commentId);
+    return { deleted: true };
+  }
+
+  private async requirePublishedPost(postId: number) {
+    const post = await this.repo.findOneBy({ id: postId, published: true });
+    if (!post) throw new NotFoundException('Post not found');
+  }
+
+  async removePost(id: number, userId: number, role: Role) {
+    return this.repo.manager.transaction(async (manager) => {
+      const post = await manager.findOneBy(Post, { id });
+      if (!post) throw new NotFoundException('Not found');
+      if (role !== Role.Admin && post.createdById !== userId) {
+        throw new ForbiddenException('You can only delete your own posts.');
+      }
+      await manager.delete(BlogPostReaction, { postId: id });
+      await manager.delete(BlogPostComment, { postId: id });
+      await manager.remove(post);
+      return { deleted: true };
+    });
+  }
+
+  async updatePost(id: number, dto: UpdatePostDto, userId: number) {
+    const post = await this.repo.findOneBy({ id });
+    if (!post) throw new NotFoundException('Not found');
+    if (post.createdById !== userId) {
+      throw new ForbiddenException('You can only edit your own posts.');
+    }
+    return this.repo.save(this.repo.merge(post, dto));
+  }
+
+  listAll(createdById?: number) {
+    const query = this.repo.createQueryBuilder('post')
       .addSelect(['post.sliderPhotoMimeType', 'post.sliderPhotoTitle', 'post.sliderPhotoDescription', 'post.sliderPhotoCropX', 'post.sliderPhotoCropY', 'post.sliderPhotoRotation'])
-      .orderBy('post.createdAt', 'DESC')
-      .getMany();
+      .orderBy('post.createdAt', 'DESC');
+    if (createdById !== undefined) {
+      query.andWhere('post.createdById = :createdById', { createdById });
+    }
+    return query.getMany();
   }
 
   async createPost(dto: CreatePostDto, authorName: string, createdById: number) {

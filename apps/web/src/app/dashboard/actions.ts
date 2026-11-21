@@ -254,6 +254,8 @@ export async function createVisitedPlace(_: FormState, f: FormData) {
     location: str(f, 'location') ?? null,
     latitude: num(f, 'latitude') ?? null,
     longitude: num(f, 'longitude') ?? null,
+    visitedDate: str(f, 'visitedDate') ?? null,
+    visitedDatePrecision: str(f, 'visitedDatePrecision') ?? null,
     description: str(f, 'description') ?? null,
     linkedPlaceIds: f.getAll('linkedPlaceIds').map(Number),
   }, '/dashboard/tours');
@@ -264,6 +266,8 @@ export async function updateVisitedPlace(id: number, _: FormState, f: FormData) 
     location: str(f, 'location') ?? null,
     latitude: num(f, 'latitude') ?? null,
     longitude: num(f, 'longitude') ?? null,
+    visitedDate: str(f, 'visitedDate') ?? null,
+    visitedDatePrecision: str(f, 'visitedDatePrecision') ?? null,
     description: str(f, 'description') ?? null,
     linkedPlaceIds: f.getAll('linkedPlaceIds').map(Number),
   }, '/dashboard/tours');
@@ -279,6 +283,25 @@ export async function createPost(_: FormState, f: FormData) {
     published: f.get('published') === 'on',
   }, '/dashboard/blog/posts');
 }
+export async function updateBlogPost(
+  id: number,
+  slug: string,
+  _: FormState,
+  f: FormData,
+) {
+  const result = await run(`/posts/${id}`, 'PATCH', {
+    title: String(f.get('title') ?? '').trim(),
+    excerpt: String(f.get('excerpt') ?? '').trim(),
+    content: String(f.get('content') ?? '').trim(),
+  }, '/dashboard/blog/posts');
+  if (result?.ok) {
+    revalidatePath('/dashboard/blog/view');
+    revalidatePath(`/dashboard/blog/view/${encodeURIComponent(slug)}`);
+    revalidatePath(`/blog/${encodeURIComponent(slug)}`);
+    revalidatePath('/');
+  }
+  return result;
+}
 export async function togglePost(id: number, published: boolean) {
   await run(`/posts/${id}`, 'PATCH', { published: !published }, '/dashboard/blog/posts');
   revalidatePath('/');
@@ -290,6 +313,51 @@ export async function deletePost(id: number, _: FormState, formData: FormData) {
     revalidatePath('/');
   }
   return result;
+}
+export async function setBlogPostReaction(id: number, slug: string, _: FormState, formData: FormData) {
+  return run(`/posts/${id}/reactions`, 'POST', {
+    reaction: str(formData, 'reaction'),
+    emoji: str(formData, 'emoji'),
+  }, `/dashboard/blog/view/${encodeURIComponent(slug)}`);
+}
+export async function addBlogPostComment(id: number, slug: string, _: FormState, formData: FormData) {
+  const photo = formData.get('photo');
+  if (photo && typeof photo !== 'string' && photo.size === 0) {
+    formData.delete('photo');
+  }
+  return runMultipart(
+    `/posts/${id}/comments`,
+    'POST',
+    formData,
+    `/dashboard/blog/view/${encodeURIComponent(slug)}`,
+  );
+}
+export async function deleteBlogPostComment(
+  postId: number,
+  commentId: number,
+  slug: string,
+  _: FormState,
+  formData: FormData,
+) {
+  return deleteWithPassword(
+    `/posts/${postId}/comments/${commentId}`,
+    formData,
+    `/dashboard/blog/view/${encodeURIComponent(slug)}`,
+  );
+}
+export async function updateBlogPostComment(
+  postId: number,
+  commentId: number,
+  slug: string,
+  _: FormState,
+  formData: FormData,
+) {
+  return run(
+    `/posts/${postId}/comments/${commentId}`,
+    'PATCH',
+    { content: String(formData.get('content') ?? '').trim() },
+    `/dashboard/blog/view/${encodeURIComponent(slug)}`,
+  );
 }
 export async function updateBlogSettings(_: FormState, f: FormData) {
   const passwordError = await verifyCurrentPassword(f);
@@ -341,9 +409,14 @@ export async function updateSocialMediaSettings(_: FormState, f: FormData) {
 }
 // ---- users (admin) ----
 export async function createUser(_: FormState, f: FormData) {
-  return run('/users', 'POST', {
-    name: str(f, 'name'), email: str(f, 'email'), password: str(f, 'password'), role: str(f, 'role'),
-  }, '/dashboard/users');
+  const body = new FormData();
+  body.set('name', str(f, 'name') ?? '');
+  body.set('email', str(f, 'email') ?? '');
+  body.set('password', str(f, 'password') ?? '');
+  body.set('role', str(f, 'role') ?? '');
+  const photo = f.get('photo');
+  if (photo instanceof File && photo.size > 0) body.set('photo', photo);
+  return runMultipart('/users', 'POST', body, '/dashboard/users');
 }
 export async function updateUser(id: number, _: FormState, f: FormData) {
   const passwordError = await verifyCurrentPassword(f);
@@ -364,10 +437,15 @@ export async function deleteUser(id: number, _: FormState, formData: FormData) {
 }
 
 export async function updateProfile(_: FormState, f: FormData) {
+  const password = String(f.get('password') ?? '');
+  const confirmPassword = String(f.get('confirmPassword') ?? '');
+  if (password !== confirmPassword && (password || confirmPassword)) {
+    return { error: 'New password and confirmation do not match.' };
+  }
   const passwordError = await verifyCurrentPassword(f);
   if (passwordError) return passwordError;
   const result = await run('/auth/me', 'PATCH', {
-    name: str(f, 'name'), email: str(f, 'email'), password: str(f, 'password'),
+    name: str(f, 'name'), email: str(f, 'email'), password: password || undefined,
   }, '/dashboard/profile');
   if (result?.ok) {
     revalidatePath('/dashboard');

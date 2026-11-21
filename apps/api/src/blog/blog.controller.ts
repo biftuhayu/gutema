@@ -1,5 +1,5 @@
-import { BadRequestException, Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Req, Res, UploadedFiles, UseInterceptors } from '@nestjs/common';
-import { FileFieldsInterceptor, FilesInterceptor } from '@nestjs/platform-express';
+import { BadRequestException, Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query, Req, Res, UploadedFile, UploadedFiles, UseInterceptors } from '@nestjs/common';
+import { FileFieldsInterceptor, FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { Public, Roles } from '../common/decorators';
 import { Role } from '../common/roles';
@@ -55,7 +55,14 @@ function getPhotoRotation(value: unknown, defaultValue?: number): number {
 export class PublishedPostsController {
   constructor(private blog: BlogService) {}
   @Public() @Get('settings') settings() { return this.blog.getSettings(); }
-  @Public() @Get('slider') slider() { return this.blog.getSliderPhotos(); }
+  @Public() @Get('slider')
+  slider(@Query('audience') audience?: string) {
+    const selectedAudience = audience ?? 'homepage';
+    if (selectedAudience !== 'homepage' && selectedAudience !== 'dashboard') {
+      throw new BadRequestException('Slider audience must be homepage or dashboard.');
+    }
+    return this.blog.getSliderPhotos(selectedAudience);
+  }
   @Public() @Get('logo/version')
   async logoVersion() {
     return { version: await this.blog.getSiteIconVersion() };
@@ -135,7 +142,7 @@ export class PostsController {
   @Post('slider-photos') @Roles(Role.Admin)
   @UseInterceptors(FilesInterceptor('photos', 10, { limits: { fileSize: 5 * 1024 * 1024, files: 10 } }))
   async uploadIndependentSliderPhotos(
-    @Body() body: { captions?: string },
+    @Body() body: { captions?: string; audience?: string },
     @UploadedFiles() files?: { buffer: Buffer }[],
   ) {
     if (!files?.length) throw new BadRequestException('Choose at least one photo.');
@@ -151,6 +158,10 @@ export class PostsController {
     }
     if (!Array.isArray(captions) || captions.length !== files.length) {
       throw new BadRequestException('Provide a title and description for each photo.');
+    }
+    const audience = body.audience ?? 'homepage';
+    if (audience !== 'homepage' && audience !== 'dashboard') {
+      throw new BadRequestException('Slider audience must be homepage or dashboard.');
     }
 
     await this.blog.addIndependentSliderPhotos(files.map((file, index) => {
@@ -169,6 +180,7 @@ export class PostsController {
         cropX: getCropPosition(caption.cropX, `Photo ${index + 1} horizontal crop`, 50),
         cropY: getCropPosition(caption.cropY, `Photo ${index + 1} vertical crop`, 50),
         rotation: getPhotoRotation(caption.rotation, 0),
+        audience,
       };
     }));
     return { ok: true };
@@ -209,11 +221,83 @@ export class PostsController {
     const rotation = body.rotation === undefined ? undefined : getPhotoRotation(body.rotation);
     return this.blog.updateLegacySliderPhotoDetails(id, body.title, body.description, cropX, cropY, rotation);
   }
-  @Get() list() { return this.blog.listSliderPhotos(); }
+  @Get(':id/engagement') @Roles(Role.Admin, Role.Operator)
+  getPostEngagement(@Param('id', ParseIntPipe) id: number, @Req() req: any) {
+    return this.blog.getPostEngagement(id, req.user.id);
+  }
+  @Post(':id/reactions') @Roles(Role.Admin, Role.Operator)
+  setPostReaction(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: any,
+    @Body() body: { reaction?: unknown; emoji?: unknown },
+  ) {
+    const reaction = typeof body.reaction === 'string' ? body.reaction : '';
+    const emoji = typeof body.emoji === 'string' ? body.emoji : undefined;
+    return this.blog.setPostReaction(id, req.user.id, reaction, emoji);
+  }
+  @Post(':id/comments') @Roles(Role.Admin, Role.Operator)
+  @UseInterceptors(FileInterceptor('photo', { limits: { fileSize: 5 * 1024 * 1024 } }))
+  addPostComment(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: any,
+    @Body() body: { content?: string },
+    @UploadedFile() file?: { buffer: Buffer; originalname: string },
+  ) {
+    const uploadedFile = file?.originalname ? file : undefined;
+    const photoMimeType = uploadedFile ? getSliderPhotoMimeType(uploadedFile.buffer) : null;
+    return this.blog.addPostComment(
+      id,
+      req.user.id,
+      req.user.name,
+      typeof body.content === 'string' ? body.content : '',
+      uploadedFile?.buffer ?? null,
+      photoMimeType,
+    );
+  }
+  @Get(':id/comments/:commentId/photo') @Roles(Role.Admin, Role.Operator)
+  async getPostCommentPhoto(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('commentId', ParseIntPipe) commentId: number,
+    @Res() res: Response,
+  ) {
+    const photo = await this.blog.getPostCommentPhoto(id, commentId);
+    return res.set({
+      'Content-Type': photo.mimeType,
+      'Cache-Control': 'private, no-store',
+      'X-Content-Type-Options': 'nosniff',
+    }).send(photo.data);
+  }
+  @Delete(':id/comments/:commentId') @Roles(Role.Admin, Role.Operator)
+  deletePostComment(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('commentId', ParseIntPipe) commentId: number,
+    @Req() req: any,
+  ) {
+    return this.blog.deletePostComment(id, commentId, req.user.id, req.user.role);
+  }
+  @Patch(':id/comments/:commentId') @Roles(Role.Admin, Role.Operator)
+  updatePostComment(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('commentId', ParseIntPipe) commentId: number,
+    @Body() body: { content?: unknown },
+    @Req() req: any,
+  ) {
+    if (!body || typeof body.content !== 'string') {
+      throw new BadRequestException('Comment text is required.');
+    }
+    return this.blog.updatePostComment(id, commentId, req.user.id, body.content);
+  }
+  @Get() list(@Req() req: any) {
+    return this.blog.listAll(req.user.role === Role.Admin ? undefined : req.user.id);
+  }
   @Post() @Roles(Role.Admin, Role.Operator)
   create(@Body() dto: CreatePostDto, @Req() req: any) { return this.blog.createPost(dto, req.user.name, req.user.id); }
   @Patch(':id') @Roles(Role.Admin, Role.Operator)
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdatePostDto) { return this.blog.update(id, dto); }
-  @Delete(':id') @Roles(Role.Admin)
-  remove(@Param('id', ParseIntPipe) id: number) { return this.blog.remove(id); }
+  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdatePostDto, @Req() req: any) {
+    return this.blog.updatePost(id, dto, req.user.id);
+  }
+  @Delete(':id') @Roles(Role.Admin, Role.Operator)
+  remove(@Param('id', ParseIntPipe) id: number, @Req() req: any) {
+    return this.blog.removePost(id, req.user.id, req.user.role);
+  }
 }

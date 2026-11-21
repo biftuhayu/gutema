@@ -1,36 +1,136 @@
-import { DeleteButton } from '@/components/Buttons';
-import { ExpandableUserPhoto } from '@/components/ExpandableUserPhoto';
-import { api, getMe } from '@/lib/api';
-import type { User } from '@/lib/types';
-import { deleteUser, toggleUser } from '../../actions';
+import { ActionForm } from "@/components/ActionForm";
+import { DeleteButton, EditButton } from "@/components/Buttons";
+import { CurrentPasswordField } from "@/components/CurrentPasswordField";
+import { ExpandableUserPhoto } from "@/components/ExpandableUserPhoto";
+import { RegisterAccountDialog } from "@/components/RegisterAccountDialog";
+import { api, getMe } from "@/lib/api";
+import type { User } from "@/lib/types";
+import { createUser, deleteUser, toggleUser, updateUser } from "../../actions";
 
 export default async function ManageUsersPage() {
-  const [me, users] = await Promise.all([getMe(), api<User[]>('/users')]);
+  const [me, users] = await Promise.all([getMe(), api<User[]>("/users")]);
 
   return (
     <>
       <header className="page-heading">
         <div>
-          <p className="eyebrow">TEAM ACCESS</p>
-          <h1>Manage accounts</h1>
-          <p className="page-subtitle">View accounts and manage team access.</p>
+          <h2>Manage accounts</h2>
         </div>
+        <RegisterAccountDialog action={createUser} />
       </header>
       <section className="panel scroll">
         <table>
-          <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Access</th><th></th><th></th><th></th></tr></thead>
-          <tbody>{users.map((u) => (
-            <tr key={u.id}>
-              <td><span className="user-account-cell">
-                <ExpandableUserPhoto name={u.name} src={`/dashboard/users/${u.id}/photo`} />
-                {u.name}
-              </span></td><td>{u.email}</td><td><span className={`badge ${u.role}`}>{u.role}</span></td>
-              <td>{u.active ? 'Active' : 'Disabled'}</td>
-              <td>{u.id !== me.id && <form action={toggleUser.bind(null, u.id, u.active)}><button className="link">{u.active ? 'Disable' : 'Enable'}</button></form>}</td>
-              <td>{u.id !== me.id && <a className="link" href={`/dashboard/users/manage/${u.id}`}>Edit</a>}</td>
-              <td>{u.id !== me.id && <DeleteButton action={deleteUser.bind(null, u.id)} what={u.name} />}</td>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Access</th>
+              <th></th>
+              <th></th>
+              <th></th>
             </tr>
-          ))}</tbody>
+          </thead>
+          <tbody>
+            {users.map((u) => (
+              <tr key={u.id}>
+                <td>
+                  <span className="user-account-cell">
+                    <ExpandableUserPhoto
+                      name={u.name}
+                      src={`/dashboard/users/${u.id}/photo`}
+                      allowUpload={false}
+                    />
+                    {u.name}
+                  </span>
+                </td>
+                <td>{u.email}</td>
+                <td>
+                  <span className={`badge ${u.role}`}>{u.role}</span>
+                </td>
+                <td>{u.active ? "Active" : "Disabled"}</td>
+                <td>
+                  {u.id !== me.id && (
+                    <form action={toggleUser.bind(null, u.id, u.active)}>
+                      <button className="link">
+                        {u.active ? "Disable" : "Enable"}
+                      </button>
+                    </form>
+                  )}
+                </td>
+                <td>
+                  {u.id !== me.id && (
+                    <EditButton title={`Edit ${u.name}`} eyebrow="">
+                      <div className="user-photo-edit-row">
+                        <ExpandableUserPhoto
+                          name={u.name}
+                          src={`/dashboard/users/${u.id}/photo`}
+                        />
+                        <div>
+                          <h2>Profile photo</h2>
+                          <p className="section-copy">
+                            Select the photo to view or upload a replacement.
+                          </p>
+                        </div>
+                      </div>
+                      <ActionForm
+                        action={updateUser.bind(null, u.id)}
+                        submit="Save changes"
+                        resetOnSuccess={false}
+                      >
+                        <div className="grid">
+                          <label>
+                            Name
+                            <input
+                              name="name"
+                              required
+                              minLength={2}
+                              defaultValue={u.name}
+                            />
+                          </label>
+                          <label>
+                            Email
+                            <input
+                              name="email"
+                              type="email"
+                              required
+                              defaultValue={u.email}
+                            />
+                          </label>
+                          <label>
+                            New password
+                            <input
+                              name="password"
+                              type="password"
+                              minLength={8}
+                              autoComplete="new-password"
+                              placeholder="Leave blank to keep current password"
+                            />
+                          </label>
+                          <label>
+                            Role
+                            <select name="role" defaultValue={u.role}>
+                              <option value="operator">Operator</option>
+                              <option value="admin">Admin</option>
+                            </select>
+                          </label>
+                          <CurrentPasswordField />
+                        </div>
+                      </ActionForm>
+                    </EditButton>
+                  )}
+                </td>
+                <td>
+                  {u.id !== me.id && (
+                    <DeleteButton
+                      action={deleteUser.bind(null, u.id)}
+                      what={u.name}
+                    />
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
         </table>
       </section>
     </>
