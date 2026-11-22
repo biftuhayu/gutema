@@ -1,10 +1,10 @@
-import { ActionForm } from '@/components/ActionForm';
-import { CurrencyInput } from '@/components/CurrencyInput';
-import { DeleteButton, StatusSelect } from '@/components/Buttons';
-import { NavigationIcon } from '@/components/NavigationIcon';
-import { VisitedPlaces } from '@/components/VisitedPlaces';
+import { ActionForm } from '@/components/common/ActionForm';
+import { CurrencyInput } from '@/components/common/CurrencyInput';
+import { DeleteButton, StatusSelect } from '@/components/common/Buttons';
+import { NavigationIcon } from '@/components/common/NavigationIcon';
+import { VisitedPlaces } from '@/components/tours/VisitedPlaces';
 import { api, getMe, money } from '@/lib/api';
-import type { Resource, Role, Tour, VisitedPlace } from '@/lib/types';
+import type { Resource, Role, Tour, VisitedPlace } from '@app/types';
 import { createTour, deleteTour, setTourStatus } from '../actions';
 
 const STATUS = ['planned', 'ongoing', 'completed', 'cancelled'].map((s) => ({ value: s, label: s[0].toUpperCase() + s.slice(1) }));

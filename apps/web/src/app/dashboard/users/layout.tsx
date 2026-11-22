@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { NavigationIcon } from "@/components/NavigationIcon";
+import { NavigationIcon } from "@/components/common/NavigationIcon";
 import { getMe } from "@/lib/api";
 
 export default async function UsersLayout({
@@ -19,11 +19,11 @@ export default async function UsersLayout({
         <p className="finance-sidenav-title">Account Management</p>
         <a href="/dashboard/users">
           <NavigationIcon name="overview" />
-          Registration overview
+          Account Dashboard
         </a>
         <a href="/dashboard/users/manage">
           <NavigationIcon name="users" />
-          Manage registrations
+          Manage Accounts
         </a>
       </nav>
       <div className="user-management-content">{children}</div>

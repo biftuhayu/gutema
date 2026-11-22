@@ -5,25 +5,63 @@ import { CrudService } from '../common/crud.service';
 import { Roles } from '../common/decorators';
 import { Role } from '../common/roles';
 import { Resource } from './resource.entity';
+import { ResourceLocationsService } from './resource-locations.controller';
 import { CreateResourceDto, UpdateResourceDto } from './resources.dto';
 
 @Injectable()
 export class ResourcesService extends CrudService<Resource> {
-  constructor(@InjectRepository(Resource) repo: Repository<Resource>) {
+  constructor(
+    @InjectRepository(Resource) repo: Repository<Resource>,
+    private readonly locations: ResourceLocationsService,
+  ) {
     super(repo);
+  }
+
+  listForUser(userId: number, role: string) {
+    if (role === Role.Admin) return this.findAll({ order: { createdAt: 'DESC' } });
+    return this.locations.ownedNames(userId).then((names) => {
+      if (names.length === 0) return [];
+      return this.repo.createQueryBuilder('resource')
+        .where('LOWER(resource.location) IN (:...names)', { names: names.map((name) => name.toLowerCase()) })
+        .orderBy('resource.createdAt', 'DESC')
+        .getMany();
+    });
+  }
+
+  async oneForUser(id: number, userId: number, role: string) {
+    const resource = await this.findOne(id);
+    await this.locations.assertCanUseLocation(resource.location, userId, role);
+    return resource;
+  }
+
+  async createForUser(dto: CreateResourceDto, userId: number, role: string) {
+    await this.locations.assertCanUseLocation(dto.location, userId, role);
+    return this.create({ ...dto, createdById: userId });
+  }
+
+  async updateForUser(id: number, dto: UpdateResourceDto, userId: number, role: string) {
+    const resource = await this.findOne(id);
+    await this.locations.assertCanUseLocation(resource.location, userId, role);
+    const nextLocation = dto.location === undefined ? resource.location : dto.location;
+    await this.locations.assertCanUseLocation(nextLocation, userId, role);
+    return this.update(id, dto);
   }
 }
 
 @Controller('resources')
 export class ResourcesController {
   constructor(private svc: ResourcesService) {}
-  @Get() list() { return this.svc.findAll({ order: { createdAt: 'DESC' } }); }
-  @Get(':id') one(@Param('id', ParseIntPipe) id: number) { return this.svc.findOne(id); }
+  @Get() list(@Req() req: any) { return this.svc.listForUser(req.user.id, req.user.role); }
+  @Get(':id') one(@Param('id', ParseIntPipe) id: number, @Req() req: any) {
+    return this.svc.oneForUser(id, req.user.id, req.user.role);
+  }
   @Post() @Roles(Role.Admin, Role.Operator)
   create(@Body() dto: CreateResourceDto, @Req() req: any) {
-    return this.svc.create({ ...dto, createdById: req.user.id });
+    return this.svc.createForUser(dto, req.user.id, req.user.role);
   }
   @Patch(':id') @Roles(Role.Admin, Role.Operator)
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateResourceDto) { return this.svc.update(id, dto); }
+  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateResourceDto, @Req() req: any) {
+    return this.svc.updateForUser(id, dto, req.user.id, req.user.role);
+  }
   @Delete(':id') @Roles(Role.Admin) remove(@Param('id', ParseIntPipe) id: number) { return this.svc.remove(id); }
 }

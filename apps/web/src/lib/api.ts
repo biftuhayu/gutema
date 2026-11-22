@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
 import { cache } from 'react';
 import { redirect } from 'next/navigation';
-import type { Me } from './types';
+import type { Me } from '@app/types';
 
 export const API_URL = process.env.API_URL ?? 'http://localhost:4000/api';
 export const TOKEN_COOKIE = 'gutema_token';

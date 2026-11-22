@@ -1,9 +1,9 @@
 import { notFound, redirect } from 'next/navigation';
-import { ActionForm } from '@/components/ActionForm';
-import { CurrentPasswordField } from '@/components/CurrentPasswordField';
-import { ExpandableUserPhoto } from '@/components/ExpandableUserPhoto';
+import { ActionForm } from '@/components/common/ActionForm';
+import { CurrentPasswordField } from '@/components/common/CurrentPasswordField';
+import { ExpandableUserPhoto } from '@/components/users/ExpandableUserPhoto';
 import { api, getMe } from '@/lib/api';
-import type { User } from '@/lib/types';
+import type { User } from '@app/types';
 import { updateUser } from '../../../actions';
 
 export default async function EditUserPage({ params }: { params: Promise<{ id: string }> }) {

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { API_URL } from '@/lib/api';
 import { Bricolage_Grotesque, Figtree } from 'next/font/google';
-import { ThemeProvider } from '@/components/ThemeProvider';
+import { ThemeProvider } from '@/components/common/ThemeProvider';
 import './globals.css';
 
 const display = Bricolage_Grotesque({ subsets: ['latin'], variable: '--font-display' });

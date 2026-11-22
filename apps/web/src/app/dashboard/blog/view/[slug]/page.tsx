@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { BlogPostEngagement as BlogPostEngagementPanel } from '@/components/BlogPostEngagement';
+import { BlogPostEngagement as BlogPostEngagementPanel } from '@/components/blog/BlogPostEngagement';
 import { api, getMe } from '@/lib/api';
-import type { BlogPostEngagement, Post } from '@/lib/types';
+import type { BlogPostEngagement, Post } from '@app/types';
 
 export default async function DashboardBlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

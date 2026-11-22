@@ -1,5 +1,5 @@
 import { API_URL, getMe } from "@/lib/api";
-import type { FormState } from "@/lib/types";
+import type { FormState } from "@app/types";
 
 export async function verifyCurrentPassword(
   formData: FormData,

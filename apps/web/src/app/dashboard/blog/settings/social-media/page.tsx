@@ -1,10 +1,10 @@
 import { redirect } from 'next/navigation';
-import { ActionForm } from '@/components/ActionForm';
-import { BlogSettingsTabs } from '@/components/BlogSettingsTabs';
+import { ActionForm } from '@/components/common/ActionForm';
+import { BlogSettingsTabs } from '@/components/blog/BlogSettingsTabs';
 import { api, getMe } from '@/lib/api';
-import type { BlogSettings } from '@/lib/types';
-import { CustomSocialLinksEditor } from '@/components/CustomSocialLinksEditor';
-import { CurrentPasswordField } from '@/components/CurrentPasswordField';
+import type { BlogSettings } from '@app/types';
+import { CustomSocialLinksEditor } from '@/components/blog/CustomSocialLinksEditor';
+import { CurrentPasswordField } from '@/components/common/CurrentPasswordField';
 import { updateSocialMediaSettings } from '../../../actions';
 
 const SOCIAL_LINK_FIELDS = [

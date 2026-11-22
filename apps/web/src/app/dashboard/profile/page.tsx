@@ -1,6 +1,6 @@
 import { getMe } from '@/lib/api';
-import { ProfileEditDialog } from '@/components/ProfileEditDialog';
-import { ProfilePhoto } from '@/components/ProfilePhoto';
+import { ProfileEditDialog } from '@/components/users/ProfileEditDialog';
+import { ProfilePhoto } from '@/components/common/ProfilePhoto';
 import { updateProfile } from '../actions';
 
 export default async function ProfilePage() {

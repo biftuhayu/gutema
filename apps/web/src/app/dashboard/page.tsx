@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import { BlogSlider } from '@/components/BlogSlider';
+import { BlogSlider } from '@/components/blog/BlogSlider';
 import { api, getMe, money } from '@/lib/api';
-import type { Resource, SliderPhoto, Summary, Tour } from '@/lib/types';
+import type { Resource, SliderPhoto, Summary, Tour } from '@app/types';
 
 export default async function Overview() {
   const me = await getMe();

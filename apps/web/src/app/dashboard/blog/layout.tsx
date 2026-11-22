@@ -1,4 +1,4 @@
-import { NavigationIcon } from "@/components/NavigationIcon";
+import { NavigationIcon } from "@/components/common/NavigationIcon";
 import { getMe } from "@/lib/api";
 
 export default async function BlogLayout({

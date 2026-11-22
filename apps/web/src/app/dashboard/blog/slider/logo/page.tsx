@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
-import { LogoManager } from "@/components/LogoManager";
-import { SliderAdminTabs } from "@/components/SliderAdminTabs";
+import { LogoManager } from "@/components/blog/LogoManager";
+import { SliderAdminTabs } from "@/components/blog/SliderAdminTabs";
 import { getMe } from "@/lib/api";
 
 export default async function SliderLogoPage() {

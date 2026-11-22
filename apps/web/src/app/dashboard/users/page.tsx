@@ -1,13 +1,6 @@
 import { api } from "@/lib/api";
-import { ProfilePhoto } from "@/components/ProfilePhoto";
-import type {
-  Post,
-  Resource,
-  Role,
-  Tour,
-  Transaction,
-  User,
-} from "@/lib/types";
+import { ProfilePhoto } from "@/components/common/ProfilePhoto";
+import type { Post, Resource, Role, Tour, Transaction, User } from "@app/types";
 
 type UserActivity = {
   expenses: number;
@@ -51,15 +44,6 @@ export default async function UsersPage() {
 
   return (
     <>
-      <header className="page-heading">
-        <div>
-          <h1>Registration overview</h1>
-          <p className="page-subtitle">
-            Registered team accounts and their all-time activity.
-          </p>
-        </div>
-      </header>
-
       <section className="stats" aria-label="User account summary">
         <div className="stat">
           <b>{users.length}</b>
@@ -82,7 +66,6 @@ export default async function UsersPage() {
       </section>
 
       <section className="panel scroll">
-        <h2>Activity by account</h2>
         <p className="section-copy">
           Counts are all-time records created by each account.
         </p>

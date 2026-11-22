@@ -1,11 +1,13 @@
-import { Body, Controller, Delete, Get, Injectable, Module, Param, ParseIntPipe, Patch, Post, Req } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Injectable, Module, NotFoundException, Param, ParseIntPipe, Patch, Post, Req } from '@nestjs/common';
 import { InjectRepository, TypeOrmModule } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { CrudService } from '../common/crud.service';
 import { Roles } from '../common/decorators';
 import { Role } from '../common/roles';
 import { Transaction } from '../finance/transaction.entity';
 import { Resource } from '../resources/resource.entity';
+import { ResourceLocationsService } from '../resources/resource-locations.controller';
+import { ResourcesModule } from '../resources/resources.module';
 import { Tour } from './tour.entity';
 import { CreateTourDto, UpdateTourDto } from './tours.dto';
 import { VisitedPlace } from './visited-place.entity';
@@ -16,12 +18,31 @@ export class ToursService extends CrudService<Tour> {
   constructor(
     @InjectRepository(Tour) repo: Repository<Tour>,
     @InjectRepository(Transaction) private tx: Repository<Transaction>,
+    @InjectRepository(Resource) private resources: Repository<Resource>,
+    private readonly resourceLocations: ResourceLocationsService,
   ) {
     super(repo);
   }
 
-  list() {
-    return this.repo.find({ relations: ['resources'], order: { startDate: 'DESC' } });
+  async list(userId: number, role: string) {
+    const tours = await this.repo.find({ relations: ['resources'], order: { startDate: 'DESC' } });
+    if (role === Role.Admin) return tours;
+    const owned = new Set((await this.resourceLocations.ownedNames(userId)).map((name) => name.toLowerCase()));
+    return tours.map((tour) => ({
+      ...tour,
+      resources: tour.resources.filter((resource) => owned.has(resource.location?.trim().toLowerCase() ?? '')),
+    }));
+  }
+
+  private async assertResourcesOwned(resourceIds: number[] | undefined, userId: number, role: string) {
+    if (role === Role.Admin || resourceIds === undefined) return;
+    const ids = [...new Set(resourceIds)];
+    if (ids.length === 0) return;
+    const resources = await this.resources.findBy({ id: In(ids) });
+    if (resources.length !== ids.length) throw new NotFoundException('One or more resources were not found.');
+    for (const resource of resources) {
+      await this.resourceLocations.assertCanUseLocation(resource.location, userId, role);
+    }
   }
 
   private split(dto: CreateTourDto | UpdateTourDto) {
@@ -30,14 +51,26 @@ export class ToursService extends CrudService<Tour> {
     return { ...rest, ...(resources ? { resources } : {}) };
   }
 
-  createTour(dto: CreateTourDto, createdById: number) {
+  async createTour(dto: CreateTourDto, createdById: number, role: string) {
+    await this.assertResourcesOwned(dto.resourceIds, createdById, role);
     return this.create({ ...this.split(dto), createdById });
   }
 
-  async updateTour(id: number, dto: UpdateTourDto) {
+  async oneForUser(id: number, userId: number, role: string) {
+    const tour = await this.findOne(id, ['resources']);
+    if (role === Role.Admin) return tour;
+    const owned = new Set((await this.resourceLocations.ownedNames(userId)).map((name) => name.toLowerCase()));
+    return {
+      ...tour,
+      resources: tour.resources.filter((resource) => owned.has(resource.location?.trim().toLowerCase() ?? '')),
+    };
+  }
+
+  async updateTour(id: number, dto: UpdateTourDto, userId: number, role: string) {
+    await this.assertResourcesOwned(dto.resourceIds, userId, role);
     const tour = await this.findOne(id, ['resources']);
     await this.repo.save(this.repo.merge(tour, this.split(dto)));
-    return this.findOne(id, ['resources']);
+    return this.oneForUser(id, userId, role);
   }
 
   /** Money in, money out and profit for one tour. */
@@ -58,18 +91,24 @@ export class ToursService extends CrudService<Tour> {
 @Controller('tours')
 export class ToursController {
   constructor(private svc: ToursService) {}
-  @Get() list() { return this.svc.list(); }
-  @Get(':id') one(@Param('id', ParseIntPipe) id: number) { return this.svc.findOne(id, ['resources']); }
+  @Get() list(@Req() req: any) { return this.svc.list(req.user.id, req.user.role); }
+  @Get(':id') one(@Param('id', ParseIntPipe) id: number, @Req() req: any) {
+    return this.svc.oneForUser(id, req.user.id, req.user.role);
+  }
   @Get(':id/money') money(@Param('id', ParseIntPipe) id: number) { return this.svc.money(id); }
   @Post() @Roles(Role.Admin, Role.Operator)
-  create(@Body() dto: CreateTourDto, @Req() req: any) { return this.svc.createTour(dto, req.user.id); }
+  create(@Body() dto: CreateTourDto, @Req() req: any) {
+    return this.svc.createTour(dto, req.user.id, req.user.role);
+  }
   @Patch(':id') @Roles(Role.Admin, Role.Operator)
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateTourDto) { return this.svc.updateTour(id, dto); }
+  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateTourDto, @Req() req: any) {
+    return this.svc.updateTour(id, dto, req.user.id, req.user.role);
+  }
   @Delete(':id') @Roles(Role.Admin) remove(@Param('id', ParseIntPipe) id: number) { return this.svc.remove(id); }
 }
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Tour, Transaction, Resource, VisitedPlace])],
+  imports: [TypeOrmModule.forFeature([Tour, Transaction, Resource, VisitedPlace]), ResourcesModule],
   controllers: [ToursController, VisitedPlacesController],
   providers: [ToursService, VisitedPlacesService],
 })

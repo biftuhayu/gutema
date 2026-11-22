@@ -3,23 +3,23 @@ import {
   AddSavingsAccountDialog,
   AddSavingsDialog,
   CreateSavingsPlanDialog,
-} from "@/components/AddSavingsForm";
-import { ActionForm } from "@/components/ActionForm";
-import { DeleteButton, EditButton, ResetButton } from "@/components/Buttons";
-import { CurrentPasswordField } from "@/components/CurrentPasswordField";
-import { CurrencyInput } from "@/components/CurrencyInput";
-import { DebtManagementSection } from "@/components/DebtManagementSection";
-import { ExpenseSectionTabs } from "@/components/ExpenseSectionTabs";
-import { ExpenseActivityCharts } from "@/components/ExpenseActivityCharts";
-import { FinanceSectionNav } from "@/components/FinanceSectionNav";
-import { IncomeExportButtons } from "@/components/IncomeExportButtons";
-import { InvestmentIdeasSection } from "@/components/InvestmentIdeasSection";
-import { SavingsAnalysis } from "@/components/SavingsAnalysis";
-import { SavingsAccountLogo } from "@/components/SavingsAccountLogo";
-import { SavingsAccountLogoPicker } from "@/components/SavingsAccountLogoPicker";
-import { SavingsTabs } from "@/components/SavingsTabs";
-import { SavingsGoalSelector } from "@/components/SavingsGoalSelector";
-import { SocialActivitiesSection } from "@/components/SocialActivitiesSection";
+} from "@/components/savings/AddSavingsForm";
+import { ActionForm } from "@/components/common/ActionForm";
+import { DeleteButton, EditButton, ResetButton } from "@/components/common/Buttons";
+import { CurrentPasswordField } from "@/components/common/CurrentPasswordField";
+import { CurrencyInput } from "@/components/common/CurrencyInput";
+import { DebtManagementSection } from "@/components/finance/DebtManagementSection";
+import { ExpenseSectionTabs } from "@/components/finance/ExpenseSectionTabs";
+import { ExpenseActivityCharts } from "@/components/finance/ExpenseActivityCharts";
+import { FinanceSectionNav } from "@/components/finance/FinanceSectionNav";
+import { IncomeExportButtons } from "@/components/finance/IncomeExportButtons";
+import { InvestmentIdeasSection } from "@/components/tours/InvestmentIdeasSection";
+import { SavingsAnalysis } from "@/components/savings/SavingsAnalysis";
+import { SavingsAccountLogo } from "@/components/savings/SavingsAccountLogo";
+import { SavingsAccountLogoPicker } from "@/components/savings/SavingsAccountLogoPicker";
+import { SavingsTabs } from "@/components/savings/SavingsTabs";
+import { SavingsGoalSelector } from "@/components/savings/SavingsGoalSelector";
+import { SocialActivitiesSection } from "@/components/tours/SocialActivitiesSection";
 import { api, getMe, money } from "@/lib/api";
 import type {
   Debt,
@@ -28,7 +28,7 @@ import type {
   SavingsGoal,
   Summary,
   Transaction,
-} from "@/lib/types";
+} from "@app/types";
 import {
   addSavingsContribution,
   createExpense,

@@ -1,10 +1,10 @@
-import { ActionForm } from "@/components/ActionForm";
-import { DeleteButton, EditButton } from "@/components/Buttons";
-import { CurrentPasswordField } from "@/components/CurrentPasswordField";
-import { ExpandableUserPhoto } from "@/components/ExpandableUserPhoto";
-import { RegisterAccountDialog } from "@/components/RegisterAccountDialog";
+import { ActionForm } from "@/components/common/ActionForm";
+import { DeleteButton, EditButton } from "@/components/common/Buttons";
+import { CurrentPasswordField } from "@/components/common/CurrentPasswordField";
+import { ExpandableUserPhoto } from "@/components/users/ExpandableUserPhoto";
+import { RegisterAccountDialog } from "@/components/users/RegisterAccountDialog";
 import { api, getMe } from "@/lib/api";
-import type { User } from "@/lib/types";
+import type { User } from "@app/types";
 import { createUser, deleteUser, toggleUser, updateUser } from "../../actions";
 
 export default async function ManageUsersPage() {

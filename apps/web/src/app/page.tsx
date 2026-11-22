@@ -1,8 +1,8 @@
 import { redirect } from 'next/navigation';
-import { SignInForm } from '@/components/SignInForm';
-import { SignInMarquee } from '@/components/SignInMarquee';
+import { SignInForm } from '@/components/users/SignInForm';
+import { SignInMarquee } from '@/components/users/SignInMarquee';
 import { api, getToken } from '@/lib/api';
-import type { SliderPhoto } from '@/lib/types';
+import type { SliderPhoto } from '@app/types';
 
 export const dynamic = 'force-dynamic';
 

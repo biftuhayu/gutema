@@ -1,9 +1,9 @@
 import { redirect } from 'next/navigation';
-import { ActionForm } from '@/components/ActionForm';
+import { ActionForm } from '@/components/common/ActionForm';
 import { api, getMe } from '@/lib/api';
-import type { BlogSettings } from '@/lib/types';
-import { BlogSettingsTabs } from '@/components/BlogSettingsTabs';
-import { CurrentPasswordField } from '@/components/CurrentPasswordField';
+import type { BlogSettings } from '@app/types';
+import { BlogSettingsTabs } from '@/components/blog/BlogSettingsTabs';
+import { CurrentPasswordField } from '@/components/common/CurrentPasswordField';
 import { updateBlogSettings } from '../../actions';
 
 export default async function BlogSettingsPage() {

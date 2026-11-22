@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
-import { SliderPhotosManager } from "@/components/SliderPhotosManager";
-import { SliderAdminTabs } from "@/components/SliderAdminTabs";
+import { SliderPhotosManager } from "@/components/blog/SliderPhotosManager";
+import { SliderAdminTabs } from "@/components/blog/SliderAdminTabs";
 import { api, getMe } from "@/lib/api";
-import type { SliderPhoto } from "@/lib/types";
+import type { SliderPhoto } from "@app/types";
 
 export default async function BlogSliderPage() {
   const me = await getMe();

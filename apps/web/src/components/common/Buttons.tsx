@@ -1,0 +1,283 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import {
+  useActionState,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  type ReactNode,
+} from 'react';
+import { EditDialogContext } from './EditDialogContext';
+import type { FormState } from '@app/types';
+
+export function EditButton({
+  title = 'Edit item',
+  eyebrow = 'EDIT',
+  dialogClassName,
+  buttonLabel = 'Edit',
+  buttonClassName = 'link action-link',
+  children,
+}: {
+  title?: string;
+  eyebrow?: string;
+  dialogClassName?: string;
+  buttonLabel?: string;
+  buttonClassName?: string;
+  children: ReactNode;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const dialogId = useId();
+  const router = useRouter();
+  const closeDialog = useCallback(() => dialogRef.current?.close(), []);
+  const returnToPage = useCallback(() => {
+    closeDialog();
+    router.refresh();
+  }, [closeDialog, router]);
+
+  return (
+    <>
+      <button
+        className={buttonClassName}
+        type="button"
+        onClick={() => dialogRef.current?.showModal()}
+      >
+        {buttonLabel}
+      </button>
+      <dialog
+        ref={dialogRef}
+        className={`profile-dialog edit-dialog ${dialogClassName ?? ''}`}
+        aria-labelledby={title ? `${dialogId}-title` : undefined}
+        aria-label={!title ? eyebrow || 'Edit dialog' : undefined}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) closeDialog();
+        }}
+      >
+        <div className="profile-dialog-heading">
+          <div>
+            {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+            {title && <h2 id={`${dialogId}-title`}>{title}</h2>}
+          </div>
+          <button
+            className="profile-dialog-close"
+            type="button"
+            aria-label="Close"
+            onClick={closeDialog}
+          >
+            ×
+          </button>
+        </div>
+        <EditDialogContext.Provider value={returnToPage}>
+          <div className="edit-dialog-body">{children}</div>
+        </EditDialogContext.Provider>
+      </dialog>
+    </>
+  );
+}
+
+export function DeleteButton({
+  action,
+  what = 'this item',
+}: {
+  action: (prev: FormState, data: FormData) => Promise<FormState>;
+  what?: string;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const dialogId = useId();
+  const formRef = useRef<HTMLFormElement>(null);
+  const router = useRouter();
+  const [state, formAction, pending] = useActionState(action, undefined);
+  const closeDialog = useCallback(() => {
+    formRef.current?.reset();
+    dialogRef.current?.close();
+  }, []);
+
+  useEffect(() => {
+    if (state?.ok) {
+      formRef.current?.reset();
+      closeDialog();
+      router.refresh();
+    }
+  }, [closeDialog, router, state]);
+
+  return (
+    <>
+      <button
+        className="link danger action-link action-link-danger"
+        type="button"
+        onClick={() => dialogRef.current?.showModal()}
+      >
+        Delete
+      </button>
+      <dialog
+        ref={dialogRef}
+        className="profile-dialog delete-confirmation-dialog"
+        aria-labelledby={`${dialogId}-title`}
+        aria-describedby={`${dialogId}-description`}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) closeDialog();
+        }}
+      >
+        <div className="profile-dialog-heading">
+          <div>
+            <h2 id={`${dialogId}-title`}>Delete {what}?</h2>
+          </div>
+          <button
+            className="profile-dialog-close"
+            type="button"
+            aria-label="Close"
+            onClick={closeDialog}
+          >
+            ×
+          </button>
+        </div>
+        <p id={`${dialogId}-description`}>
+          This action cannot be undone.
+        </p>
+        <form
+          ref={formRef}
+          action={formAction}
+          className="delete-confirmation-form"
+        >
+          <label className="delete-confirmation-password">
+            Confirm your password
+            <input
+              className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              required
+            />
+          </label>
+          {state?.error && (
+            <p className="error" role="alert">
+              {state.error}
+            </p>
+          )}
+          <div className="profile-dialog-actions">
+            <button className="btn btn-danger" type="submit" disabled={pending}>
+              {pending ? 'Verifying…' : 'Delete'}
+            </button>
+          </div>
+        </form>
+      </dialog>
+    </>
+  );
+}
+
+export function ResetButton({
+  action,
+  what,
+}: {
+  action: (prev: FormState, data: FormData) => Promise<FormState>;
+  what: string;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const dialogId = useId();
+  const formRef = useRef<HTMLFormElement>(null);
+  const router = useRouter();
+  const [state, formAction, pending] = useActionState(action, undefined);
+  const closeDialog = useCallback(() => {
+    formRef.current?.reset();
+    dialogRef.current?.close();
+  }, []);
+
+  useEffect(() => {
+    if (state?.ok) {
+      formRef.current?.reset();
+      closeDialog();
+      router.refresh();
+    }
+  }, [closeDialog, router, state]);
+
+  return (
+    <>
+      <button
+        className="link action-link"
+        type="button"
+        onClick={() => dialogRef.current?.showModal()}
+      >
+        Reset
+      </button>
+      <dialog
+        ref={dialogRef}
+        className="profile-dialog delete-confirmation-dialog"
+        aria-labelledby={`${dialogId}-title`}
+        aria-describedby={`${dialogId}-description`}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) closeDialog();
+        }}
+      >
+        <div className="profile-dialog-heading">
+          <div>
+            <p className="eyebrow">RESET SAVINGS</p>
+            <h2 id={`${dialogId}-title`}>Reset saved amount?</h2>
+          </div>
+          <button
+            className="profile-dialog-close"
+            type="button"
+            aria-label="Close"
+            onClick={closeDialog}
+          >
+            ×
+          </button>
+        </div>
+        <p id={`${dialogId}-description`}>
+          This sets the saved amount for {what} to $0. The goal and account
+          details will remain unchanged.
+        </p>
+        <form
+          ref={formRef}
+          action={formAction}
+          className="delete-confirmation-form"
+        >
+          <label className="delete-confirmation-password">
+            Confirm your password
+            <input
+              className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              required
+            />
+          </label>
+          {state?.error && (
+            <p className="error" role="alert">
+              {state.error}
+            </p>
+          )}
+          <div className="profile-dialog-actions">
+            <button
+              className="link"
+              type="button"
+              onClick={closeDialog}
+            >
+              Cancel
+            </button>
+            <button className="btn" type="submit" disabled={pending}>
+              {pending ? "Verifying…" : "Reset amount"}
+            </button>
+          </div>
+        </form>
+      </dialog>
+    </>
+  );
+}
+
+export function StatusSelect({
+  action, name, value, options,
+}: {
+  action: (data: FormData) => Promise<void>;
+  name: string;
+  value: string;
+  options: { value: string; label: string }[];
+}) {
+  return (
+    <form action={action} className="status">
+      <select name={name} defaultValue={value} aria-label="Status" onChange={(e) => e.currentTarget.form?.requestSubmit()}>
+        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    </form>
+  );
+}

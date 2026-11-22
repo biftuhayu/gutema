@@ -13,6 +13,8 @@ export class Resource {
   @Column({ type: 'varchar', length: 40, nullable: true }) unit: string | null;
   @Column({ type: 'enum', enum: ResourceStatus, default: ResourceStatus.Available }) status: ResourceStatus;
   @Column({ type: 'varchar', nullable: true }) location: string | null;
+  @Column({ type: 'varchar', length: 40, nullable: true }) color: string | null;
+  @Column({ type: 'date', nullable: true }) date: string | null;
   @Column({ type: 'decimal', precision: 12, scale: 2, default: 0, transformer: decimal }) costPerDay: number;
   @Column({ type: 'text', nullable: true }) notes: string | null;
   @Column({ type: 'int', nullable: true }) createdById: number | null;

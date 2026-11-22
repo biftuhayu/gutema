@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { API_URL, api, getToken } from '@/lib/api';
-import type { FormState } from '@/lib/types';
+import type { FormState } from '@app/types';
 import { verifyCurrentPassword } from '@/lib/password';
 
 const str = (f: FormData, k: string) => {
@@ -79,6 +79,46 @@ export async function createResource(_: FormState, f: FormData) {
     name: str(f, 'name'), type: str(f, 'type'), quantity: num(f, 'quantity'), unit: str(f, 'unit'),
     location: str(f, 'location'), costPerDay: num(f, 'costPerDay'), notes: str(f, 'notes'),
   }, '/dashboard/resources');
+}
+export async function createResourceAtLocation(location: string, _: FormState, f: FormData) {
+  return run('/resources', 'POST', {
+    name: str(f, 'goods'), quantity: num(f, 'amount'), color: str(f, 'color'),
+    date: str(f, 'date'), notes: str(f, 'remark'), location,
+  }, '/dashboard/resources');
+}
+export async function updateResourceItem(id: number, _: FormState, f: FormData) {
+  return run(`/resources/${id}`, 'PATCH', {
+    name: str(f, 'goods'),
+    quantity: num(f, 'amount'),
+    color: String(f.get('color') ?? '').trim() || null,
+    date: String(f.get('date') ?? '').trim() || null,
+    notes: String(f.get('remark') ?? '').trim() || null,
+    location: String(f.get('location') ?? '').trim() || null,
+  }, '/dashboard/resources');
+}
+export async function addResourceLocation(_: FormState, f: FormData) {
+  const result = await run('/resource-locations', 'POST', {
+    name: str(f, 'name'),
+    ownerId: num(f, 'ownerId') ?? null,
+  }, '/dashboard/settings');
+  if (result?.ok) revalidatePath('/dashboard/resources');
+  return result;
+}
+export async function renameResourceLocation(currentName: string, _: FormState, f: FormData) {
+  const result = await run('/resource-locations', 'PATCH', {
+    currentName,
+    name: str(f, 'name'),
+    ownerId: String(f.get('ownerId') ?? '').trim() === '' ? null : num(f, 'ownerId'),
+  }, '/dashboard/settings');
+  if (result?.ok) revalidatePath('/dashboard/resources');
+  return result;
+}
+export async function deleteResourceLocation(name: string, _: FormState, f: FormData) {
+  const passwordError = await verifyCurrentPassword(f, 'password');
+  if (passwordError) return passwordError;
+  const result = await run('/resource-locations', 'DELETE', { name }, '/dashboard/settings');
+  if (result?.ok) revalidatePath('/dashboard/resources');
+  return result;
 }
 export async function setResourceStatus(id: number, f: FormData) {
   await run(`/resources/${id}`, 'PATCH', { status: str(f, 'status') }, '/dashboard/resources');

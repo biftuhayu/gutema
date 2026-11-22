@@ -1,16 +1,12 @@
-import { DashboardSettings } from '@/components/DashboardSettings';
+import { DashboardSettings } from '@/components/common/DashboardSettings';
+import { api, getMe } from '@/lib/api';
+import type { ResourceLocation, User } from '@app/types';
 
-export default function SettingsPage() {
-  return (
-    <>
-      <header className="page-heading">
-        <div>
-          <p className="eyebrow">PREFERENCES</p>
-          <h1>Settings</h1>
-          <p className="page-subtitle">Manage your dashboard preferences.</p>
-        </div>
-      </header>
-      <DashboardSettings />
-    </>
-  );
+export default async function SettingsPage() {
+  const me = await getMe();
+  const [resourceLocations, users] = await Promise.all([
+    api<ResourceLocation[]>('/resource-locations'),
+    me.role === 'admin' ? api<User[]>('/users') : Promise.resolve([]),
+  ]);
+  return <DashboardSettings role={me.role} resourceLocations={resourceLocations} users={users} />;
 }

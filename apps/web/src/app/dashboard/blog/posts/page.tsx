@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { ActionForm } from "@/components/ActionForm";
-import { DeleteButton, EditButton } from "@/components/Buttons";
+import { ActionForm } from "@/components/common/ActionForm";
+import { DeleteButton, EditButton } from "@/components/common/Buttons";
 import { api, getMe } from "@/lib/api";
-import type { Post } from "@/lib/types";
+import type { Post } from "@app/types";
 import { deletePost, togglePost, updateBlogPost } from "../../actions";
 
 export default async function BlogPostsPage() {

@@ -1,9 +1,9 @@
 import Link from 'next/link';
-import { Nav } from '@/components/Nav';
-import { ProfilePhoto } from '@/components/ProfilePhoto';
-import { SocialMediaButton } from '@/components/SocialMediaButton';
+import { Nav } from '@/components/common/Nav';
+import { ProfilePhoto } from '@/components/common/ProfilePhoto';
+import { SocialMediaButton } from '@/components/common/SocialMediaButton';
 import { api, getMe } from '@/lib/api';
-import type { BlogSettings, SocialMediaSettings } from '@/lib/types';
+import type { BlogSettings, SocialMediaSettings } from '@app/types';
 
 const SOCIAL_MEDIA_PLATFORMS: { key: Exclude<keyof SocialMediaSettings, 'customSocialLinks'>; name: string; icon: string }[] = [
   { key: 'telegramUrl', name: 'Telegram', icon: 'TG' },
@@ -28,9 +28,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
     { href: '/dashboard/finance', label: 'Transactions', icon: 'finance' as const },
   ];
   const moreLinks = [
-    { href: '/dashboard/resources', label: 'Management', icon: 'resources' as const },
+    { href: '/dashboard/resources', label: 'Attachments', icon: 'resources' as const },
     { href: '/dashboard/blog/view', label: 'Blog', icon: 'blog' as const },
-    ...(me.role === 'admin' ? [{ href: '/dashboard/users', label: 'Registration', icon: 'users' as const }] : []),
+    ...(me.role === 'admin' ? [{ href: '/dashboard/users', label: 'Users', icon: 'users' as const }] : []),
   ];
   const socialLinks = SOCIAL_MEDIA_PLATFORMS.flatMap(({ key, name, icon }) => {
     const href = settings[key];

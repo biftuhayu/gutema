@@ -8,6 +8,7 @@
     "start": "next start -p 3000"
   },
   "dependencies": {
+    "@app/types": "workspace:*",
     "exceljs": "^4.4.0",
     "jspdf": "^4.2.1",
     "next": "^15.0.0",
