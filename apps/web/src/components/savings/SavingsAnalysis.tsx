@@ -31,16 +31,14 @@ const periods: { id: Period; label: string }[] = [
   { id: "year", label: "Annual" },
 ];
 const colors = [
-  "#0f766e",
-  "#2563eb",
-  "#c2410c",
-  "#7c3aed",
-  "#be185d",
-  "#4d7c0f",
-  "#0369a1",
-  "#a16207",
-  "#4338ca",
-  "#0e7490",
+  "var(--chart-category-1)",
+  "var(--chart-category-2)",
+  "var(--chart-category-3)",
+  "var(--chart-category-4)",
+  "var(--chart-category-5)",
+  "var(--chart-category-6)",
+  "var(--chart-category-7)",
+  "var(--chart-category-8)",
 ];
 const chart = { height: 280, left: 70, right: 18, top: 18, bottom: 42 };
 const formatMoney = (value: number) =>

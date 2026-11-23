@@ -56,7 +56,7 @@ export function SocialMediaButton({ links }: { links: SocialLink[] }) {
   }, [open]);
 
   return (
-    <div className="fixed bottom-5 right-6 z-50 max-[760px]:bottom-4 max-[760px]:right-4">
+    <div className="fixed bottom-6 right-6 z-50 max-[760px]:bottom-4 max-[760px]:right-4">
       {open && (
         <>
           <button
@@ -73,7 +73,7 @@ export function SocialMediaButton({ links }: { links: SocialLink[] }) {
             <header className="mb-4 flex items-center justify-between gap-4">
               <h2 className="m-0 text-lg font-semibold">Chat via</h2>
               <button
-                className="grid h-8 w-8 place-items-center rounded-full border-0 bg-transparent p-1 text-muted hover:bg-primary/10 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#22a879]"
+                className="grid h-8 w-8 place-items-center rounded-full border-0 bg-transparent p-1 text-muted hover:bg-primary/10 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-slate-500"
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close chat menu"
@@ -86,7 +86,7 @@ export function SocialMediaButton({ links }: { links: SocialLink[] }) {
             <nav className="grid max-h-[min(60vh,26rem)] gap-2.5 overflow-y-auto" aria-label="Social media links">
               {links.map(({ name, icon, href }) => (
                 <a
-                  className="flex min-h-[4.5rem] items-center gap-4 rounded-xl p-1.5 text-[1.05rem] text-ink no-underline transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#22a879]"
+                  className="flex min-h-[4.5rem] items-center gap-4 rounded-xl p-1.5 text-[1.05rem] text-ink no-underline transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-slate-500"
                   key={`${name}-${href}`}
                   href={href}
                   target="_blank"
@@ -101,7 +101,7 @@ export function SocialMediaButton({ links }: { links: SocialLink[] }) {
         </>
       )}
       <button
-        className="relative z-10 grid h-[5.25rem] w-[5.25rem] place-items-center rounded-full border-[3px] border-[#b4d9cd] bg-[#22a879] p-[.55rem] text-white shadow-[0_10px_28px_rgb(22_36_43_/_22%)] transition hover:-translate-y-[3px] hover:shadow-[0_14px_32px_rgb(22_36_43_/_28%)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#22a879] max-[760px]:h-[4.5rem] max-[760px]:w-[4.5rem]"
+        className="relative z-10 grid size-14 place-items-center rounded-full border-2 border-white/80 bg-[var(--button-bg)] p-2 text-[var(--primary-ink)] shadow-[0_6px_20px_rgb(22_36_43_/_18%)] transition hover:-translate-y-0.5 hover:bg-[var(--button-hover)] hover:shadow-[0_10px_26px_rgb(22_36_43_/_24%)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--button-bg)] max-[760px]:size-12"
         type="button"
         aria-label={open ? 'Close social media menu' : 'Open social media menu'}
         aria-expanded={open}
@@ -109,16 +109,16 @@ export function SocialMediaButton({ links }: { links: SocialLink[] }) {
         onClick={() => setOpen((current) => !current)}
       >
         {open ? (
-          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" style={{ position: 'absolute', top: '50%', left: '50%', display: 'block', transform: 'translate(-50%, -50%)' }} aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" style={{ position: 'absolute', top: '50%', left: '50%', display: 'block', transform: 'translate(-50%, -50%)' }} aria-hidden="true">
             <path d="m6 6 12 12M18 6 6 18" />
           </svg>
         ) : (
           <svg
-            width="36"
-            height="36"
+            width="30"
+            height="30"
             viewBox="0 0 24 24"
             fill="none"
-            stroke="#fff"
+            stroke="currentColor"
             strokeWidth="1.7"
             strokeLinecap="round"
             strokeLinejoin="round"

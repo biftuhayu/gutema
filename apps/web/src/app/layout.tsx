@@ -34,8 +34,16 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${display.variable} ${body.variable}`}>
-      <body>
-        <ThemeProvider>{children}</ThemeProvider>
+      <body className="isolate min-h-dvh bg-[var(--bg)]">
+        <ThemeProvider>
+          <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,var(--decoration-dot)_1.5px,transparent_0)] [background-size:24px_24px]" />
+            <div className="absolute -left-40 -top-56 size-[34rem] rounded-full bg-indigo-400/10 blur-3xl" />
+            <div className="absolute -right-40 top-[18%] size-[30rem] rounded-full bg-cyan-300/10 blur-3xl" />
+            <div className="absolute -bottom-64 left-1/3 size-[36rem] rounded-full bg-violet-400/10 blur-3xl" />
+          </div>
+          {children}
+        </ThemeProvider>
       </body>
     </html>
   );

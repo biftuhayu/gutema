@@ -269,7 +269,7 @@ export default async function FinancePage({
         category,
         ...metrics,
         share: monthTotal ? (metrics.total / monthTotal) * 100 : 0,
-        color: `hsl(${(index * 67 + 190) % 360} 58% 42%)`,
+        color: `var(--chart-category-${(index % 8) + 1})`,
         start,
         end: expenseCategoryOffset,
       };
@@ -368,7 +368,7 @@ export default async function FinancePage({
         category,
         total,
         share: (total / incomeCategoryTotal) * 100,
-        color: `hsl(${(index * 67 + 190) % 360} 58% 42%)`,
+        color: `var(--chart-category-${(index % 8) + 1})`,
         start,
         end: incomeCategoryOffset,
       };
