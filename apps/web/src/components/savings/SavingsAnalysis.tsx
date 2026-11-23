@@ -10,6 +10,7 @@ import { ActionForm } from "@/components/common/ActionForm";
 import { EditDialogContext } from "@/components/common/EditDialogContext";
 import { CurrentPasswordField } from "@/components/common/CurrentPasswordField";
 import { CurrencyInput } from "@/components/common/CurrencyInput";
+import { GraphExpandButton } from "@/components/common/GraphExpandButton";
 import { SavingsAccountLogo } from "@/components/savings/SavingsAccountLogo";
 import type {
   SavingsContributionMonth,
@@ -42,7 +43,6 @@ const colors = [
   "#0e7490",
 ];
 const chart = { height: 280, left: 70, right: 18, top: 18, bottom: 42 };
-const firstSelectableYear = 2000;
 const formatMoney = (value: number) =>
   new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -141,15 +141,32 @@ export function SavingsAnalysis({
     setChartsMounted(true);
   }, []);
   const [period, setPeriod] = useState<Period>("month");
-  const [selectedYears, setSelectedYears] = useState<number[]>(() => {
-    const currentYear = Number(currentDate.slice(0, 4));
-    return Array.from({ length: 5 }, (_, index) => currentYear - 4 + index);
-  });
   const currentYear = Number(currentDate.slice(0, 4));
-  const availableYears = Array.from(
-    { length: currentYear - firstSelectableYear + 1 },
-    (_, index) => currentYear - index,
-  );
+  const [selectedYears, setSelectedYears] = useState<number[]>(() => {
+    const years = new Set<number>([currentYear]);
+    for (const contribution of contributions) {
+      const year = Number(contribution.month.slice(0, 4));
+      if (Number.isInteger(year) && year >= 1000 && year <= 9998) years.add(year);
+    }
+    return [...years].sort((a, b) => a - b);
+  });
+  const [yearToAdd, setYearToAdd] = useState("");
+  useEffect(() => {
+    const dataYears = contributions
+      .map(({ month }) => Number(month.slice(0, 4)))
+      .filter((year) => Number.isInteger(year) && year >= 1000 && year <= 9998);
+    setSelectedYears((current) => {
+      const next = [...new Set([...current, ...dataYears])].sort((a, b) => a - b);
+      return current.length === next.length && current.every((year, index) => year === next[index])
+        ? current
+        : next;
+    });
+  }, [contributions]);
+  const canAddYear =
+    /^\d{4}$/.test(yearToAdd)
+    && Number(yearToAdd) >= 1000
+    && Number(yearToAdd) <= 9998
+    && !selectedYears.includes(Number(yearToAdd));
   const labels = useMemo(
     () => periodLabels(period, currentDate, selectedYears),
     [period, currentDate, selectedYears],
@@ -161,6 +178,7 @@ export function SavingsAnalysis({
     );
 
     for (const contribution of contributions) {
+      if (period !== "year" && contribution.datePrecision === "year") continue;
       const account = accountValues.get(contribution.accountId);
       const index = labelIndex.get(
         contributionPeriod(contribution.month, period),
@@ -292,33 +310,32 @@ export function SavingsAnalysis({
       {period === "year" && (
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <label className="text-sm font-medium" htmlFor="savings-analysis-add-year">
-            Compare years
+            Add year
           </label>
-          <select
+          <input
             id="savings-analysis-add-year"
-            className="min-h-9 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-sm text-[var(--ink)]"
-            value=""
-            onChange={(event) => {
-              const year = Number(event.target.value);
-              if (!year) return;
+            className="min-h-9 w-28 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-sm text-[var(--ink)]"
+            type="number"
+            min={1000}
+            max={9998}
+            step={1}
+            value={yearToAdd}
+            onChange={(event) => setYearToAdd(event.currentTarget.value)}
+          />
+          <button
+            type="button"
+            disabled={!canAddYear}
+            onClick={() => {
+              if (!canAddYear) return;
               setSelectedYears((current) =>
-                [...new Set([...current, year])].sort((a, b) => a - b),
+                [...new Set([...current, Number(yearToAdd)])].sort((a, b) => a - b),
               );
+              setYearToAdd("");
             }}
+            className="min-h-9 rounded-lg border border-[var(--line)] px-3 text-sm font-medium text-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <option value="" disabled>
-              Add a year
-            </option>
-            {availableYears.map((year) => (
-              <option
-                key={year}
-                value={year}
-                disabled={selectedYears.includes(year)}
-              >
-                {year}
-              </option>
-            ))}
-          </select>
+            Add
+          </button>
           {selectedYears.map((year) => (
             <button
               key={year}
@@ -390,20 +407,28 @@ export function SavingsAnalysis({
             </div>
           </section>
 
-          <div className="mt-3 overflow-x-auto">
-            {!chartsMounted ? (
-              <div
-                className="h-[280px] min-w-[720px]"
-                aria-hidden="true"
-              />
-            ) : hasContributions ? (
-              <svg
-                className="block h-auto w-full"
-                style={{ minWidth: `${plotWidth}px` }}
-                viewBox={`0 0 ${plotWidth} ${chart.height}`}
-                role="img"
-                aria-labelledby="savings-chart-title savings-chart-description"
-              >
+          <div
+            className="graph-chart-panel mt-3 rounded-lg border border-[var(--line)] p-3"
+            data-expandable-graph
+          >
+            <div className="graph-card-heading mb-2">
+              <h5 className="font-semibold">Contribution totals</h5>
+              <GraphExpandButton />
+            </div>
+            <div className="overflow-x-auto">
+              {!chartsMounted ? (
+                <div
+                  className="h-[280px] min-w-[720px]"
+                  aria-hidden="true"
+                />
+              ) : hasContributions ? (
+                <svg
+                  className="block h-auto w-full"
+                  style={{ minWidth: `${plotWidth}px` }}
+                  viewBox={`0 0 ${plotWidth} ${chart.height}`}
+                  role="img"
+                  aria-labelledby="savings-chart-title savings-chart-description"
+                >
                 <title id="savings-chart-title">
                   Savings deposits by account, {activePeriod.label.toLowerCase()}
                 </title>
@@ -474,23 +499,28 @@ export function SavingsAnalysis({
                     </g>
                   );
                 })}
-              </svg>
-            ) : (
-              <p className="rounded-lg border border-dashed border-[var(--line)] p-5 text-center text-sm text-[var(--muted)]">
-                No deposits have been recorded yet. Add savings to start
-                comparing accounts.
-              </p>
-            )}
+                </svg>
+              ) : (
+                <p className="rounded-lg border border-dashed border-[var(--line)] p-5 text-center text-sm text-[var(--muted)]">
+                  No deposits have been recorded yet. Add savings to start
+                  comparing accounts.
+                </p>
+              )}
+            </div>
           </div>
 
           <div className="mt-5 grid gap-4 lg:grid-cols-2">
             <section
               className="rounded-lg border border-[var(--line)] p-4"
               aria-labelledby="savings-account-share-heading"
+              data-expandable-graph
             >
-              <h5 id="savings-account-share-heading" className="font-semibold">
-                Account share of period total
-              </h5>
+              <div className="graph-card-heading">
+                <h5 id="savings-account-share-heading" className="font-semibold">
+                  Account share of period total
+                </h5>
+                <GraphExpandButton />
+              </div>
               {!chartsMounted ? (
                 <div className="mt-3 min-h-64" aria-hidden="true" />
               ) : totalAcrossPeriods > 0 ? (
@@ -595,10 +625,14 @@ export function SavingsAnalysis({
             <section
               className="rounded-lg border border-[var(--line)] p-4"
               aria-labelledby="savings-all-account-trend-heading"
+              data-expandable-graph
             >
-              <h5 id="savings-all-account-trend-heading" className="font-semibold">
-                All-account period total trend
-              </h5>
+              <div className="graph-card-heading">
+                <h5 id="savings-all-account-trend-heading" className="font-semibold">
+                  All-account period total trend
+                </h5>
+                <GraphExpandButton />
+              </div>
               <div className="mt-3 overflow-x-auto">
                 {!chartsMounted ? (
                   <div
@@ -794,7 +828,13 @@ export function SavingsAnalysis({
             className="profile-dialog edit-dialog"
             aria-labelledby="edit-savings-contribution-title"
             onClick={(event) => {
-              if (event.target === event.currentTarget) closeEditDialog();
+              const bounds = event.currentTarget.getBoundingClientRect();
+              const clickedBackdrop =
+                event.clientX < bounds.left
+                || event.clientX > bounds.right
+                || event.clientY < bounds.top
+                || event.clientY > bounds.bottom;
+              if (clickedBackdrop) closeEditDialog();
             }}
           >
             {editingContribution && (
@@ -815,51 +855,74 @@ export function SavingsAnalysis({
                     ×
                   </button>
                 </div>
-                <p className="section-copy mb-5">
-                  Set the total recorded amount for this account and{" "}
-                  {editingContribution.editPeriod}.
-                </p>
-                {editingContribution.editPeriod === "year" && (
-                  <p className="mb-4 text-sm text-[var(--muted)]">
-                    The difference is applied to the latest month with a
-                    contribution, or January if the year has none.
-                  </p>
-                )}
                 <label className="mb-4 grid gap-1.5 text-sm font-medium">
                   {editingContribution.editPeriod === "month" ? "Month" : "Year"}
-                  <select
-                    className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
-                    value={editingContribution.periodValue}
-                    onChange={(event) => {
-                      const selectedPeriod = labels.find(
-                        ({ key }) => key === event.currentTarget.value,
-                      );
-                      const account = accountTotals.find(
-                        ({ id }) => id === editingContribution.accountId,
-                      );
-                      const periodIndex = labels.findIndex(
-                        ({ key }) => key === event.currentTarget.value,
-                      );
-                      if (selectedPeriod && account) {
+                  {editingContribution.editPeriod === "year" ? (
+                    <input
+                      className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
+                      type="number"
+                      min={1000}
+                      max={9998}
+                      step={1}
+                      placeholder="YYYY"
+                      required
+                      value={editingContribution.periodValue}
+                      onChange={(event) => {
+                        const year = event.currentTarget.value;
+                        const amount = contributions
+                          .filter(
+                            (contribution) =>
+                              contribution.accountId === editingContribution.accountId
+                              && contribution.month.slice(0, 4) === year,
+                          )
+                          .reduce((total, contribution) => total + contribution.amount, 0);
                         setEditingContribution((current) =>
                           current
                             ? {
                                 ...current,
-                                periodValue: selectedPeriod.key,
-                                periodLabel: selectedPeriod.label,
-                                amount: account.values[periodIndex],
+                                periodValue: year,
+                                periodLabel: year || "Year",
+                                amount,
                               }
                             : current,
                         );
-                      }
-                    }}
-                  >
-                    {labels.map(({ key, label }) => (
-                      <option key={key} value={key}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
+                      }}
+                    />
+                  ) : (
+                    <select
+                      className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
+                      value={editingContribution.periodValue}
+                      onChange={(event) => {
+                        const selectedPeriod = labels.find(
+                          ({ key }) => key === event.currentTarget.value,
+                        );
+                        const account = accountTotals.find(
+                          ({ id }) => id === editingContribution.accountId,
+                        );
+                        const periodIndex = labels.findIndex(
+                          ({ key }) => key === event.currentTarget.value,
+                        );
+                        if (selectedPeriod && account) {
+                          setEditingContribution((current) =>
+                            current
+                              ? {
+                                  ...current,
+                                  periodValue: selectedPeriod.key,
+                                  periodLabel: selectedPeriod.label,
+                                  amount: account.values[periodIndex],
+                                }
+                              : current,
+                          );
+                        }
+                      }}
+                    >
+                      {labels.map(({ key, label }) => (
+                        <option key={key} value={key}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </label>
                 <EditDialogContext.Provider value={handleEditSuccess}>
                   <ActionForm

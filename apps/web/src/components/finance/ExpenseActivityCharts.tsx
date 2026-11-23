@@ -1,3 +1,5 @@
+import { GraphExpandButton } from "@/components/common/GraphExpandButton";
+
 type DailySpend = { date: string; total: number; count: number };
 type MonthlyMetric = { month: string; income: number; expense: number };
 type Point = { x: number; y: number };
@@ -87,11 +89,14 @@ export function ExpenseActivityCharts({
 
   return (
     <section className="expense-activity-grid" aria-label="Monthly expense charts">
-      <article className="expense-activity-card">
-        <header>
-          <p className="eyebrow">LINE GRAPH</p>
-          <h3>Daily expenses</h3>
-          <p className="section-copy">Spending by day in {monthName}.</p>
+      <article className="expense-activity-card" data-expandable-graph>
+        <header className="graph-card-heading">
+          <div>
+            <p className="eyebrow">LINE GRAPH</p>
+            <h3>Daily expenses</h3>
+            <p className="section-copy">Spending by day in {monthName}.</p>
+          </div>
+          <GraphExpandButton />
         </header>
         <div className="expense-insight-chart-scroll">
           <svg
@@ -147,11 +152,14 @@ export function ExpenseActivityCharts({
         </div>
       </article>
 
-      <article className="expense-activity-card">
-        <header>
-          <p className="eyebrow">MULTIPLE KPI SERIES</p>
-          <h3>Income vs. expenses</h3>
-          <p className="section-copy">Monthly totals across recent months.</p>
+      <article className="expense-activity-card" data-expandable-graph>
+        <header className="graph-card-heading">
+          <div>
+            <p className="eyebrow">MULTIPLE KPI SERIES</p>
+            <h3>Income vs. expenses</h3>
+            <p className="section-copy">Monthly totals across recent months.</p>
+          </div>
+          <GraphExpandButton />
         </header>
         {monthlySeries.length ? (
           <>
@@ -214,10 +222,16 @@ export function ExpenseActivityCharts({
         )}
       </article>
 
-      <article className="expense-activity-card single-column-kpi-card">
-        <header>
-          <p className="eyebrow">SINGLE COLUMN KPI</p>
-          <h3>Monthly spending</h3>
+      <article
+        className="expense-activity-card single-column-kpi-card"
+        data-expandable-graph
+      >
+        <header className="graph-card-heading">
+          <div>
+            <p className="eyebrow">SINGLE COLUMN KPI</p>
+            <h3>Monthly spending</h3>
+          </div>
+          <GraphExpandButton />
         </header>
         <div className="single-column-kpi">
           <div className="single-column-kpi-value">

@@ -11,10 +11,84 @@ import {
   updateSavingsGoal,
 } from "@/app/dashboard/actions";
 import { SavingsAccountLogoPicker } from "@/components/savings/SavingsAccountLogoPicker";
-import type { SavingsGoal } from "@app/types";
+import type { SavingsDatePrecision, SavingsGoal } from "@app/types";
 import { EditDialogContext } from "../common/EditDialogContext";
 
 type GoalOption = { id: number; name: string };
+
+function isSavingsDatePrecision(value: string): value is SavingsDatePrecision {
+  return value === "day" || value === "month" || value === "year";
+}
+
+function convertPeriodValue(
+  value: string,
+  from: SavingsDatePrecision,
+  to: SavingsDatePrecision,
+) {
+  if (!value || from === to) return value;
+  const year = value.slice(0, 4);
+  if (to === "year") return year;
+  if (to === "month") return from === "day" ? value.slice(0, 7) : `${year}-01`;
+  return from === "year" ? `${year}-01-01` : `${value}-01`;
+}
+
+function periodInputValue(date: string, precision: SavingsDatePrecision) {
+  if (precision === "year") return date.slice(0, 4);
+  if (precision === "month") return date.slice(0, 7);
+  return date.slice(0, 10);
+}
+
+export function SavingsPeriodFields({
+  date,
+  datePrecision = "day",
+}: {
+  date?: string | null;
+  datePrecision?: SavingsDatePrecision;
+}) {
+  const [precision, setPrecision] = useState(datePrecision);
+  const [period, setPeriod] = useState(
+    date ? periodInputValue(date, datePrecision) : "",
+  );
+  const periodType = precision === "day" ? "date" : precision;
+  const periodLabel = precision === "day" ? "Date" : precision === "month" ? "Month" : "Year";
+
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <label className="grid gap-1.5 text-sm font-medium">
+        Period type
+        <select
+          className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
+          name="datePrecision"
+          value={precision}
+          onChange={(event) => {
+            const nextPrecision = event.currentTarget.value;
+            if (!isSavingsDatePrecision(nextPrecision)) return;
+            setPeriod((current) => convertPeriodValue(current, precision, nextPrecision));
+            setPrecision(nextPrecision);
+          }}
+        >
+          <option value="day">Date</option>
+          <option value="month">Month</option>
+          <option value="year">Year</option>
+        </select>
+      </label>
+      <label className="grid gap-1.5 text-sm font-medium">
+        {periodLabel}
+        <input
+          className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
+          name="period"
+          type={periodType}
+          value={period}
+          min={precision === "year" ? 1000 : undefined}
+          max={precision === "year" ? 9998 : undefined}
+          step={precision === "year" ? 1 : undefined}
+          required
+          onChange={(event) => setPeriod(event.currentTarget.value)}
+        />
+      </label>
+    </div>
+  );
+}
 
 export function AddSavingsAccountDialog() {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -56,7 +130,13 @@ export function AddSavingsAccountDialog() {
         className="profile-dialog add-account-dialog"
         aria-labelledby={`${dialogId}-title`}
         onClick={(event) => {
-          if (event.target === event.currentTarget) closeDialog();
+          const bounds = event.currentTarget.getBoundingClientRect();
+          const outside =
+            event.clientX < bounds.left ||
+            event.clientX > bounds.right ||
+            event.clientY < bounds.top ||
+            event.clientY > bounds.bottom;
+          if (outside) closeDialog();
         }}
       >
         <div className="profile-dialog-heading">
@@ -177,7 +257,13 @@ export function AddSavingsDialog({ goals }: { goals: GoalOption[] }) {
         className="profile-dialog"
         aria-labelledby={`${dialogId}-title`}
         onClick={(event) => {
-          if (event.target === event.currentTarget) closeDialog();
+          const bounds = event.currentTarget.getBoundingClientRect();
+          const outside =
+            event.clientX < bounds.left ||
+            event.clientX > bounds.right ||
+            event.clientY < bounds.top ||
+            event.clientY > bounds.bottom;
+          if (outside) closeDialog();
         }}
       >
         <div className="profile-dialog-heading">
@@ -247,7 +333,13 @@ export function CreateSavingsPlanDialog({
         className="profile-dialog"
         aria-labelledby={`${dialogId}-title`}
         onClick={(event) => {
-          if (event.target === event.currentTarget) closeDialog();
+          const bounds = event.currentTarget.getBoundingClientRect();
+          const outside =
+            event.clientX < bounds.left ||
+            event.clientX > bounds.right ||
+            event.clientY < bounds.top ||
+            event.clientY > bounds.bottom;
+          if (outside) closeDialog();
         }}
       >
         <div className="profile-dialog-heading">
@@ -404,6 +496,7 @@ export function AddSavingsForm({ goals }: { goals: GoalOption[] }) {
                 required
               />
             </label>
+            <SavingsPeriodFields />
           </ActionForm>
         )
       ) : (
@@ -430,6 +523,7 @@ export function AddSavingsForm({ goals }: { goals: GoalOption[] }) {
               required
             />
           </label>
+          <SavingsPeriodFields />
           <label className="grid gap-1.5 text-sm font-medium">
             Note <span className="font-normal text-[var(--muted)]">(optional)</span>
             <input

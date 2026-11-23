@@ -14,13 +14,6 @@ const num = (f: FormData, k: string) => {
   const v = str(f, k);
   return v === undefined ? undefined : Number(v);
 };
-const localDate = () => {
-  const date = new Date();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${date.getFullYear()}-${month}-${day}`;
-};
-
 async function run(path: string, method: string, body: unknown | undefined, revalidate: string): Promise<FormState> {
   try {
     await api(path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -186,6 +179,7 @@ export async function createSavingsGoal(_: FormState, f: FormData) {
 export async function createOtherSaving(_: FormState, f: FormData) {
   return run('/finance/savings/other', 'POST', {
     name: str(f, 'name'), amount: num(f, 'amount'), description: str(f, 'description'),
+    period: str(f, 'period'), datePrecision: str(f, 'datePrecision'),
   }, '/dashboard/finance');
 }
 export async function updateOtherSaving(id: number, _: FormState, f: FormData) {
@@ -195,12 +189,15 @@ export async function updateOtherSaving(id: number, _: FormState, f: FormData) {
     name: str(f, 'name'),
     amount: num(f, 'amount'),
     description: String(f.get('description') ?? '').trim(),
+    period: str(f, 'period'),
+    datePrecision: str(f, 'datePrecision'),
   }, '/dashboard/finance');
 }
 export async function addSavingsContribution(id: number, _: FormState, f: FormData) {
   return run(`/finance/savings/${id}/contributions`, 'POST', {
     amount: num(f, 'amount'),
-    date: localDate(),
+    period: str(f, 'period'),
+    datePrecision: str(f, 'datePrecision'),
   }, '/dashboard/finance');
 }
 export async function updateSavingsContributionMonth(

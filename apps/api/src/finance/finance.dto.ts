@@ -2,18 +2,23 @@ import { PartialType } from '@nestjs/mapped-types';
 import { IsDateString, IsEnum, IsInt, IsNumber, IsOptional, IsPositive, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
 import { DebtDirection } from './debt.entity';
 import { SavingsAccountStatus, SavingsLogoFit, SavingsLogoScale } from './savings-goal.entity';
+import { SavingsDatePrecision } from './savings-contribution.entity';
 import { TxType } from './transaction.entity';
 
 export class CreateOtherSavingDto {
   @IsString() @MinLength(2) @MaxLength(120) name: string;
   @IsNumber({ maxDecimalPlaces: 2 }) @IsPositive() amount: number;
   @IsOptional() @IsString() description?: string;
+  @IsOptional() @IsString() period?: string;
+  @IsOptional() @IsEnum(SavingsDatePrecision) datePrecision?: SavingsDatePrecision;
 }
 
 export class UpdateOtherSavingDto {
   @IsOptional() @IsString() @MinLength(2) @MaxLength(120) name?: string;
   @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @IsPositive() amount?: number;
   @IsOptional() @IsString() description?: string | null;
+  @IsOptional() @IsString() period?: string;
+  @IsOptional() @IsEnum(SavingsDatePrecision) datePrecision?: SavingsDatePrecision;
 }
 
 export class CreateSavingsGoalDto {
@@ -48,6 +53,8 @@ export class UpdateSavingsGoalDto {
 export class CreateSavingsContributionDto {
   @IsNumber({ maxDecimalPlaces: 2 }) @IsPositive() amount: number;
   @IsOptional() @IsDateString() date?: string;
+  @IsOptional() @IsString() period?: string;
+  @IsOptional() @IsEnum(SavingsDatePrecision) datePrecision?: SavingsDatePrecision;
 }
 
 export class UpdateSavingsContributionMonthDto {

@@ -77,6 +77,16 @@ export class ResourceLocationsService implements OnModuleInit {
       }));
   }
 
+  async listAll() {
+    const settings = await this.getSettings();
+    const users = await this.users.find();
+    const owners = new Map(users.map((user) => [user.id, user.name]));
+    return settings.locations.map((location) => ({
+      ...location,
+      ownerName: location.ownerId ? owners.get(location.ownerId) ?? null : null,
+    }));
+  }
+
   async add(dto: CreateResourceLocationDto) {
     const name = this.cleanName(dto.name);
     const settings = await this.getSettings();
@@ -228,6 +238,12 @@ export class ResourceLocationsController {
   @Get()
   list(@Req() req: any) {
     return this.service.list(req.user.id, req.user.role);
+  }
+
+  @Get('manage')
+  @Roles(Role.Admin)
+  listAll() {
+    return this.service.listAll();
   }
 
   @Post()

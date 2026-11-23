@@ -2,6 +2,7 @@ import { ActionForm } from "@/components/common/ActionForm";
 import { DeleteButton, EditButton } from "@/components/common/Buttons";
 import { CurrencyInput } from "@/components/common/CurrencyInput";
 import { CurrentPasswordField } from "@/components/common/CurrentPasswordField";
+import { SavingsPeriodFields } from "@/components/savings/AddSavingsForm";
 import { SocialActivitiesTabs } from "@/components/tours/SocialActivitiesTabs";
 import {
   createExpense,
@@ -42,6 +43,22 @@ function formatDate(value: string) {
     day: "numeric",
     year: "numeric",
     timeZone: "UTC",
+  }).format(new Date(Date.UTC(year, month - 1, day)));
+}
+
+function formatSavingsPeriod(saving: OtherSaving) {
+  const date = (saving.date ?? saving.createdAt).slice(0, 10);
+  const precision = saving.datePrecision ?? "day";
+  if (precision === "year") return date.slice(0, 4);
+  const [year, month, day] = date.split("-").map(Number);
+  const options: Intl.DateTimeFormatOptions = {
+    month: precision === "month" ? "long" : "short",
+    year: "numeric",
+    timeZone: "UTC",
+    ...(precision === "day" ? { day: "numeric" } : {}),
+  };
+  return new Intl.DateTimeFormat("en-US", {
+    ...options,
   }).format(new Date(Date.UTC(year, month - 1, day)));
 }
 
@@ -128,6 +145,7 @@ export function SocialActivitiesSection({
                 required
               />
             </label>
+            <SavingsPeriodFields />
             <label className="grid gap-1.5 text-sm font-medium">
               Note <span className="optional">(optional)</span>
               <input name="description" maxLength={500} />
@@ -164,7 +182,7 @@ export function SocialActivitiesSection({
                         Note
                       </th>
                       <th scope="col" className="px-4 py-3 font-semibold">
-                        Added
+                        Period
                       </th>
                       <th scope="col" className="px-4 py-3 font-semibold">
                         Amount
@@ -187,7 +205,7 @@ export function SocialActivitiesSection({
                           {saving.description || "—"}
                         </td>
                         <td className="whitespace-nowrap px-4 py-3 text-[var(--muted)]">
-                          {formatDate(saving.createdAt)}
+                          {formatSavingsPeriod(saving)}
                         </td>
                         <td className="whitespace-nowrap px-4 py-3 font-semibold">
                           {money(Number(saving.amount))}
@@ -224,6 +242,10 @@ export function SocialActivitiesSection({
                                     required
                                   />
                                 </label>
+                                <SavingsPeriodFields
+                                  date={saving.date ?? saving.createdAt}
+                                  datePrecision={saving.datePrecision ?? "day"}
+                                />
                                 <label className="grid gap-1.5 text-sm font-medium">
                                   Note
                                   <input

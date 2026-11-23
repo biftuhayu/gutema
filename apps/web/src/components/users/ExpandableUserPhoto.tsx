@@ -181,7 +181,13 @@ export function ExpandableUserPhoto({
         className="profile-photo-lightbox"
         aria-label={`${name}'s profile photo`}
         onClick={(event) => {
-          if (event.target === event.currentTarget) dialogRef.current?.close();
+          const bounds = event.currentTarget.getBoundingClientRect();
+          const outside =
+            event.clientX < bounds.left ||
+            event.clientX > bounds.right ||
+            event.clientY < bounds.top ||
+            event.clientY > bounds.bottom;
+          if (outside) dialogRef.current?.close();
         }}
       >
         <button

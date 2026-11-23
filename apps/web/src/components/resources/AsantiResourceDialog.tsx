@@ -38,7 +38,13 @@ export function AsantiResourceDialog({
         className="profile-dialog"
         aria-labelledby={`${dialogId}-title`}
         onClick={(event) => {
-          if (event.target === event.currentTarget) closeDialog();
+          const bounds = event.currentTarget.getBoundingClientRect();
+          const outside =
+            event.clientX < bounds.left ||
+            event.clientX > bounds.right ||
+            event.clientY < bounds.top ||
+            event.clientY > bounds.bottom;
+          if (outside) closeDialog();
         }}
       >
         <div className="profile-dialog-heading">

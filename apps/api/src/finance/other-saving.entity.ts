@@ -1,5 +1,6 @@
 import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn } from 'typeorm';
 import { decimal } from '../common/crud.service';
+import { SavingsDatePrecision } from './savings-contribution.entity';
 
 @Entity('other_savings')
 export class OtherSaving {
@@ -9,5 +10,7 @@ export class OtherSaving {
   @Column({ type: 'varchar', nullable: true }) description: string | null;
   @Column({ type: 'int', nullable: true }) createdById: number | null;
   @Column({ default: '' }) createdBy: string;
+  @Column({ type: 'date', nullable: true }) date: string | null;
+  @Column({ type: 'enum', enum: SavingsDatePrecision, nullable: true }) datePrecision: SavingsDatePrecision | null;
   @CreateDateColumn() createdAt: Date;
 }

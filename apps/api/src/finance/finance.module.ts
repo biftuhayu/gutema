@@ -10,7 +10,7 @@ import { Role } from '../common/roles';
 import { CreateDebtDto, CreateDebtPaymentDto, CreateOtherSavingDto, CreateSavingsContributionDto, CreateSavingsGoalDto, CreateTransactionDto, UpdateDebtDto, UpdateOtherSavingDto, UpdateSavingsAccountDto, UpdateSavingsContributionMonthDto, UpdateSavingsGoalDto, UpdateTransactionDto } from './finance.dto';
 import { Debt } from './debt.entity';
 import { DebtPayment } from './debt-payment.entity';
-import { SavingsContribution } from './savings-contribution.entity';
+import { SavingsContribution, SavingsDatePrecision } from './savings-contribution.entity';
 import { OtherSaving } from './other-saving.entity';
 import { SavingsGoal } from './savings-goal.entity';
 import { Transaction, TxType } from './transaction.entity';
@@ -139,13 +139,17 @@ export class FinanceService extends CrudService<Transaction> {
   }
 
   listOtherSavings() {
-    return this.otherSavingsRepo.find({ order: { createdAt: 'DESC', id: 'DESC' } });
+    return this.otherSavingsRepo.find({ order: { date: 'DESC', createdAt: 'DESC', id: 'DESC' } });
   }
 
   createOtherSaving(data: CreateOtherSavingDto, createdById: number, createdBy: string) {
+    const period = this.normalizeSavingsPeriod(data.period, data.datePrecision);
     return this.otherSavingsRepo.save(this.otherSavingsRepo.create({
-      ...data,
+      name: data.name,
+      amount: data.amount,
       description: data.description ?? null,
+      date: period.date,
+      datePrecision: period.datePrecision,
       createdById,
       createdBy,
     }));
@@ -157,6 +161,14 @@ export class FinanceService extends CrudService<Transaction> {
     if (data.name !== undefined) saving.name = data.name.trim();
     if (data.amount !== undefined) saving.amount = data.amount;
     if (data.description !== undefined) saving.description = data.description?.trim() || null;
+    if (data.period !== undefined || data.datePrecision !== undefined) {
+      const datePrecision = data.datePrecision ?? saving.datePrecision ?? SavingsDatePrecision.Day;
+      const existingDate = saving.date ?? saving.createdAt.toISOString().slice(0, 10);
+      const period = data.period ?? this.savingsPeriodInput(existingDate, datePrecision);
+      const normalized = this.normalizeSavingsPeriod(period, datePrecision);
+      saving.date = normalized.date;
+      saving.datePrecision = normalized.datePrecision;
+    }
     return this.otherSavingsRepo.save(saving);
   }
 
@@ -236,7 +248,13 @@ export class FinanceService extends CrudService<Transaction> {
     return this.savingsRepo.save(goal);
   }
 
-  async addSavingsContribution(id: number, amount: number, date: string) {
+  async addSavingsContribution(
+    id: number,
+    amount: number,
+    period: string | undefined,
+    datePrecision?: SavingsDatePrecision,
+  ) {
+    const normalized = this.normalizeSavingsPeriod(period, datePrecision);
     return this.contributionsRepo.manager.transaction(async (manager) => {
       const savingsRepo = manager.getRepository(SavingsGoal);
       const goal = await savingsRepo.findOne({ where: { id } });
@@ -246,7 +264,8 @@ export class FinanceService extends CrudService<Transaction> {
       await manager.getRepository(SavingsContribution).save({
         savingsGoalId: id,
         amount,
-        date,
+        date: normalized.date,
+        datePrecision: normalized.datePrecision,
       });
 
       const updatedGoal = await savingsRepo.findOne({ where: { id } });
@@ -264,7 +283,14 @@ export class FinanceService extends CrudService<Transaction> {
     const nextMonth = new Date(Date.UTC(year, monthNumber, 1))
       .toISOString()
       .slice(0, 10);
-    return this.updateSavingsContributionRange(id, `${month}-01`, nextMonth, amount);
+    return this.updateSavingsContributionRange(
+      id,
+      `${month}-01`,
+      nextMonth,
+      amount,
+      SavingsDatePrecision.Month,
+      true,
+    );
   }
 
   async updateSavingsContributionYear(id: number, year: string, amount: number) {
@@ -278,6 +304,7 @@ export class FinanceService extends CrudService<Transaction> {
       `${year}-01-01`,
       `${yearNumber + 1}-01-01`,
       amount,
+      SavingsDatePrecision.Year,
     );
   }
 
@@ -286,6 +313,8 @@ export class FinanceService extends CrudService<Transaction> {
     startDate: string,
     endDate: string,
     amount: number,
+    emptyPeriodPrecision: SavingsDatePrecision,
+    excludeYearPrecision = false,
   ) {
     return this.contributionsRepo.manager.transaction(async (manager) => {
       const savingsRepo = manager.getRepository(SavingsGoal);
@@ -293,14 +322,20 @@ export class FinanceService extends CrudService<Transaction> {
       if (!goal) throw new NotFoundException('Savings goal not found');
 
       const contributionsRepo = manager.getRepository(SavingsContribution);
-      const contributions = await contributionsRepo
+      const contributionsQuery = contributionsRepo
         .createQueryBuilder('contribution')
         .where('contribution.savingsGoalId = :id', { id })
         .andWhere('contribution.date >= :startDate', { startDate })
         .andWhere('contribution.date < :endDate', { endDate })
         .orderBy('contribution.date', 'DESC')
-        .addOrderBy('contribution.id', 'DESC')
-        .getMany();
+        .addOrderBy('contribution.id', 'DESC');
+      if (excludeYearPrecision) {
+        contributionsQuery.andWhere(
+          'contribution.datePrecision != :yearPrecision',
+          { yearPrecision: SavingsDatePrecision.Year },
+        );
+      }
+      const contributions = await contributionsQuery.getMany();
       const currentAmountCents = contributions.reduce(
         (total, contribution) =>
           total + Math.round(Number(contribution.amount) * 100),
@@ -321,6 +356,7 @@ export class FinanceService extends CrudService<Transaction> {
               savingsGoalId: id,
               amount: differenceCents / 100,
               date: startDate,
+              datePrecision: emptyPeriodPrecision,
             }),
           );
         }
@@ -361,17 +397,74 @@ export class FinanceService extends CrudService<Transaction> {
       .createQueryBuilder('contribution')
       .select('contribution.savingsGoalId', 'accountId')
       .addSelect("DATE_FORMAT(contribution.date, '%Y-%m')", 'month')
+      .addSelect('contribution.datePrecision', 'datePrecision')
       .addSelect('SUM(contribution.amount)', 'amount')
       .groupBy('contribution.savingsGoalId')
       .addGroupBy('month')
+      .addGroupBy('contribution.datePrecision')
       .orderBy('month', 'ASC')
-      .getRawMany<{ accountId: string; month: string; amount: string }>();
+      .getRawMany<{ accountId: string; month: string; datePrecision: SavingsDatePrecision; amount: string }>();
 
-    return rows.map(({ accountId, month, amount }) => ({
+    return rows.map(({ accountId, month, datePrecision, amount }) => ({
       accountId: Number(accountId),
       month,
+      datePrecision,
       amount: Number(amount),
     }));
+  }
+
+  private normalizeSavingsPeriod(
+    period?: string,
+    datePrecision?: SavingsDatePrecision,
+  ): { date: string; datePrecision: SavingsDatePrecision } {
+    if (period === undefined && datePrecision === undefined) {
+      return {
+        date: new Date().toISOString().slice(0, 10),
+        datePrecision: SavingsDatePrecision.Day,
+      };
+    }
+    const precision = datePrecision ?? SavingsDatePrecision.Day;
+    if (!period) {
+      throw new BadRequestException('Choose a period and its precision.');
+    }
+
+    if (precision === SavingsDatePrecision.Day) {
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(period);
+      if (!match) throw new BadRequestException('Enter a valid savings date.');
+      const [, year, month, day] = match;
+      const parsed = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+      if (
+        Number(year) < 1000
+        || Number(year) > 9998
+        || parsed.toISOString().slice(0, 10) !== period
+      ) {
+        throw new BadRequestException('Enter a valid savings date.');
+      }
+      return { date: period, datePrecision: precision };
+    }
+
+    if (precision === SavingsDatePrecision.Month) {
+      const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(period);
+      if (!match || Number(match[1]) < 1000 || Number(match[1]) > 9998) {
+        throw new BadRequestException('Enter a valid savings month.');
+      }
+      return { date: `${period}-01`, datePrecision: precision };
+    }
+
+    if (precision === SavingsDatePrecision.Year) {
+      if (!/^\d{4}$/.test(period) || Number(period) < 1000 || Number(period) > 9998) {
+        throw new BadRequestException('Enter a valid savings year.');
+      }
+      return { date: `${period}-01-01`, datePrecision: precision };
+    }
+
+    throw new BadRequestException('Choose a valid savings period.');
+  }
+
+  private savingsPeriodInput(date: string, datePrecision: SavingsDatePrecision) {
+    if (datePrecision === SavingsDatePrecision.Year) return date.slice(0, 4);
+    if (datePrecision === SavingsDatePrecision.Month) return date.slice(0, 7);
+    return date.slice(0, 10);
   }
 
   createTransaction(data: CreateTransactionDto, createdById: number, createdBy: string) {
@@ -564,7 +657,12 @@ export class FinanceController {
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: CreateSavingsContributionDto,
   ) {
-    return this.svc.addSavingsContribution(id, dto.amount, dto.date ?? new Date().toISOString().slice(0, 10));
+    return this.svc.addSavingsContribution(
+      id,
+      dto.amount,
+      dto.period ?? dto.date,
+      dto.datePrecision,
+    );
   }
 
   @Patch('savings/:id/contributions/:month') @Roles(Role.Admin, Role.Operator)

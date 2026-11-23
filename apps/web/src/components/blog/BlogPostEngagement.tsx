@@ -131,7 +131,13 @@ export function BlogPostEngagement({
         className="blog-discussion-dialog"
         aria-labelledby="blog-discussion-dialog-title"
         onClick={(event) => {
-          if (event.target === event.currentTarget) dialogRef.current?.close();
+          const bounds = event.currentTarget.getBoundingClientRect();
+          const outside =
+            event.clientX < bounds.left ||
+            event.clientX > bounds.right ||
+            event.clientY < bounds.top ||
+            event.clientY > bounds.bottom;
+          if (outside) dialogRef.current?.close();
         }}
       >
         <header className="blog-discussion-dialog-header">

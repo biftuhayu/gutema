@@ -83,11 +83,13 @@ export type SavingsGoal = {
 };
 export type SavingsLogoFit = 'contain' | 'cover';
 export type SavingsLogoScale = 'small' | 'normal' | 'large';
+export type SavingsDatePrecision = 'day' | 'month' | 'year';
 export type SavingsContributionMonth = {
-  accountId: number; month: string; amount: number;
+  accountId: number; month: string; datePrecision: SavingsDatePrecision; amount: number;
 };
 export type OtherSaving = {
   id: number; name: string; amount: number; description: string | null;
+  date: string | null; datePrecision: SavingsDatePrecision | null;
   createdBy: string; createdById?: number | null; createdAt: string;
 };
 export type DebtDirection = 'borrowed' | 'lent';

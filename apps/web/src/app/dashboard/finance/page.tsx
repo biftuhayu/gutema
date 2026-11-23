@@ -3,6 +3,7 @@ import {
   AddSavingsAccountDialog,
   AddSavingsDialog,
   CreateSavingsPlanDialog,
+  SavingsPeriodFields,
 } from "@/components/savings/AddSavingsForm";
 import { ActionForm } from "@/components/common/ActionForm";
 import { DeleteButton, EditButton, ResetButton } from "@/components/common/Buttons";
@@ -13,6 +14,7 @@ import { ExpenseSectionTabs } from "@/components/finance/ExpenseSectionTabs";
 import { ExpenseActivityCharts } from "@/components/finance/ExpenseActivityCharts";
 import { FinanceSectionNav } from "@/components/finance/FinanceSectionNav";
 import { IncomeExportButtons } from "@/components/finance/IncomeExportButtons";
+import { GraphExpandButton } from "@/components/common/GraphExpandButton";
 import { InvestmentIdeasSection } from "@/components/tours/InvestmentIdeasSection";
 import { SavingsAnalysis } from "@/components/savings/SavingsAnalysis";
 import { SavingsAccountLogo } from "@/components/savings/SavingsAccountLogo";
@@ -589,6 +591,7 @@ export default async function FinancePage({
           className="panel expense-trend-panel"
           id="monthly-activity"
           aria-labelledby="expense-trend-title"
+          data-expandable-graph
         >
           <div className="trend-heading">
             <div>
@@ -598,9 +601,12 @@ export default async function FinancePage({
                 Expenses recorded each day in {monthLabel}.
               </p>
             </div>
-            <span className="trend-legend">
-              <span aria-hidden="true" /> Daily expenses
-            </span>
+            <div className="graph-card-heading">
+              <span className="trend-legend">
+                <span aria-hidden="true" /> Daily expenses
+              </span>
+              <GraphExpandButton />
+            </div>
           </div>
           <div className="trend-chart-scroll">
             <svg
@@ -683,6 +689,7 @@ export default async function FinancePage({
           <section
             className="expense-category-breakdown"
             aria-labelledby="expense-category-title"
+            data-expandable-graph
           >
             <div className="expense-category-heading">
               <div>
@@ -697,7 +704,10 @@ export default async function FinancePage({
                   .
                 </p>
               </div>
-              <span>{expenseCategorySlices.length} categories</span>
+              <div className="graph-card-heading">
+                <span>{expenseCategorySlices.length} categories</span>
+                <GraphExpandButton />
+              </div>
             </div>
             <div className="expense-category-content">
               <div
@@ -1115,12 +1125,14 @@ export default async function FinancePage({
             <section
               className="income-monthly-panel"
               aria-labelledby="income-monthly-title"
+              data-expandable-graph
             >
-              <div className="trend-heading">
+              <div className="trend-heading graph-card-heading">
                 <div>
                   <p className="eyebrow">INCOME TREND</p>
                   <h2 id="income-monthly-title">Monthly income</h2>
                 </div>
+                <GraphExpandButton />
               </div>
               {incomePoints.length === 0 ? (
                 <p className="empty">No income has been recorded yet.</p>
@@ -1186,17 +1198,20 @@ export default async function FinancePage({
                   </svg>
                 </div>
               )}
-              <div className="income-source-share">
-                <div>
-                  <p className="eyebrow">INCOME MIX</p>
-                  <h3>Share by source</h3>
-                  {incomeCategorySlices.length > 0 && (
-                    <p className="income-source-insight">
-                      Top source:{" "}
-                      <strong>{incomeCategorySlices[0].category}</strong> (
-                      {incomeCategorySlices[0].share.toFixed(1)}% of income)
-                    </p>
-                  )}
+              <div className="income-source-share" data-expandable-graph>
+                <div className="graph-card-heading">
+                  <div>
+                    <p className="eyebrow">INCOME MIX</p>
+                    <h3>Share by source</h3>
+                    {incomeCategorySlices.length > 0 && (
+                      <p className="income-source-insight">
+                        Top source:{" "}
+                        <strong>{incomeCategorySlices[0].category}</strong> (
+                        {incomeCategorySlices[0].share.toFixed(1)}% of income)
+                      </p>
+                    )}
+                  </div>
+                  <GraphExpandButton />
                 </div>
                 {incomeCategorySlices.length === 0 ? (
                   <p className="empty">No income sources to compare yet.</p>
@@ -1243,9 +1258,15 @@ export default async function FinancePage({
             <section
               className="income-category-panel"
               aria-labelledby="income-category-title"
+              data-expandable-graph
             >
-              <p className="eyebrow">INCOME SOURCES</p>
-              <h2 id="income-category-title">Income by category</h2>
+              <div className="graph-card-heading">
+                <div>
+                  <p className="eyebrow">INCOME SOURCES</p>
+                  <h2 id="income-category-title">Income by category</h2>
+                </div>
+                <GraphExpandButton />
+              </div>
               {summary.incomeByCategory.length === 0 ? (
                 <p className="empty">No income has been recorded yet.</p>
               ) : (
@@ -1410,6 +1431,7 @@ export default async function FinancePage({
                                           required
                                         />
                                       </label>
+                                      <SavingsPeriodFields />
                                     </ActionForm>
                                   )}
                                   {goal.targetDate && (

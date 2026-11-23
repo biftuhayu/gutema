@@ -51,7 +51,13 @@ export function EditButton({
         aria-labelledby={title ? `${dialogId}-title` : undefined}
         aria-label={!title ? eyebrow || 'Edit dialog' : undefined}
         onClick={(event) => {
-          if (event.target === event.currentTarget) closeDialog();
+          const bounds = event.currentTarget.getBoundingClientRect();
+          const outside =
+            event.clientX < bounds.left ||
+            event.clientX > bounds.right ||
+            event.clientY < bounds.top ||
+            event.clientY > bounds.bottom;
+          if (outside) closeDialog();
         }}
       >
         <div className="profile-dialog-heading">
@@ -116,7 +122,13 @@ export function DeleteButton({
         aria-labelledby={`${dialogId}-title`}
         aria-describedby={`${dialogId}-description`}
         onClick={(event) => {
-          if (event.target === event.currentTarget) closeDialog();
+          const bounds = event.currentTarget.getBoundingClientRect();
+          const outside =
+            event.clientX < bounds.left ||
+            event.clientX > bounds.right ||
+            event.clientY < bounds.top ||
+            event.clientY > bounds.bottom;
+          if (outside) closeDialog();
         }}
       >
         <div className="profile-dialog-heading">
@@ -206,7 +218,13 @@ export function ResetButton({
         aria-labelledby={`${dialogId}-title`}
         aria-describedby={`${dialogId}-description`}
         onClick={(event) => {
-          if (event.target === event.currentTarget) closeDialog();
+          const bounds = event.currentTarget.getBoundingClientRect();
+          const outside =
+            event.clientX < bounds.left ||
+            event.clientX > bounds.right ||
+            event.clientY < bounds.top ||
+            event.clientY > bounds.bottom;
+          if (outside) closeDialog();
         }}
       >
         <div className="profile-dialog-heading">
