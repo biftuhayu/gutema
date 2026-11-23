@@ -504,24 +504,33 @@ export class FinanceService extends CrudService<Transaction> {
   }
 
   async summary() {
-    const totals = await this.repo
-      .createQueryBuilder('t')
-      .select('t.type', 'type')
-      .addSelect('SUM(t.amount)', 'total')
-      .groupBy('t.type')
-      .getRawMany();
+    const [totals, monthlyRaw, incomeByCategory] = await Promise.all([
+      this.repo
+        .createQueryBuilder('t')
+        .select('t.type', 'type')
+        .addSelect('SUM(t.amount)', 'total')
+        .groupBy('t.type')
+        .getRawMany(),
+      this.repo
+        .createQueryBuilder('t')
+        .select("DATE_FORMAT(t.date, '%Y-%m')", 'month')
+        .addSelect('t.type', 'type')
+        .addSelect('SUM(t.amount)', 'total')
+        .groupBy('month')
+        .addGroupBy('t.type')
+        .orderBy('month', 'DESC')
+        .limit(24)
+        .getRawMany(),
+      this.repo
+        .createQueryBuilder('t')
+        .select('t.category', 'category')
+        .addSelect('SUM(t.amount)', 'total')
+        .where('t.type = :type', { type: 'income' })
+        .groupBy('t.category')
+        .orderBy('total', 'DESC')
+        .getRawMany(),
+    ]);
     const sum = (type: string) => Number(totals.find((r) => r.type === type)?.total ?? 0);
-
-    const monthlyRaw = await this.repo
-      .createQueryBuilder('t')
-      .select("DATE_FORMAT(t.date, '%Y-%m')", 'month')
-      .addSelect('t.type', 'type')
-      .addSelect('SUM(t.amount)', 'total')
-      .groupBy('month')
-      .addGroupBy('t.type')
-      .orderBy('month', 'DESC')
-      .limit(24)
-      .getRawMany();
 
     const byMonth = new Map<string, { month: string; income: number; expense: number }>();
     for (const r of monthlyRaw) {
@@ -529,15 +538,6 @@ export class FinanceService extends CrudService<Transaction> {
       row[r.type as 'income' | 'expense'] = Number(r.total);
       byMonth.set(r.month, row);
     }
-
-    const incomeByCategory = await this.repo
-      .createQueryBuilder('t')
-      .select('t.category', 'category')
-      .addSelect('SUM(t.amount)', 'total')
-      .where('t.type = :type', { type: 'income' })
-      .groupBy('t.category')
-      .orderBy('total', 'DESC')
-      .getRawMany();
 
     return {
       income: sum('income'),

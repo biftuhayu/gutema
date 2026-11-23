@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Nav } from '@/components/common/Nav';
 import { ProfilePhoto } from '@/components/common/ProfilePhoto';
+import { SiteLogo } from '@/components/common/SiteLogo';
 import { SocialMediaButton } from '@/components/common/SocialMediaButton';
 import { api, getMe } from '@/lib/api';
 import type { BlogSettings, SocialMediaSettings } from '@app/types';
@@ -45,13 +46,16 @@ export default async function DashboardLayout({ children }: { children: React.Re
     <div className="shell">
       <header className="dashboard-topbar">
         <div className="dashboard-header-inner">
+          <Link href="/dashboard" className="dashboard-brand" aria-label="Gutema dashboard">
+            <SiteLogo className="dashboard-brand-logo" />
+          </Link>
+          <Nav links={links} moreLinks={moreLinks} name={me.name} role={me.role} />
           <div className="dashboard-user">
             <Link href="/dashboard" className="dashboard-user-link" aria-label="Dashboard">
               <ProfilePhoto name={me.name} src="/dashboard/profile/photo" className="dashboard-user-photo" />
             </Link>
             <span>{me.name}</span>
           </div>
-          <Nav links={links} moreLinks={moreLinks} name={me.name} role={me.role} />
         </div>
       </header>
       <main className="main">

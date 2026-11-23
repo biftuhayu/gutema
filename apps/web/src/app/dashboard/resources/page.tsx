@@ -499,11 +499,19 @@ export default async function ResourcesPage() {
   const configuredLocations = new Set(
     locations.map((location) => location.name.trim().toLowerCase()),
   );
-  const unassignedResources = resources.filter(
-    (resource) =>
-      !resource.location ||
-      !configuredLocations.has(resource.location.trim().toLowerCase()),
-  );
+  const resourcesByLocation = new Map<string, Resource[]>();
+  const unassignedResources: Resource[] = [];
+  for (const resource of resources) {
+    const locationKey = resource.location?.trim().toLowerCase();
+    if (!locationKey || !configuredLocations.has(locationKey)) {
+      unassignedResources.push(resource);
+      continue;
+    }
+
+    const locationResources = resourcesByLocation.get(locationKey);
+    if (locationResources) locationResources.push(resource);
+    else resourcesByLocation.set(locationKey, [resource]);
+  }
 
   return (
     <div className="finance-layout resource-layout">
@@ -545,11 +553,8 @@ export default async function ResourcesPage() {
           />
         )}
         {locations.map(({ name: locationName }, index) => {
-          const locationResources = resources.filter(
-            (resource) =>
-              resource.location?.trim().toLowerCase() ===
-              locationName.trim().toLowerCase(),
-          );
+          const locationResources =
+            resourcesByLocation.get(locationName.trim().toLowerCase()) ?? [];
           const analysis = buildResourceAnalysis(locationResources);
           const idPrefix = `resource-location-${index}`;
           return (

@@ -86,12 +86,38 @@ export class ToursService extends CrudService<Tour> {
     const sum = (type: string) => Number(rows.find((r) => r.type === type)?.total ?? 0);
     return { income: sum('income'), expense: sum('expense'), profit: sum('income') - sum('expense') };
   }
+
+  async moneySummary() {
+    const rows = await this.tx
+      .createQueryBuilder('t')
+      .select('t.tourId', 'tourId')
+      .addSelect('t.type', 'type')
+      .addSelect('SUM(t.amount)', 'total')
+      .where('t.tourId IS NOT NULL')
+      .groupBy('t.tourId')
+      .addGroupBy('t.type')
+      .getRawMany<{ tourId: number | string; type: string; total: string | null }>();
+    const totals = new Map<number, { income: number; expense: number }>();
+    for (const row of rows) {
+      const tourId = Number(row.tourId);
+      const total = totals.get(tourId) ?? { income: 0, expense: 0 };
+      if (row.type === 'income') total.income = Number(row.total);
+      if (row.type === 'expense') total.expense = Number(row.total);
+      totals.set(tourId, total);
+    }
+    return [...totals].map(([tourId, total]) => ({
+      tourId,
+      ...total,
+      profit: total.income - total.expense,
+    }));
+  }
 }
 
 @Controller('tours')
 export class ToursController {
   constructor(private svc: ToursService) {}
   @Get() list(@Req() req: any) { return this.svc.list(req.user.id, req.user.role); }
+  @Get('money-summary') moneySummary() { return this.svc.moneySummary(); }
   @Get(':id') one(@Param('id', ParseIntPipe) id: number, @Req() req: any) {
     return this.svc.oneForUser(id, req.user.id, req.user.role);
   }

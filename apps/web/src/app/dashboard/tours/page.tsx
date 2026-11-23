@@ -32,14 +32,18 @@ function ToursTable({ entries, role }: { entries: { tour: Tour; profit: number }
 }
 
 export default async function ToursPage() {
-  const [me, tours, resources, visitedPlaces] = await Promise.all([
+  const [me, tours, resources, visitedPlaces, tourMoney] = await Promise.all([
     getMe(),
     api<Tour[]>('/tours'),
     api<Resource[]>('/resources'),
     api<VisitedPlace[]>('/visited-places'),
+    api<{ tourId: number; profit: number }[]>('/tours/money-summary'),
   ]);
-  const tourProfits = await Promise.all(tours.map((tour) => api<{ profit: number }>(`/tours/${tour.id}/money`).then((result) => result.profit)));
-  const entries = tours.map((tour, index) => ({ tour, profit: tourProfits[index] }));
+  const tourProfits = new Map(tourMoney.map(({ tourId, profit }) => [tourId, profit]));
+  const entries = tours.map((tour) => ({
+    tour,
+    profit: tourProfits.get(tour.id) ?? 0,
+  }));
   const overviewTours = entries.filter(({ tour }) => tour.status !== 'completed');
   const visitedTours = entries.filter(({ tour }) => tour.status === 'completed');
 

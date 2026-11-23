@@ -1,10 +1,9 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { SliderPhoto } from '@app/types';
 
-export function BlogSlider({ slides, manageHref }: { slides: SliderPhoto[]; manageHref?: string }) {
+export function BlogSlider({ slides }: { slides: SliderPhoto[] }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -32,16 +31,6 @@ export function BlogSlider({ slides, manageHref }: { slides: SliderPhoto[]; mana
 
   return (
     <section className="blog-slider panel" aria-label="Featured photos" aria-roledescription="carousel">
-      <header className="blog-slider-heading">
-        <div>
-          <p className="eyebrow">FEATURED MOMENTS</p>
-        </div>
-        {manageHref && (
-          <Link className="blog-slider-manage" href={manageHref}>
-            Manage slides <span aria-hidden="true">↗</span>
-          </Link>
-        )}
-      </header>
       <article className="blog-slider-slide" aria-live="polite">
         <div className="blog-slider-photo-frame">
           <img

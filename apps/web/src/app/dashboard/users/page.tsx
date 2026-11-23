@@ -9,16 +9,6 @@ type UserActivity = {
   resources: number;
 };
 
-function isCreatedBy(
-  createdById: number | null | undefined,
-  legacyName: string | null | undefined,
-  user: User,
-) {
-  return createdById != null
-    ? createdById === user.id
-    : legacyName === user.name;
-}
-
 export default async function UsersPage() {
   const [users, expenses, posts, tours, resources] = await Promise.all([
     api<User[]>("/users"),
@@ -27,20 +17,64 @@ export default async function UsersPage() {
     api<Tour[]>("/tours"),
     api<Resource[]>("/resources"),
   ]);
+  const activityByUser = new Map<number, UserActivity>(
+    users.map((user) => [
+      user.id,
+      { expenses: 0, posts: 0, tours: 0, resources: 0 },
+    ]),
+  );
+  const legacyActivityByName = new Map<
+    string,
+    Pick<UserActivity, "expenses" | "posts">
+  >();
+  const addUserActivity = (userId: number, activity: keyof UserActivity) => {
+    const userActivity = activityByUser.get(userId);
+    if (userActivity) userActivity[activity] += 1;
+  };
+  const addLegacyActivity = (
+    name: string | null | undefined,
+    activity: "expenses" | "posts",
+  ) => {
+    if (name == null) return;
+    const userActivity = legacyActivityByName.get(name) ?? {
+      expenses: 0,
+      posts: 0,
+    };
+    userActivity[activity] += 1;
+    legacyActivityByName.set(name, userActivity);
+  };
+
+  for (const expense of expenses) {
+    if (expense.createdById != null)
+      addUserActivity(expense.createdById, "expenses");
+    else addLegacyActivity(expense.createdBy, "expenses");
+  }
+  for (const post of posts) {
+    if (post.createdById != null) addUserActivity(post.createdById, "posts");
+    else addLegacyActivity(post.authorName, "posts");
+  }
+  for (const tour of tours) {
+    if (tour.createdById != null) addUserActivity(tour.createdById, "tours");
+  }
+  for (const resource of resources) {
+    if (resource.createdById != null)
+      addUserActivity(resource.createdById, "resources");
+  }
+
   const roleCount = (role: Role) =>
     users.filter((user) => user.role === role).length;
   const activeCount = users.filter((user) => user.active).length;
 
-  const activityFor = (user: User): UserActivity => ({
-    expenses: expenses.filter((item) =>
-      isCreatedBy(item.createdById, item.createdBy, user),
-    ).length,
-    posts: posts.filter((item) =>
-      isCreatedBy(item.createdById, item.authorName, user),
-    ).length,
-    tours: tours.filter((item) => item.createdById === user.id).length,
-    resources: resources.filter((item) => item.createdById === user.id).length,
-  });
+  const activityFor = (user: User): UserActivity => {
+    const activity = activityByUser.get(user.id);
+    if (!activity) throw new Error(`Missing activity counters for user ${user.id}.`);
+    const legacyActivity = legacyActivityByName.get(user.name);
+    return {
+      ...activity,
+      expenses: activity.expenses + (legacyActivity?.expenses ?? 0),
+      posts: activity.posts + (legacyActivity?.posts ?? 0),
+    };
+  };
 
   return (
     <>

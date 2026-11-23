@@ -1,16 +1,58 @@
 import type { Metadata } from 'next';
 import { API_URL } from '@/lib/api';
-import { Bricolage_Grotesque, Figtree } from 'next/font/google';
+import {
+  Bebas_Neue,
+  Caveat,
+  Dancing_Script,
+  Inter,
+  Lora,
+  Manrope,
+  Merriweather,
+  Oswald,
+  Pacifico,
+  Patrick_Hand,
+  Roboto,
+  UnifrakturCook,
+  UnifrakturMaguntia,
+} from 'next/font/google';
 import { ThemeProvider } from '@/components/common/ThemeProvider';
 import './globals.css';
 
-const display = Bricolage_Grotesque({ subsets: ['latin'], variable: '--font-display' });
-const body = Figtree({ subsets: ['latin'], variable: '--font-body' });
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
+const manrope = Manrope({ subsets: ['latin'], variable: '--font-manrope' });
+const roboto = Roboto({ weight: ['400', '500', '700'], subsets: ['latin'], variable: '--font-roboto', preload: false });
+const lora = Lora({ weight: ['400', '500', '600', '700'], subsets: ['latin'], variable: '--font-lora', preload: false });
+const merriweather = Merriweather({ weight: ['400', '700'], subsets: ['latin'], variable: '--font-merriweather', preload: false });
+const dancingScript = Dancing_Script({ weight: ['400', '500', '600', '700'], subsets: ['latin'], variable: '--font-dancing-script', preload: false });
+const pacifico = Pacifico({ weight: '400', subsets: ['latin'], variable: '--font-pacifico', preload: false });
+const caveat = Caveat({ weight: ['400', '500', '600', '700'], subsets: ['latin'], variable: '--font-caveat', preload: false });
+const patrickHand = Patrick_Hand({ weight: '400', subsets: ['latin'], variable: '--font-patrick-hand', preload: false });
+const oswald = Oswald({ weight: ['400', '500', '600', '700'], subsets: ['latin'], variable: '--font-oswald', preload: false });
+const bebasNeue = Bebas_Neue({ weight: '400', subsets: ['latin'], variable: '--font-bebas-neue', preload: false });
+const unifrakturCook = UnifrakturCook({ weight: '700', subsets: ['latin'], variable: '--font-unifraktur-cook', preload: false });
+const unifrakturMaguntia = UnifrakturMaguntia({ weight: '400', subsets: ['latin'], variable: '--font-unifraktur-maguntia', preload: false });
+const fontVariables = [
+  inter,
+  manrope,
+  roboto,
+  lora,
+  merriweather,
+  dancingScript,
+  pacifico,
+  caveat,
+  patrickHand,
+  oswald,
+  bebasNeue,
+  unifrakturCook,
+  unifrakturMaguntia,
+].map((font) => font.variable).join(' ');
 
 export async function generateMetadata(): Promise<Metadata> {
   let version = 'default';
   try {
-    const response = await fetch(`${API_URL}/blog/logo/version`, { cache: 'no-store' });
+    const response = await fetch(`${API_URL}/blog/logo/version`, {
+      next: { revalidate: 300, tags: ['site-logo-version'] },
+    });
     if (!response.ok) throw new Error(`Logo version request failed (${response.status}).`);
     const result = await response.json() as { version: string };
     version = encodeURIComponent(result.version);
@@ -33,7 +75,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable}`}>
+    <html lang="en" className={fontVariables}>
       <body className="isolate min-h-dvh bg-[var(--bg)]">
         <ThemeProvider>
           <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">

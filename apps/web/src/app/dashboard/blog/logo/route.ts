@@ -1,4 +1,5 @@
 import { API_URL, getToken } from '@/lib/api';
+import { revalidateTag } from 'next/cache';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -42,6 +43,7 @@ export async function POST(request: Request) {
       signal: AbortSignal.timeout(30_000),
     });
     if (response.ok) {
+      revalidateTag('site-logo-version');
       if (!(favicon instanceof File)) {
         return Response.json(
           { message: 'Logo was saved, but the project favicon could not be updated.' },

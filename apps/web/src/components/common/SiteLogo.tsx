@@ -8,7 +8,7 @@ export function SiteLogo({ className }: { className: string }) {
   return (
     <span className={className} aria-hidden="true">
       {available ? (
-        <img src="/blog/logo" alt="" onError={() => setAvailable(false)} />
+        <img src="/favicon.ico" alt="" onError={() => setAvailable(false)} />
       ) : (
         <span>G</span>
       )}

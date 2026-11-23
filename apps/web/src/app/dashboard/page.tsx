@@ -4,8 +4,8 @@ import { api, getMe, money } from '@/lib/api';
 import type { Resource, SliderPhoto, Summary, Tour } from '@app/types';
 
 export default async function Overview() {
-  const me = await getMe();
-  const [summary, resources, tours, slides] = await Promise.all([
+  const [me, summary, resources, tours, slides] = await Promise.all([
+    getMe(),
     api<Summary>('/finance/summary'),
     api<Resource[]>('/resources'),
     api<Tour[]>('/tours'),
@@ -20,10 +20,7 @@ export default async function Overview() {
   return (
     <>
       {slides.length > 0 ? (
-        <BlogSlider
-          slides={slides}
-          manageHref={me.role === 'admin' ? '/dashboard/blog/slider/dashboard' : undefined}
-        />
+        <BlogSlider slides={slides} />
       ) : (
         <section className="panel dashboard-slider-empty">
           <div>

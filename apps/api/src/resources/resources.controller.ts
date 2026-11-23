@@ -20,13 +20,20 @@ export class ResourcesService extends CrudService<Resource> {
   listForUser(userId: number, role: string) {
     if (role === Role.Admin) return this.findAll({ order: { createdAt: 'DESC' } });
     return this.locations.ownedNames(userId).then(async (names) => {
-      const ownedNames = new Set(names.map((name) => name.trim().toLowerCase()));
-      const resources = await this.findAll({ order: { createdAt: 'DESC' } });
-      return resources.filter((resource) => {
-        const location = resource.location?.trim().toLowerCase();
-        if (location) return ownedNames.has(location);
-        return resource.createdById === userId;
-      });
+      const ownedNames = names.map((name) => name.trim().toLowerCase());
+      const query = this.repo
+        .createQueryBuilder('resource')
+        .where(
+          '(resource.location IS NULL OR TRIM(resource.location) = \'\') AND resource.createdById = :userId',
+          { userId },
+        )
+        .orderBy('resource.createdAt', 'DESC');
+      if (ownedNames.length) {
+        query.orWhere('LOWER(TRIM(resource.location)) IN (:...ownedNames)', {
+          ownedNames,
+        });
+      }
+      return query.getMany();
     });
   }
 

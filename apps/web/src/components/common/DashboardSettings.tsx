@@ -3,7 +3,12 @@
 import { useEffect, useState } from "react";
 import type { ResourceLocation, Role, User } from "@app/types";
 import { ResourceLocationSettings } from "./ResourceLocationSettings";
-import { isTheme, useTheme } from "./ThemeProvider";
+import {
+  isBodyFontFamily,
+  isFontFamily,
+  isTheme,
+  useTheme,
+} from "./ThemeProvider";
 
 type NotificationPreferences = { tours: boolean; finance: boolean };
 const NOTIFICATION_STORAGE_KEY = "gutema_notification_preferences";
@@ -32,7 +37,17 @@ export function DashboardSettings({
   resourceLocations: ResourceLocation[];
   users: User[];
 }) {
-  const { theme, setTheme, error: themeError } = useTheme();
+  const {
+    theme,
+    setTheme,
+    fontFamily,
+    setFontFamily,
+    bodyFontFamily,
+    setBodyFontFamily,
+    error: themeError,
+    fontError,
+    bodyFontError,
+  } = useTheme();
   const [notifications, setNotifications] = useState(DEFAULT_NOTIFICATIONS);
   const [notificationsReady, setNotificationsReady] = useState(false);
   const [notificationError, setNotificationError] = useState("");
@@ -182,6 +197,76 @@ export function DashboardSettings({
               <option value="dark">Dark</option>
             </select>
           </label>
+          <label htmlFor="font-family-preference">
+            Heading font family
+            <select
+              id="font-family-preference"
+              value={fontFamily}
+              onChange={(event) => {
+                const value = event.currentTarget.value;
+                if (isFontFamily(value)) setFontFamily(value);
+              }}
+            >
+              <option value="modern">Modern — Manrope</option>
+              <option value="system">System UI</option>
+              <optgroup label="Serif fonts">
+                <option value="times-new-roman">Times New Roman</option>
+                <option value="lora">Lora</option>
+                <option value="merriweather">Merriweather</option>
+              </optgroup>
+              <optgroup label="Sans serif fonts">
+                <option value="arial">Arial</option>
+                <option value="inter">Inter</option>
+                <option value="manrope">Manrope</option>
+                <option value="roboto">Roboto</option>
+              </optgroup>
+              <optgroup label="Script fonts">
+                <option value="dancing-script">Dancing Script</option>
+                <option value="pacifico">Pacifico</option>
+              </optgroup>
+              <optgroup label="Handwritten fonts">
+                <option value="caveat">Caveat</option>
+                <option value="patrick-hand">Patrick Hand</option>
+              </optgroup>
+              <optgroup label="Display fonts">
+                <option value="oswald">Oswald</option>
+                <option value="bebas-neue">Bebas Neue</option>
+              </optgroup>
+              <optgroup label="Blackletter fonts">
+                <option value="unifraktur-cook">Unifraktur Cook</option>
+                <option value="unifraktur-maguntia">Unifraktur Maguntia</option>
+              </optgroup>
+            </select>
+          </label>
+          <label htmlFor="body-font-family-preference">
+            Body font family
+            <select
+              id="body-font-family-preference"
+              value={bodyFontFamily}
+              onChange={(event) => {
+                const value = event.currentTarget.value;
+                if (isBodyFontFamily(value)) setBodyFontFamily(value);
+              }}
+            >
+              <option value="system">System UI</option>
+              <optgroup label="Sans serif fonts">
+                <option value="arial">Arial</option>
+                <option value="inter">Inter</option>
+                <option value="manrope">Manrope</option>
+                <option value="roboto">Roboto</option>
+              </optgroup>
+              <optgroup label="Serif fonts">
+                <option value="times-new-roman">Times New Roman</option>
+                <option value="lora">Lora</option>
+                <option value="merriweather">Merriweather</option>
+              </optgroup>
+              <optgroup label="Handwritten fonts">
+                <option value="caveat">Caveat</option>
+                <option value="patrick-hand">Patrick Hand</option>
+              </optgroup>
+            </select>
+          </label>
+          <p className="meta">Heading and body fonts are independent. Body choices focus on readability, and both preferences are saved in this browser.</p>
           <div>
             <h3 id="notifications-heading">Notifications</h3>
             <p className="meta">
@@ -211,9 +296,11 @@ export function DashboardSettings({
               Finance updates
             </label>
           </div>
-          {(themeError || notificationError) && (
+          {(themeError || fontError || bodyFontError || notificationError) && (
             <p className="error" role="alert">
-              {[themeError, notificationError].filter(Boolean).join(" ")}
+              {[themeError, fontError, bodyFontError, notificationError]
+                .filter(Boolean)
+                .join(" ")}
             </p>
           )}
         </section>
