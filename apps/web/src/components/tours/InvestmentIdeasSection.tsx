@@ -43,6 +43,90 @@ const investmentIdeas = [
       "Investigate a practical local service such as solar installation, water access, or logistics.",
     research: "Up-front costs, maintenance, permits, customers, and payback assumptions.",
   },
+  {
+    category: "Emergency planning",
+    title: "Emergency fund",
+    description:
+      "Build accessible reserves for urgent expenses before taking on higher-risk investments.",
+    research: "Essential monthly costs, three-to-six-month reserve target, and account liquidity.",
+  },
+  {
+    category: "Protection",
+    title: "Insurance and risk cover",
+    description:
+      "Review suitable health, life, property, and business cover to reduce avoidable financial shocks.",
+    research: "Coverage limits, exclusions, premiums, deductibles, claims process, and provider reliability.",
+  },
+  {
+    category: "Education",
+    title: "Education or certification",
+    description:
+      "Choose a course or qualification that has a credible connection to income or career progress.",
+    research: "Accreditation, fees, opportunity cost, job placement, and expected payback period.",
+  },
+  {
+    category: "Community finance",
+    title: "Savings groups or cooperatives",
+    description:
+      "Assess a transparent, governed savings or cooperative arrangement for shared goals.",
+    research: "Membership rules, governance, audited records, withdrawal terms, and member protections.",
+  },
+  {
+    category: "Retirement",
+    title: "Long-term retirement planning",
+    description:
+      "Set aside funds for later life in a regulated, low-cost product with a suitable time horizon.",
+    research: "Taxes, fees, vesting, portability, inflation, and retirement-income options.",
+  },
+  {
+    category: "Cash management",
+    title: "High-liquidity savings",
+    description:
+      "Keep short-term reserves in an accessible account while comparing inflation and interest rates.",
+    research: "Liquidity, interest rate, deposit protection, withdrawal limits, and fees.",
+  },
+  {
+    category: "Debt reduction",
+    title: "Eliminate costly debt",
+    description:
+      "Target high-interest balances or build a repayment plan before allocating extra money elsewhere.",
+    research: "Interest rates, penalties, minimum payments, cash flow, and refinancing risks.",
+  },
+  {
+    category: "Tax planning",
+    title: "Tax-efficient preparation",
+    description:
+      "Organize records and review eligible deductions or reliefs before making investment decisions.",
+    research: "Tax status, filing deadlines, allowable expenses, relief eligibility, and professional advice.",
+  },
+  {
+    category: "Digital services",
+    title: "Freelance or online service",
+    description:
+      "Offer a marketable skill remotely, starting with a small portfolio and limited operating costs.",
+    research: "Service demand, competition, platform fees, payment security, and time capacity.",
+  },
+  {
+    category: "Green energy",
+    title: "Solar or efficient-energy project",
+    description:
+      "Evaluate solar supply, installation, repair, or energy-efficiency work for a viable local market.",
+    research: "Equipment quality, warranties, installation safety, permits, and maintenance revenue.",
+  },
+  {
+    category: "Distribution",
+    title: "Wholesale or local distribution",
+    description:
+      "Study supplying a useful product to nearby retailers or institutions through a controlled pilot.",
+    research: "Supplier terms, transport, storage, margins, bad debt risk, and repeat demand.",
+  },
+  {
+    category: "Home-based production",
+    title: "Small-scale production",
+    description:
+      "Test a food, craft, or light-manufacturing product in quantities that match confirmed demand.",
+    research: "Raw-material costs, hygiene or safety rules, packaging, unit economics, and pricing.",
+  },
 ];
 
 const dueDiligence = [

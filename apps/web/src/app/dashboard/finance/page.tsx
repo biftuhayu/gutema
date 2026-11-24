@@ -896,7 +896,7 @@ export default async function FinancePage({
 
         <section className="panel income-panel" id="income">
           <div className="income-record-grid">
-            <details open>
+            <details>
               <summary className="income-toggle">
                 Record income or another transaction
               </summary>

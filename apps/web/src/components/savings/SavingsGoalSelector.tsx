@@ -20,6 +20,7 @@ export function SavingsGoalSelector({
   cards: ReactNode[];
 }) {
   const [selectedId, setSelectedId] = useState(goals[0]?.id ?? 0);
+  const [collapsed, setCollapsed] = useState(true);
   const selectedIndex = Math.max(
     0,
     goals.findIndex((goal) => goal.id === selectedId),
@@ -30,10 +31,11 @@ export function SavingsGoalSelector({
 
   return (
     <div className="savings-goal-selector">
-      {goals.length > 1 && (
-        <label className="savings-goal-selector-label">
-          Choose a savings goal
-          <span className="savings-goal-selector-control">
+      <div className="savings-goal-selector-toolbar">
+        {goals.length > 1 ? (
+          <label className="savings-goal-selector-label">
+            <span>Choose a savings goal</span>
+            <span className="savings-goal-selector-control">
             <select
               value={selectedGoal.id}
               onChange={(event) =>
@@ -67,10 +69,44 @@ export function SavingsGoalSelector({
                 strokeLinejoin="round"
               />
             </svg>
+            </span>
+          </label>
+        ) : (
+          <span className="savings-goal-selector-label">
+            Savings goal
           </span>
-        </label>
-      )}
-      {cards[selectedIndex]}
+        )}
+        <button
+          type="button"
+          className="savings-goal-selector-toggle"
+          aria-expanded={!collapsed}
+          aria-controls={`savings-goal-card-${selectedGoal.id}`}
+          onClick={() => setCollapsed((value) => !value)}
+        >
+          <span>{collapsed ? "Show goal" : "Collapse goal"}</span>
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden="true"
+            className={collapsed ? "rotate-180" : ""}
+          >
+            <path
+              d="m6 15 6-6 6 6"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+      </div>
+      <div
+        id={`savings-goal-card-${selectedGoal.id}`}
+        hidden={collapsed}
+        className="savings-goal-selector-card"
+      >
+        {cards[selectedIndex]}
+      </div>
     </div>
   );
 }

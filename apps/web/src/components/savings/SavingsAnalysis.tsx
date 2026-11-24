@@ -17,7 +17,7 @@ import type {
   SavingsGoal,
 } from "@app/types";
 
-type Period = "month" | "quarter" | "year";
+type Period = "month" | "year";
 type PeriodLabel = { key: string; label: string };
 type Account = Pick<
   SavingsGoal,
@@ -27,18 +27,21 @@ type AccountTotals = Account & { values: number[]; total: number };
 
 const periods: { id: Period; label: string }[] = [
   { id: "month", label: "Monthly" },
-  { id: "quarter", label: "Quarterly" },
   { id: "year", label: "Annual" },
 ];
 const colors = [
-  "var(--chart-category-1)",
-  "var(--chart-category-2)",
-  "var(--chart-category-3)",
-  "var(--chart-category-4)",
-  "var(--chart-category-5)",
-  "var(--chart-category-6)",
-  "var(--chart-category-7)",
-  "var(--chart-category-8)",
+  "#2563eb",
+  "#ea580c",
+  "#0d9488",
+  "#7c3aed",
+  "#dc2626",
+  "#ca8a04",
+  "#0891b2",
+  "#db2777",
+  "#16a34a",
+  "#9333ea",
+  "#0284c7",
+  "#b45309",
 ];
 const chart = { height: 280, left: 70, right: 18, top: 18, bottom: 42 };
 const formatMoney = (value: number) =>
@@ -67,38 +70,25 @@ function periodLabels(
       label: String(selectedYear),
     }));
   }
-  const count = period === "month" ? 12 : 8;
+  const count = 12;
 
   return Array.from({ length: count }, (_, index) => {
     const offset = index - count + 1;
-    if (period === "month") {
-      const date = new Date(Date.UTC(year, month - 1 + offset, 1));
-      const key = `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
-      const label = new Intl.DateTimeFormat("en", {
+    const date = new Date(Date.UTC(year, month - 1 + offset, 1));
+    return {
+      key: `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`,
+      label: new Intl.DateTimeFormat("en", {
         month: "short",
         year: "2-digit",
         timeZone: "UTC",
-      }).format(date);
-      return { key, label };
-    }
-
-    const currentQuarter = Math.floor((month - 1) / 3);
-    const quarterIndex = year * 4 + currentQuarter + offset;
-    const quarterYear = Math.floor(quarterIndex / 4);
-    const quarter = (quarterIndex % 4) + 1;
-    return {
-      key: `${quarterYear}-Q${quarter}`,
-      label: `Q${quarter} '${String(quarterYear).slice(-2)}`,
+      }).format(date),
     };
   });
 }
 
 function contributionPeriod(month: string, period: Period) {
-  const [year, monthNumber] = month.split("-").map(Number);
+  const [year] = month.split("-").map(Number);
   if (period === "month") return month;
-  if (period === "quarter") {
-    return `${year}-Q${Math.floor((monthNumber - 1) / 3) + 1}`;
-  }
   return String(year);
 }
 
@@ -222,11 +212,16 @@ export function SavingsAnalysis({
         : 0;
       const offset = nextPieOffset;
       nextPieOffset += share * pieCircumference;
+      const segmentLength = share * pieCircumference;
+      const angle =
+        -90 +
+        ((offset + segmentLength / 2) / pieCircumference) * 360;
       return {
         account,
         color: colors[index % colors.length],
         share,
         offset,
+        angle,
       };
     })
     .filter(({ share }) => share > 0);
@@ -252,6 +247,11 @@ export function SavingsAnalysis({
   const linePath = linePoints
     .map(({ x, y }, index) => `${index === 0 ? "M" : "L"} ${x} ${y}`)
     .join(" ");
+  const lineAreaPath = linePoints.length
+    ? `${linePath} L ${linePoints[linePoints.length - 1].x} ${
+        lineChart.top + linePlotHeight
+      } L ${linePoints[0].x} ${lineChart.top + linePlotHeight} Z`
+    : "";
   const maxAmount = Math.max(0, ...periodTotals, ...accountTotals.flatMap((account) => account.values));
   const hasContributions = maxAmount > 0;
   const plotWidth = Math.max(
@@ -375,11 +375,7 @@ export function SavingsAnalysis({
               </article>
               <article className="rounded-lg border border-[var(--line)] p-4">
                 <p className="text-sm text-[var(--muted)]">
-                  {period === "month"
-                    ? "Average per month"
-                    : period === "quarter"
-                      ? "Average per quarter"
-                      : "Average per year"}
+                  {period === "month" ? "Average per month" : "Average per year"}
                 </p>
                 <p className="mt-1 text-xl font-semibold text-[var(--ink)]">
                   {formatMoney(averagePeriodTotal)}
@@ -420,13 +416,47 @@ export function SavingsAnalysis({
                   aria-hidden="true"
                 />
               ) : hasContributions ? (
-                <svg
-                  className="block h-auto w-full"
-                  style={{ minWidth: `${plotWidth}px` }}
-                  viewBox={`0 0 ${plotWidth} ${chart.height}`}
-                  role="img"
-                  aria-labelledby="savings-chart-title savings-chart-description"
-                >
+                <div>
+                  <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 px-2">
+                    {accountTotals
+                      .filter((account) => account.values.some((amount) => amount > 0))
+                      .map((account) => {
+                        const accountIndex = accountTotals.findIndex(
+                          ({ id }) => id === account.id,
+                        );
+                        const accountColor =
+                          colors[accountIndex % colors.length];
+                        return (
+                          <span
+                            key={account.id}
+                            className="inline-flex items-center gap-2 rounded-lg px-2 py-1 text-xs font-medium text-[var(--ink)]"
+                            style={{
+                              backgroundColor: accountColor,
+                              color: "#ffffff",
+                            }}
+                          >
+                            <span className="rounded-md bg-white p-0.5">
+                              <SavingsAccountLogo
+                                accountId={account.id}
+                                name={account.name}
+                                hasLogo={Boolean(account.logoMimeType)}
+                                fit={account.logoFit ?? "contain"}
+                                scale={account.logoScale ?? "normal"}
+                                size="small"
+                              />
+                            </span>
+                            {account.name}
+                          </span>
+                        );
+                      })}
+                  </div>
+                  <svg
+                    className="block h-auto w-full"
+                    style={{ minWidth: `${plotWidth}px` }}
+                    viewBox={`0 0 ${plotWidth} ${chart.height}`}
+                    role="img"
+                    aria-labelledby="savings-chart-title savings-chart-description"
+                  >
                 <title id="savings-chart-title">
                   Savings deposits by account, {activePeriod.label.toLowerCase()}
                 </title>
@@ -434,7 +464,7 @@ export function SavingsAnalysis({
                   Grouped bar chart comparing each account&apos;s contributions
                   {period === "year"
                     ? ` for ${labels.map(({ label }) => label).join(", ")}.`
-                    : ` over the last ${labels.length} ${period === "month" ? "months" : "quarters"}.`}
+                    : ` over the last ${labels.length} months.`}
                 </desc>
                 {[0, 1, 2, 3, 4].map((tick) => {
                   const y = chart.top + (plotHeight * tick) / 4;
@@ -497,7 +527,95 @@ export function SavingsAnalysis({
                     </g>
                   );
                 })}
+                {accountTotals.map((account, accountIndex) => {
+                  const color = colors[accountIndex % colors.length];
+                  const points = labels.map((_, periodIndex) => {
+                    const groupStart =
+                      chart.left +
+                      periodIndex * slotWidth +
+                      (slotWidth - groupWidth) / 2;
+                    const x =
+                      groupStart +
+                      accountIndex * (groupWidth / accounts.length) +
+                      barWidth / 2;
+                    const amount = account.values[periodIndex];
+                    const y =
+                      chart.top +
+                      plotHeight -
+                      (amount / axisMaximum) * plotHeight;
+                    return { x, y, amount };
+                  });
+                  if (points.every(({ amount }) => amount === 0)) return null;
+                  return (
+                    <g key={`trend-${account.id}`}>
+                      {points.map(({ x, y, amount }, pointIndex) => {
+                        if (account.values[pointIndex] === 0) return null;
+                        return (
+                          <g key={labels[pointIndex].key}>
+                            <foreignObject
+                              x={x - 11}
+                              y={y - 11}
+                              width="22"
+                              height="22"
+                              overflow="visible"
+                            >
+                              <div
+                                className="flex h-[22px] w-[22px] items-center justify-center rounded-full border-2 bg-white shadow-sm"
+                                style={{ borderColor: color }}
+                                title={`${account.name}, ${labels[pointIndex].label}: ${formatMoney(amount)}`}
+                              >
+                                <span
+                                  className="absolute text-[7px] font-bold text-[var(--primary)]"
+                                  aria-hidden="true"
+                                >
+                                  {account.name
+                                    .trim()
+                                    .split(/\s+/)
+                                    .slice(0, 2)
+                                    .map((part) => part[0])
+                                    .join("")
+                                    .toUpperCase()}
+                                </span>
+                                {account.logoMimeType && (
+                                  <img
+                                    className="relative h-[18px] w-[18px] rounded-full bg-white object-contain p-[1px]"
+                                    style={{
+                                      objectFit: account.logoFit ?? "contain",
+                                      transform: `scale(${
+                                        account.logoScale === "small"
+                                          ? 0.75
+                                          : account.logoScale === "large"
+                                            ? 1.25
+                                            : 1
+                                      })`,
+                                    }}
+                                    src={`/dashboard/finance/savings/${account.id}/logo`}
+                                    alt=""
+                                  />
+                                )}
+                              </div>
+                            </foreignObject>
+                          </g>
+                        );
+                      })}
+                      <polyline
+                        points={points
+                          .filter((_, pointIndex) => account.values[pointIndex] > 0)
+                          .map(({ x, y }) => `${x},${y}`)
+                          .join(" ")}
+                        fill="none"
+                        stroke={color}
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        opacity="0.95"
+                        pointerEvents="none"
+                      />
+                    </g>
+                  );
+                })}
                 </svg>
+                </div>
               ) : (
                 <p className="rounded-lg border border-dashed border-[var(--line)] p-5 text-center text-sm text-[var(--muted)]">
                   No deposits have been recorded yet. Add savings to start
@@ -590,27 +708,43 @@ export function SavingsAnalysis({
                     </text>
                   </svg>
                   <ul className="w-full max-w-[20rem] flex-1 basis-0 space-y-2">
-                    {pieSlices.map(({ account, color, share }) => (
-                      <li
-                        key={account.id}
-                        className="flex items-start gap-2 text-sm"
-                      >
-                        <span
-                          className="mt-1.5 size-3 shrink-0 rounded-full"
-                          style={{ backgroundColor: color }}
-                          aria-hidden="true"
-                        />
-                        <span className="min-w-0 flex-1">
-                          <span className="block break-words text-[var(--ink)]">
-                            {account.name}
+                    {pieSlices.map(({ account, share }) => {
+                      const accountIndex = accountTotals.findIndex(
+                        ({ id }) => id === account.id,
+                      );
+                      const accountColor =
+                        colors[accountIndex % colors.length];
+                      return (
+                        <li
+                          key={account.id}
+                          className="flex items-start gap-2 rounded-lg p-2 text-sm"
+                          style={{
+                            backgroundColor: `color-mix(in srgb, ${accountColor} 12%, var(--surface))`,
+                            borderLeft: `4px solid ${accountColor}`,
+                          }}
+                        >
+                          <span className="rounded-md bg-white p-0.5">
+                            <SavingsAccountLogo
+                              accountId={account.id}
+                              name={account.name}
+                              hasLogo={Boolean(account.logoMimeType)}
+                              fit={account.logoFit ?? "contain"}
+                              scale={account.logoScale ?? "normal"}
+                              size="small"
+                            />
                           </span>
-                          <span className="block text-xs text-[var(--muted)]">
-                            {formatMoney(account.total)} ·{" "}
-                            {(share * 100).toFixed(1)}%
+                          <span className="min-w-0 flex-1">
+                            <span className="block break-words text-[var(--ink)]">
+                              {account.name}
+                            </span>
+                            <span className="block text-xs text-[var(--muted)]">
+                              {formatMoney(account.total)} ·{" "}
+                              {(share * 100).toFixed(1)}%
+                            </span>
                           </span>
-                        </span>
-                      </li>
-                    ))}
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               ) : (
@@ -630,6 +764,14 @@ export function SavingsAnalysis({
                   All-account period total trend
                 </h5>
                 <GraphExpandButton />
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <span className="rounded-full bg-[color-mix(in_srgb,var(--primary)_8%,var(--surface))] px-3 py-1.5 text-xs font-semibold text-[var(--ink)]">
+                  Period total: {formatMoney(totalAcrossPeriods)}
+                </span>
+                <span className="rounded-full border border-[var(--line)] px-3 py-1.5 text-xs font-medium text-[var(--muted)]">
+                  Peak: {peakPeriod?.label ?? "No period"} · {formatMoney(periodTotals[peakPeriodIndex] ?? 0)}
+                </span>
               </div>
               <div className="mt-3 overflow-x-auto">
                 {!chartsMounted ? (
@@ -656,6 +798,15 @@ export function SavingsAnalysis({
                         )
                         .join(". ")}
                     </desc>
+                    <defs>
+                      <linearGradient id="savings-trend-area" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#2563eb" stopOpacity="0.26" />
+                        <stop offset="100%" stopColor="#2563eb" stopOpacity="0.02" />
+                      </linearGradient>
+                      <filter id="savings-trend-shadow" x="-20%" y="-20%" width="140%" height="140%">
+                        <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#2563eb" floodOpacity="0.18" />
+                      </filter>
+                    </defs>
                     {[0, 1, 2, 3, 4].map((tick) => {
                       const y =
                         lineChart.top + (linePlotHeight * tick) / 4;
@@ -682,21 +833,27 @@ export function SavingsAnalysis({
                         </g>
                       );
                     })}
+                    {lineAreaPath && (
+                      <path d={lineAreaPath} fill="url(#savings-trend-area)" />
+                    )}
                     <path
                       d={linePath}
                       fill="none"
-                      stroke="var(--primary)"
-                      strokeWidth="3"
+                      stroke="#2563eb"
+                      strokeWidth="4"
                       strokeLinecap="round"
                       strokeLinejoin="round"
+                      filter="url(#savings-trend-shadow)"
                     />
                     {linePoints.map(({ x, y, amount }, index) => (
                       <g key={labels[index].key}>
                         <circle
                           cx={x}
                           cy={y}
-                          r="4"
-                          fill="var(--primary)"
+                          r="7"
+                          fill="#ffffff"
+                          stroke="#2563eb"
+                          strokeWidth="4"
                         >
                           <title>
                             {`${labels[index].label}: ${formatMoney(amount)}`}
@@ -707,7 +864,8 @@ export function SavingsAnalysis({
                           y={lineChart.height - 12}
                           textAnchor="middle"
                           fill="var(--muted)"
-                          fontSize="11"
+                          fontSize="12"
+                          fontWeight="600"
                         >
                           {labels[index].label}
                         </text>
@@ -723,8 +881,16 @@ export function SavingsAnalysis({
             </section>
           </div>
 
-          <div className="mt-5 overflow-x-auto rounded-lg border border-[var(--line)]">
-            <table className="w-full min-w-max border-collapse text-right text-sm">
+          <div
+            className="mt-5 rounded-lg border border-[var(--line)] p-4"
+            data-expandable-graph
+          >
+            <div className="graph-card-heading mb-3">
+              <h5 className="font-semibold">Account contributions</h5>
+              <GraphExpandButton />
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-max border-collapse text-right text-sm">
               <caption className="sr-only">
                 {activePeriod.label} savings contributions by account
               </caption>
@@ -741,11 +907,9 @@ export function SavingsAnalysis({
                   <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">
                     Period total
                   </th>
-                  {period !== "quarter" && (
-                    <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">
-                      Actions
-                    </th>
-                  )}
+                  <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">
+                    Actions
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--line)]">
@@ -772,7 +936,6 @@ export function SavingsAnalysis({
                     <td className="whitespace-nowrap px-4 py-3 font-semibold tabular-nums">
                       {formatMoney(account.total)}
                     </td>
-                    {period !== "quarter" && (
                       <td className="whitespace-nowrap px-4 py-3">
                         <button
                           type="button"
@@ -801,7 +964,6 @@ export function SavingsAnalysis({
                           Edit
                         </button>
                       </td>
-                    )}
                   </tr>
                 ))}
                 <tr className="bg-[color-mix(in_srgb,var(--primary)_5%,var(--surface))] font-semibold">
@@ -816,10 +978,11 @@ export function SavingsAnalysis({
                   <td className="whitespace-nowrap px-4 py-3 tabular-nums">
                     {formatMoney(accountTotals.reduce((total, account) => total + account.total, 0))}
                   </td>
-                  {period !== "quarter" && <td aria-hidden="true" />}
+                  <td aria-hidden="true" />
                 </tr>
               </tbody>
-            </table>
+              </table>
+            </div>
           </div>
           <dialog
             ref={editDialogRef}
