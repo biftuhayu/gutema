@@ -4,7 +4,7 @@ import { decimal } from '../common/crud.service';
 export enum ResourceType { Vehicle = 'vehicle', Equipment = 'equipment', Staff = 'staff', Room = 'room', Other = 'other' }
 export enum ResourceStatus { Available = 'available', InUse = 'in_use', Maintenance = 'maintenance' }
 
-@Entity('resources')
+@Entity('resources-asanti')
 export class Resource {
   @PrimaryGeneratedColumn() id: number;
   @Column() name: string;

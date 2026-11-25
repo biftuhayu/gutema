@@ -2,15 +2,17 @@
 
 import { useCallback, useId, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import type { FormState } from '@app/types';
+import type { FormState, ResourceLocation } from '@app/types';
 import { ActionForm } from '@/components/common/ActionForm';
 
 export function AsantiResourceDialog({
   location,
   action,
+  locations,
 }: {
   location: string;
   action: (previous: FormState, data: FormData) => Promise<FormState>;
+  locations?: ResourceLocation[];
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const dialogId = useId();
@@ -64,6 +66,30 @@ export function AsantiResourceDialog({
             <label>Amount<input name="amount" type="number" min={0} step={1} required /></label>
             <label>Color<input name="color" /></label>
             <label>Date<input name="date" type="date" required /></label>
+            {locations && (
+              <label>Location
+                <select
+                  name="location"
+                  required={locations.length > 0}
+                  defaultValue={location === 'Home' ? 'Home' : ''}
+                >
+                  {locations.length === 0 ? (
+                    <option value="">Unassigned</option>
+                  ) : (
+                    <>
+                      {location === 'Home' ? (
+                        <option value="Home">Home</option>
+                      ) : (
+                        <option value="" disabled>Select a location</option>
+                      )}
+                      {locations.map((item) => (
+                        <option key={item.name} value={item.name}>{item.name}</option>
+                      ))}
+                    </>
+                  )}
+                </select>
+              </label>
+            )}
           </div>
           <label>Remark<textarea name="remark" rows={3} /></label>
         </ActionForm>

@@ -1,7 +1,7 @@
-import { Column, CreateDateColumn, Entity, JoinTable, ManyToMany, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, CreateDateColumn, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
 import { decimal } from '../common/crud.service';
 import { Transaction } from '../finance/transaction.entity';
-import { Resource } from '../resources/resource.entity';
+import { TourResource } from './tour-resource.entity';
 
 export enum TourStatus { Planned = 'planned', Ongoing = 'ongoing', Completed = 'completed', Cancelled = 'cancelled' }
 
@@ -17,7 +17,7 @@ export class Tour {
   @Column({ type: 'enum', enum: TourStatus, default: TourStatus.Planned }) status: TourStatus;
   @Column({ type: 'text', nullable: true }) description: string | null;
   @Column({ type: 'int', nullable: true }) createdById: number | null;
-  @ManyToMany(() => Resource) @JoinTable({ name: 'tour_resources' }) resources: Resource[];
+  @OneToMany(() => TourResource, (resource) => resource.tour) resourceLinks: TourResource[];
   @OneToMany(() => Transaction, (t) => t.tour) transactions: Transaction[];
   @CreateDateColumn() createdAt: Date;
 }

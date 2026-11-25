@@ -16,7 +16,6 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Roles } from '../common/decorators';
 import { Role } from '../common/roles';
-import { Resource } from './resource.entity';
 import {
   CreateResourceLocationDto,
   DeleteResourceLocationDto,
@@ -24,14 +23,14 @@ import {
 } from './resource-locations.dto';
 import { ResourceLocationEntry, ResourceLocationSettings } from './resource-location-settings.entity';
 import { User } from '../users/user.entity';
+import { ResourceTablesService } from './resource-tables.service';
 
 @Injectable()
 export class ResourceLocationsService implements OnModuleInit {
   constructor(
     @InjectRepository(ResourceLocationSettings)
     private readonly settings: Repository<ResourceLocationSettings>,
-    @InjectRepository(Resource)
-    private readonly resources: Repository<Resource>,
+    private readonly resources: ResourceTablesService,
     @InjectRepository(User)
     private readonly users: Repository<User>,
   ) {}
@@ -40,12 +39,8 @@ export class ResourceLocationsService implements OnModuleInit {
     const users = await this.users.find();
     const settings = await this.settings.findOneBy({ id: 1 });
     if (!settings) {
-      const existing = await this.resources.createQueryBuilder('resource')
-        .select('DISTINCT resource.location', 'location')
-        .where('resource.location IS NOT NULL')
-        .getRawMany<{ location: string }>();
       const names = ['Asanti'];
-      for (const { location } of existing) {
+      for (const location of await this.resources.distinctLocations()) {
         const name = location?.trim();
         if (name && !names.some((item) => item.toLowerCase() === name.toLowerCase())) {
           names.push(name);
@@ -87,6 +82,15 @@ export class ResourceLocationsService implements OnModuleInit {
     }));
   }
 
+  async transferOptions() {
+    const activeUserIds = new Set(
+      (await this.users.find({ where: { active: true } })).map((user) => user.id),
+    );
+    return (await this.listAll()).filter(
+      (location) => location.ownerId !== null && activeUserIds.has(location.ownerId),
+    );
+  }
+
   async add(dto: CreateResourceLocationDto) {
     const name = this.cleanName(dto.name);
     const settings = await this.getSettings();
@@ -112,11 +116,7 @@ export class ResourceLocationsService implements OnModuleInit {
     };
 
     await this.settings.manager.transaction(async (manager) => {
-      await manager.getRepository(Resource).createQueryBuilder()
-        .update(Resource)
-        .set({ location: name })
-        .where('LOWER(location) = LOWER(:currentName)', { currentName: current.name })
-        .execute();
+      await this.resources.renameLocation(manager, current.name, name);
       settings.locations[index] = updated;
       await manager.getRepository(ResourceLocationSettings).save(settings);
     });
@@ -132,9 +132,7 @@ export class ResourceLocationsService implements OnModuleInit {
     if (index < 0) throw new NotFoundException('Resource location not found.');
 
     const storedName = settings.locations[index].name;
-    const assignedGoods = await this.resources.createQueryBuilder('resource')
-      .where('LOWER(resource.location) = LOWER(:name)', { name: storedName })
-      .getCount();
+    const assignedGoods = await this.resources.countAtLocation(storedName);
     if (assignedGoods > 0) {
       throw new BadRequestException(
         'This location still has goods. Move or delete those goods before removing the location.',
@@ -153,12 +151,36 @@ export class ResourceLocationsService implements OnModuleInit {
       .map((location) => location.name);
   }
 
+  async ownerForLocation(name: string | null | undefined) {
+    if (!name) return null;
+    const settings = await this.getSettings();
+    return settings.locations.find(
+      (location) => location.name.toLowerCase() === name.trim().toLowerCase(),
+    )?.ownerId ?? null;
+  }
+
   async assertCanUseLocation(location: string | null | undefined, userId: number, role: string) {
     if (role === Role.Admin) return;
     if (!location) throw new ForbiddenException('Assign this resource to a location you own.');
     const owned = await this.ownedNames(userId);
     if (!owned.some((name) => name.toLowerCase() === location.trim().toLowerCase())) {
       throw new ForbiddenException('You can only access resources in locations assigned to your account.');
+    }
+  }
+
+  async assertCanMoveToLocation(location: string | null | undefined, role: string) {
+    if (role === Role.Admin) return;
+    if (!location) throw new BadRequestException('Choose a destination location.');
+    const settings = await this.getSettings();
+    const destination = settings.locations.find(
+      (item) => item.name.toLowerCase() === location.trim().toLowerCase(),
+    );
+    if (!destination?.ownerId) {
+      throw new BadRequestException('Choose a location assigned to an active user.');
+    }
+    const owner = await this.users.findOneBy({ id: destination.ownerId });
+    if (!owner?.active) {
+      throw new BadRequestException('Choose a location assigned to an active user.');
     }
   }
 
@@ -244,6 +266,12 @@ export class ResourceLocationsController {
   @Roles(Role.Admin)
   listAll() {
     return this.service.listAll();
+  }
+
+  @Get('transfer-options')
+  @Roles(Role.Admin, Role.Operator)
+  transferOptions() {
+    return this.service.transferOptions();
   }
 
   @Post()

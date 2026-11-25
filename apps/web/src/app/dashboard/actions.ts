@@ -79,6 +79,12 @@ export async function createResourceAtLocation(location: string, _: FormState, f
     date: str(f, 'date'), notes: str(f, 'remark'), location,
   }, '/dashboard/resources');
 }
+export async function createResourceAtHome(_: FormState, f: FormData) {
+  return run('/resources', 'POST', {
+    name: str(f, 'goods'), quantity: num(f, 'amount'), color: str(f, 'color'),
+    date: str(f, 'date'), notes: str(f, 'remark'), location: str(f, 'location'),
+  }, '/dashboard/resources');
+}
 export async function updateResourceItem(id: number, _: FormState, f: FormData) {
   return run(`/resources/${id}`, 'PATCH', {
     name: str(f, 'goods'),
@@ -87,6 +93,11 @@ export async function updateResourceItem(id: number, _: FormState, f: FormData) 
     date: String(f.get('date') ?? '').trim() || null,
     notes: String(f.get('remark') ?? '').trim() || null,
     location: String(f.get('location') ?? '').trim() || null,
+  }, '/dashboard/resources');
+}
+export async function moveResource(id: number, _: FormState, f: FormData) {
+  return run(`/resources/${id}`, 'PATCH', {
+    location: str(f, 'location'),
   }, '/dashboard/resources');
 }
 export async function addResourceLocation(_: FormState, f: FormData) {
@@ -115,6 +126,11 @@ export async function deleteResourceLocation(name: string, _: FormState, f: Form
 }
 export async function setResourceStatus(id: number, f: FormData) {
   await run(`/resources/${id}`, 'PATCH', { status: str(f, 'status') }, '/dashboard/resources');
+}
+export async function setResourceDisposal(id: number, _: FormState, f: FormData) {
+  return run(`/resources/${id}/disposal`, 'PATCH', {
+    dispose: str(f, 'dispose') === 'true',
+  }, '/dashboard/resources');
 }
 export async function deleteResource(id: number, _: FormState, formData: FormData) {
   return deleteWithPassword(`/resources/${id}`, formData, '/dashboard/resources');

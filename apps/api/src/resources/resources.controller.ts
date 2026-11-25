@@ -1,76 +1,186 @@
-import { Body, Controller, Delete, Get, Injectable, Param, ParseIntPipe, Patch, Post, Req } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Injectable, InternalServerErrorException, NotFoundException, Param, ParseIntPipe, Patch, Post, Req } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { CrudService } from '../common/crud.service';
 import { Roles } from '../common/decorators';
 import { Role } from '../common/roles';
 import { Resource } from './resource.entity';
+import { ResourceDisposal } from './resource-disposal.entity';
 import { ResourceLocationsService } from './resource-locations.controller';
-import { CreateResourceDto, UpdateResourceDto } from './resources.dto';
+import { CreateResourceDto, SetResourceDisposalDto, UpdateResourceDto } from './resources.dto';
+import { RESOURCE_TABLES, ResourceTableName, ResourceTablesService } from './resource-tables.service';
 
 @Injectable()
-export class ResourcesService extends CrudService<Resource> {
+export class ResourcesService {
   constructor(
-    @InjectRepository(Resource) repo: Repository<Resource>,
     private readonly locations: ResourceLocationsService,
-  ) {
-    super(repo);
+    private readonly tables: ResourceTablesService,
+    @InjectRepository(ResourceDisposal)
+    private readonly disposals: Repository<ResourceDisposal>,
+  ) {}
+
+  async listForUser(userId: number, role: string): Promise<Resource[]> {
+    if (role === Role.Admin) return this.withoutDisposal(await this.tables.listBusinessTables());
+    const table = await this.tables.tableForUser(userId);
+    if (!table || table === RESOURCE_TABLES.home) return [];
+    const ownedNames = new Set(
+      (await this.locations.ownedNames(userId)).map((name) => name.trim().toLowerCase()),
+    );
+    return this.withoutDisposal((await this.tables.list(table)).filter((resource) =>
+      ownedNames.has(resource.location?.trim().toLowerCase() ?? ''),
+    ));
   }
 
-  listForUser(userId: number, role: string) {
-    if (role === Role.Admin) return this.findAll({ order: { createdAt: 'DESC' } });
-    return this.locations.ownedNames(userId).then(async (names) => {
-      const ownedNames = names.map((name) => name.trim().toLowerCase());
-      const query = this.repo
-        .createQueryBuilder('resource')
-        .where(
-          '(resource.location IS NULL OR TRIM(resource.location) = \'\') AND resource.createdById = :userId',
-          { userId },
-        )
-        .orderBy('resource.createdAt', 'DESC');
-      if (ownedNames.length) {
-        query.orWhere('LOWER(TRIM(resource.location)) IN (:...ownedNames)', {
-          ownedNames,
-        });
+  async listHome() {
+    return this.withoutDisposal(await this.tables.list(RESOURCE_TABLES.home));
+  }
+
+  async listDisposal(): Promise<Resource[]> {
+    const markers = await this.disposals.find({ order: { createdAt: 'DESC' } });
+    const resources = await Promise.all(markers.map(async (marker) => {
+      const table = Object.values(RESOURCE_TABLES).find((candidate) => candidate === marker.resourceTable);
+      if (!table) {
+        throw new InternalServerErrorException('A disposal record references an unknown resource table.');
       }
-      return query.getMany();
-    });
+      const found = await this.tables.findById(marker.resourceId, [table]);
+      return found?.resource ?? null;
+    }));
+    return resources.filter((resource): resource is Resource => resource !== null);
+  }
+
+  async setDisposal(id: number, userId: number, dispose: boolean) {
+    const found = await this.tables.findById(id, Object.values(RESOURCE_TABLES));
+    if (!found) throw new NotFoundException('Resource not found.');
+
+    if (dispose) {
+      await this.disposals.upsert({
+        resourceTable: found.table,
+        resourceId: id,
+        markedById: userId,
+      }, ['resourceTable', 'resourceId']);
+    } else {
+      await this.disposals.delete({ resourceId: id });
+    }
+    return { ok: true };
+  }
+
+  async listTourOptions(userId: number, role: string) {
+    return this.withoutDisposal(
+      await this.tables.listTourResources(userId, role, await this.locations.ownedNames(userId)),
+    );
   }
 
   async oneForUser(id: number, userId: number, role: string) {
-    const resource = await this.findOne(id);
-    await this.locations.assertCanUseLocation(resource.location, userId, role);
-    return resource;
+    const allowedTables: ResourceTableName[] = role === Role.Admin
+      ? Object.values(RESOURCE_TABLES)
+      : [await this.tables.tableForUser(userId)].filter(
+        (table): table is ResourceTableName => table !== null,
+      );
+    const found = await this.tables.findById(id, allowedTables);
+    if (!found) throw new NotFoundException('Resource not found.');
+    await this.locations.assertCanUseLocation(found.resource.location, userId, role);
+    return found.resource;
   }
 
   async createForUser(dto: CreateResourceDto, userId: number, role: string) {
     await this.locations.assertCanUseLocation(dto.location, userId, role);
-    return this.create({ ...dto, createdById: userId });
+    const ownerId = await this.locations.ownerForLocation(dto.location);
+    const table = await this.tables.tableForLocation(dto.location, ownerId);
+    return this.tables.create(table, dto, userId);
   }
 
   async updateForUser(id: number, dto: UpdateResourceDto, userId: number, role: string) {
-    const resource = await this.findOne(id);
-    await this.locations.assertCanUseLocation(resource.location, userId, role);
-    const nextLocation = dto.location === undefined ? resource.location : dto.location;
-    await this.locations.assertCanUseLocation(nextLocation, userId, role);
-    return this.update(id, dto);
+    const found = await this.findAccessible(id, userId, role);
+    await this.locations.assertCanUseLocation(found.resource.location, userId, role);
+    const nextLocation = dto.location === undefined ? found.resource.location : dto.location;
+    if (dto.location !== undefined) {
+      await this.locations.assertCanMoveToLocation(nextLocation, role);
+    }
+    const ownerId = await this.locations.ownerForLocation(nextLocation);
+    const targetTable = await this.tables.tableForLocation(nextLocation, ownerId);
+    const updated = await this.tables.update(found.table, id, found.resource, dto, targetTable);
+    if (found.table !== targetTable) {
+      await this.disposals.update(
+        { resourceTable: found.table, resourceId: id },
+        { resourceTable: targetTable },
+      );
+    }
+    return updated;
+  }
+
+  async remove(id: number) {
+    const found = await this.tables.findById(id, Object.values(RESOURCE_TABLES));
+    if (!found) throw new NotFoundException('Resource not found.');
+    await this.tables.remove(found.table, id);
+    await this.disposals.delete({ resourceId: id });
+    return { ok: true };
+  }
+
+  private async withoutDisposal(resources: Resource[]): Promise<Resource[]> {
+    const markers = await this.disposals.find({ select: ['resourceId'] });
+    const disposedIds = new Set(markers.map((marker) => marker.resourceId));
+    return resources.filter((resource) => !disposedIds.has(resource.id));
+  }
+
+  private async findAccessible(id: number, userId: number, role: string) {
+    const allowedTables: ResourceTableName[] = role === Role.Admin
+      ? Object.values(RESOURCE_TABLES)
+      : [await this.tables.tableForUser(userId)].filter(
+        (table): table is ResourceTableName => table !== null,
+      );
+    const found = await this.tables.findById(id, allowedTables);
+    if (!found) throw new NotFoundException('Resource not found.');
+    return found;
   }
 }
 
 @Controller('resources')
 export class ResourcesController {
   constructor(private svc: ResourcesService) {}
-  @Get() list(@Req() req: any) { return this.svc.listForUser(req.user.id, req.user.role); }
-  @Get(':id') one(@Param('id', ParseIntPipe) id: number, @Req() req: any) {
+
+  @Get('home')
+  @Roles(Role.Admin)
+  home() { return this.svc.listHome(); }
+
+  @Get('disposal')
+  @Roles(Role.Admin)
+  disposal() { return this.svc.listDisposal(); }
+
+  @Get('tour-options')
+  tourOptions(@Req() req: any) {
+    return this.svc.listTourOptions(req.user.id, req.user.role);
+  }
+
+  @Get()
+  list(@Req() req: any) { return this.svc.listForUser(req.user.id, req.user.role); }
+
+  @Get(':id')
+  one(@Param('id', ParseIntPipe) id: number, @Req() req: any) {
     return this.svc.oneForUser(id, req.user.id, req.user.role);
   }
-  @Post() @Roles(Role.Admin, Role.Operator)
+
+  @Post()
+  @Roles(Role.Admin, Role.Operator)
   create(@Body() dto: CreateResourceDto, @Req() req: any) {
     return this.svc.createForUser(dto, req.user.id, req.user.role);
   }
-  @Patch(':id') @Roles(Role.Admin, Role.Operator)
+
+  @Patch(':id')
+  @Roles(Role.Admin, Role.Operator)
   update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateResourceDto, @Req() req: any) {
     return this.svc.updateForUser(id, dto, req.user.id, req.user.role);
   }
-  @Delete(':id') @Roles(Role.Admin) remove(@Param('id', ParseIntPipe) id: number) { return this.svc.remove(id); }
+
+  @Patch(':id/disposal')
+  @Roles(Role.Admin)
+  setDisposal(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: SetResourceDisposalDto,
+    @Req() req: any,
+  ) {
+    return this.svc.setDisposal(id, req.user.id, dto.dispose);
+  }
+
+  @Delete(':id')
+  @Roles(Role.Admin)
+  remove(@Param('id', ParseIntPipe) id: number) { return this.svc.remove(id); }
 }

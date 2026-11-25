@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ActionForm } from '@/components/common/ActionForm';
 import { DeleteButton, EditButton, StatusSelect } from '@/components/common/Buttons';
 import type { Resource, ResourceLocation, Role } from '@app/types';
-import { deleteResource, setResourceStatus, updateResourceItem } from '@/app/dashboard/actions';
+import { deleteResource, moveResource, setResourceDisposal, setResourceStatus, updateResourceItem } from '@/app/dashboard/actions';
 
 const PAGE_SIZE = 10;
 const STATUS = [
@@ -18,11 +18,15 @@ export function AsantiResourceTable({
   role,
   location,
   locations,
+  moveLocations,
+  disposalMode = false,
 }: {
   resources: Resource[];
   role: Role;
   location: string;
   locations: ResourceLocation[];
+  moveLocations: ResourceLocation[];
+  disposalMode?: boolean;
 }) {
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState('');
@@ -36,7 +40,13 @@ export function AsantiResourceTable({
   const start = (currentPage - 1) * PAGE_SIZE;
   const visibleResources = filteredResources.slice(start, start + PAGE_SIZE);
 
-  if (resources.length === 0) return <p className="empty">No goods registered for {location} yet.</p>;
+  if (resources.length === 0) {
+    return (
+      <p className="empty">
+        {disposalMode ? 'No goods marked for disposal.' : `No goods registered for ${location} yet.`}
+      </p>
+    );
+  }
 
   return (
     <div>
@@ -63,6 +73,7 @@ export function AsantiResourceTable({
                 <tr>
                   <th scope="col">Goods</th><th scope="col" className="num">Amount</th>
                   <th scope="col">Color</th><th scope="col">Date</th><th scope="col">Remark</th>
+                  {disposalMode && <th scope="col">Location</th>}
                   <th scope="col">Status</th><th scope="col" aria-label="Actions"></th>
                 </tr>
               </thead>
@@ -71,10 +82,43 @@ export function AsantiResourceTable({
                   <td>{resource.name}</td>
                   <td className="num">{resource.quantity}{resource.unit ? ` ${resource.unit}` : ''}</td>
                   <td>{resource.color ?? '-'}</td><td>{resource.date?.slice(0, 10) ?? '-'}</td><td>{resource.notes ?? '-'}</td>
+                  {disposalMode && <td>{resource.location?.trim() || 'Home'}</td>}
                   <td><StatusSelect action={setResourceStatus.bind(null, resource.id)} name="status" value={resource.status} options={STATUS} /></td>
                   <td>
                     <div className="asanti-row-actions">
-                      <EditButton title={`Edit ${resource.name}`} eyebrow={`${location.toUpperCase()} GOODS`}>
+                      {role === 'admin' && (
+                        <ActionForm
+                          action={setResourceDisposal.bind(null, resource.id)}
+                          submit={disposalMode ? 'Return to inventory' : 'Mark for disposal'}
+                          className="stack resource-disposal-form"
+                        >
+                          <input type="hidden" name="dispose" value={String(!disposalMode)} />
+                        </ActionForm>
+                      )}
+                      {moveLocations.length > 0 && (
+                        <EditButton
+                          title={`Move ${resource.name}`}
+                          eyebrow="MOVE GOODS"
+                          buttonLabel="Move"
+                        >
+                          <ActionForm
+                            action={moveResource.bind(null, resource.id)}
+                            submit="Move goods"
+                          >
+                            <label>Destination
+                              <select name="location" required defaultValue="">
+                                <option value="" disabled>Choose a destination</option>
+                                {moveLocations.map((item) => (
+                                  <option key={item.name} value={item.name}>
+                                    {item.ownerName ? `${item.name} — ${item.ownerName}` : item.name}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                          </ActionForm>
+                        </EditButton>
+                      )}
+                      {!disposalMode && <EditButton title={`Edit ${resource.name}`} eyebrow={`${location.toUpperCase()} GOODS`}>
                         <ActionForm
                           action={updateResourceItem.bind(null, resource.id)}
                           submit="Save changes"
@@ -97,7 +141,7 @@ export function AsantiResourceTable({
                           </div>
                           <label>Remark<textarea name="remark" rows={3} defaultValue={resource.notes ?? ''} /></label>
                         </ActionForm>
-                      </EditButton>
+                      </EditButton>}
                       {role === 'admin' && <DeleteButton action={deleteResource.bind(null, resource.id)} what={resource.name} />}
                     </div>
                   </td>

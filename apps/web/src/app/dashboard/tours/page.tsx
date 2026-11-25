@@ -35,7 +35,7 @@ export default async function ToursPage() {
   const [me, tours, resources, visitedPlaces, tourMoney] = await Promise.all([
     getMe(),
     api<Tour[]>('/tours'),
-    api<Resource[]>('/resources'),
+    api<Resource[]>('/resources/tour-options'),
     api<VisitedPlace[]>('/visited-places'),
     api<{ tourId: number; profit: number }[]>('/tours/money-summary'),
   ]);

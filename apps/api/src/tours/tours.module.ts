@@ -7,69 +7,127 @@ import { Role } from '../common/roles';
 import { Transaction } from '../finance/transaction.entity';
 import { Resource } from '../resources/resource.entity';
 import { ResourceLocationsService } from '../resources/resource-locations.controller';
+import { ResourceTablesService, RESOURCE_TABLES, ResourceTableName } from '../resources/resource-tables.service';
 import { ResourcesModule } from '../resources/resources.module';
 import { Tour } from './tour.entity';
+import { TourResource } from './tour-resource.entity';
 import { CreateTourDto, UpdateTourDto } from './tours.dto';
 import { VisitedPlace } from './visited-place.entity';
 import { VisitedPlacesController, VisitedPlacesService } from './visited-places.controller';
+
+type TourWithResources = Tour & { resources: Resource[] };
+type TourResourceLink = { resourceTable: ResourceTableName; resourcesId: number };
+
+const TOUR_RESOURCE_TABLES = Object.values(RESOURCE_TABLES).filter(
+  (table) => table !== RESOURCE_TABLES.home,
+) as ResourceTableName[];
 
 @Injectable()
 export class ToursService extends CrudService<Tour> {
   constructor(
     @InjectRepository(Tour) repo: Repository<Tour>,
     @InjectRepository(Transaction) private tx: Repository<Transaction>,
-    @InjectRepository(Resource) private resources: Repository<Resource>,
+    @InjectRepository(TourResource) private resourceLinks: Repository<TourResource>,
+    private readonly resources: ResourceTablesService,
     private readonly resourceLocations: ResourceLocationsService,
   ) {
     super(repo);
   }
 
   async list(userId: number, role: string) {
-    const tours = await this.repo.find({ relations: ['resources'], order: { startDate: 'DESC' } });
-    if (role === Role.Admin) return tours;
+    const tours = await this.repo.find({ order: { startDate: 'DESC' } });
+    const hydrated = await this.attachResources(tours);
+    if (role === Role.Admin) return hydrated;
     const owned = new Set((await this.resourceLocations.ownedNames(userId)).map((name) => name.toLowerCase()));
-    return tours.map((tour) => ({
+    return hydrated.map((tour) => ({
       ...tour,
       resources: tour.resources.filter((resource) => owned.has(resource.location?.trim().toLowerCase() ?? '')),
     }));
   }
 
-  private async assertResourcesOwned(resourceIds: number[] | undefined, userId: number, role: string) {
-    if (role === Role.Admin || resourceIds === undefined) return;
-    const ids = [...new Set(resourceIds)];
-    if (ids.length === 0) return;
-    const resources = await this.resources.findBy({ id: In(ids) });
-    if (resources.length !== ids.length) throw new NotFoundException('One or more resources were not found.');
-    for (const resource of resources) {
-      await this.resourceLocations.assertCanUseLocation(resource.location, userId, role);
+  private async resolveResources(resourceIds: number[] | undefined, userId: number, role: string): Promise<TourResourceLink[] | undefined> {
+    if (resourceIds === undefined) return undefined;
+    const links: TourResourceLink[] = [];
+    for (const id of [...new Set(resourceIds)]) {
+      const found = await this.resources.findById(id, TOUR_RESOURCE_TABLES);
+      if (!found) throw new NotFoundException('One or more resources were not found.');
+      if (role !== Role.Admin) {
+        await this.resourceLocations.assertCanUseLocation(found.resource.location, userId, role);
+      }
+      links.push({ resourceTable: found.table, resourcesId: id });
     }
+    return links;
   }
 
-  private split(dto: CreateTourDto | UpdateTourDto) {
-    const { resourceIds, ...rest } = dto;
-    const resources = resourceIds ? resourceIds.map((id) => ({ id }) as Resource) : undefined;
-    return { ...rest, ...(resources ? { resources } : {}) };
+  private async attachResources(tours: Tour[]): Promise<TourWithResources[]> {
+    if (tours.length === 0) return [];
+    const links = await this.resourceLinks.findBy({ toursId: In(tours.map((tour) => tour.id)) });
+    const tables = [...new Set(links.map((link) => link.resourceTable))];
+    const resourcesByKey = new Map<string, Resource>();
+    for (const table of tables) {
+      for (const resource of await this.resources.list(table)) {
+        resourcesByKey.set(`${table}:${resource.id}`, resource);
+      }
+    }
+    const linksByTour = new Map<number, TourResource[]>();
+    for (const link of links) {
+      const items = linksByTour.get(link.toursId) ?? [];
+      items.push(link);
+      linksByTour.set(link.toursId, items);
+    }
+    return tours.map((tour) => ({
+      ...tour,
+      resources: (linksByTour.get(tour.id) ?? []).map((link) => {
+        const resource = resourcesByKey.get(`${link.resourceTable}:${link.resourcesId}`);
+        if (!resource) throw new NotFoundException('A linked resource could not be found.');
+        return resource;
+      }),
+    }));
   }
 
   async createTour(dto: CreateTourDto, createdById: number, role: string) {
-    await this.assertResourcesOwned(dto.resourceIds, createdById, role);
-    return this.create({ ...this.split(dto), createdById });
+    const { resourceIds, ...rest } = dto;
+    const links = await this.resolveResources(resourceIds, createdById, role);
+    const tour = await this.repo.manager.transaction(async (manager) => {
+      const created = await manager.getRepository(Tour).save({ ...rest, createdById });
+      if (links?.length) {
+        await manager.getRepository(TourResource).save(
+          links.map((link) => ({ ...link, toursId: created.id })),
+        );
+      }
+      return created;
+    });
+    return this.oneForUser(tour.id, createdById, role);
   }
 
   async oneForUser(id: number, userId: number, role: string) {
-    const tour = await this.findOne(id, ['resources']);
-    if (role === Role.Admin) return tour;
+    const tour = await this.repo.findOneBy({ id });
+    if (!tour) throw new NotFoundException();
+    const [hydrated] = await this.attachResources([tour]);
+    if (role === Role.Admin) return hydrated;
     const owned = new Set((await this.resourceLocations.ownedNames(userId)).map((name) => name.toLowerCase()));
     return {
-      ...tour,
-      resources: tour.resources.filter((resource) => owned.has(resource.location?.trim().toLowerCase() ?? '')),
+      ...hydrated,
+      resources: hydrated.resources.filter((resource) => owned.has(resource.location?.trim().toLowerCase() ?? '')),
     };
   }
 
   async updateTour(id: number, dto: UpdateTourDto, userId: number, role: string) {
-    await this.assertResourcesOwned(dto.resourceIds, userId, role);
-    const tour = await this.findOne(id, ['resources']);
-    await this.repo.save(this.repo.merge(tour, this.split(dto)));
+    const { resourceIds, ...rest } = dto;
+    const links = await this.resolveResources(resourceIds, userId, role);
+    await this.repo.manager.transaction(async (manager) => {
+      const repository = manager.getRepository(Tour);
+      const tour = await repository.findOneBy({ id });
+      if (!tour) throw new NotFoundException();
+      await repository.save({ ...tour, ...rest });
+      if (links !== undefined) {
+        const linkRepository = manager.getRepository(TourResource);
+        await linkRepository.delete({ toursId: id });
+        if (links.length) {
+          await linkRepository.save(links.map((link) => ({ ...link, toursId: id })));
+        }
+      }
+    });
     return this.oneForUser(id, userId, role);
   }
 
@@ -134,7 +192,7 @@ export class ToursController {
 }
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Tour, Transaction, Resource, VisitedPlace]), ResourcesModule],
+  imports: [TypeOrmModule.forFeature([Tour, Transaction, TourResource, VisitedPlace]), ResourcesModule],
   controllers: [ToursController, VisitedPlacesController],
   providers: [ToursService, VisitedPlacesService],
 })

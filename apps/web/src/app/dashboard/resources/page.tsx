@@ -6,7 +6,7 @@ import { AsantiResourceTable } from "@/components/resources/AsantiResourceTable"
 import { AsantiTabs } from "@/components/resources/AsantiTabs";
 import { api, getMe } from "@/lib/api";
 import type { Resource, ResourceLocation, User } from "@app/types";
-import { createResourceAtLocation } from "../actions";
+import { createResourceAtHome, createResourceAtLocation } from "../actions";
 
 type AnalysisGroup = {
   label: string;
@@ -487,18 +487,22 @@ function AdminResourceDashboard({
 
 export default async function ResourcesPage() {
   const me = await getMe();
-  const [resources, locations, users] = await Promise.all([
+  const [resources, homeResources, locations, users, disposalResources, moveLocations] = await Promise.all([
     api<Resource[]>("/resources"),
+    me.role === "admin" ? api<Resource[]>("/resources/home") : Promise.resolve([]),
     api<ResourceLocation[]>(
       me.role === "admin"
         ? "/resource-locations/manage"
         : "/resource-locations",
     ),
     me.role === "admin" ? api<User[]>("/users") : Promise.resolve([]),
+    me.role === "admin" ? api<Resource[]>("/resources/disposal") : Promise.resolve([]),
+    api<ResourceLocation[]>("/resource-locations/transfer-options"),
   ]);
   const configuredLocations = new Set(
     locations.map((location) => location.name.trim().toLowerCase()),
   );
+  const homeAnalysis = buildResourceAnalysis(homeResources);
   const resourcesByLocation = new Map<string, Resource[]>();
   const unassignedResources: Resource[] = [];
   for (const resource of resources) {
@@ -526,6 +530,10 @@ export default async function ResourcesPage() {
             Dashboard
           </a>
         )}
+        <a className="resource-home-nav-link" href="#resource-home">
+          <NavigationIcon name="overview" />
+          Home
+        </a>
         {locations.map((location, index) => (
           <a
             key={location.name}
@@ -537,6 +545,19 @@ export default async function ResourcesPage() {
             {location.name}
           </a>
         ))}
+        {me.role === "admin" && (
+          <a
+            className="resource-disposal-nav-link"
+            href="#resource-disposal"
+            aria-label={`Disposal: ${disposalResources.length} ${disposalResources.length === 1 ? "good" : "goods"}`}
+          >
+            <NavigationIcon name="resources" />
+            Disposal
+            <span className="badge resource-disposal-count" aria-hidden="true">
+              {disposalResources.length}
+            </span>
+          </a>
+        )}
         {unassignedResources.length > 0 && (
           <a href="#resource-unassigned">
             <NavigationIcon name="resources" />
@@ -552,6 +573,44 @@ export default async function ResourcesPage() {
             locations={locations}
           />
         )}
+        <section className="panel scroll resource-home" id="resource-home">
+          <header className="page-heading">
+            <h2>Home</h2>
+            {(me.role === "admin" || locations.length > 0) && (
+              <AsantiResourceDialog
+                location="Home"
+                locations={locations}
+                action={createResourceAtHome}
+              />
+            )}
+          </header>
+          <AsantiTabs
+            location="Home"
+            overview={
+              <ResourceOverview
+                location="Home"
+                headingId="resource-home-overview-heading"
+                resources={homeResources}
+                analysis={homeAnalysis}
+              />
+            }
+            analytics={
+              <ResourceAnalytics
+                headingId="resource-home-analytics-heading"
+                analysis={homeAnalysis}
+              />
+            }
+            goods={
+              <AsantiResourceTable
+                resources={homeResources}
+                role={me.role}
+                location="Home"
+                locations={locations}
+                moveLocations={moveLocations}
+              />
+            }
+          />
+        </section>
         {locations.map(({ name: locationName }, index) => {
           const locationResources =
             resourcesByLocation.get(locationName.trim().toLowerCase()) ?? [];
@@ -593,12 +652,29 @@ export default async function ResourcesPage() {
                     role={me.role}
                     location={locationName}
                     locations={locations}
+                    moveLocations={moveLocations}
                   />
                 }
               />
             </section>
           );
         })}
+        {me.role === "admin" && (
+          <section className="panel scroll" id="resource-disposal">
+            <header className="page-heading">
+              <h2>Disposal</h2>
+              <p className="meta">Goods marked for disposal across all users.</p>
+            </header>
+            <AsantiResourceTable
+              resources={disposalResources}
+              role={me.role}
+              location="Disposal"
+              locations={locations}
+              moveLocations={moveLocations}
+              disposalMode
+            />
+          </section>
+        )}
         {unassignedResources.length > 0 && (
           <section className="panel scroll" id="resource-unassigned">
             <header className="page-heading">
@@ -612,6 +688,7 @@ export default async function ResourcesPage() {
               role={me.role}
               location="Unassigned"
               locations={locations}
+              moveLocations={moveLocations}
             />
           </section>
         )}

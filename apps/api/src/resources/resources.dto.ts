@@ -1,5 +1,5 @@
 import { PartialType } from '@nestjs/mapped-types';
-import { IsDateString, IsEnum, IsInt, IsNumber, IsOptional, IsString, Min, MinLength } from 'class-validator';
+import { IsBoolean, IsDateString, IsEnum, IsInt, IsNumber, IsOptional, IsString, Min, MinLength } from 'class-validator';
 import { ResourceStatus, ResourceType } from './resource.entity';
 
 export class CreateResourceDto {
@@ -15,3 +15,7 @@ export class CreateResourceDto {
   @IsOptional() @IsString() notes?: string;
 }
 export class UpdateResourceDto extends PartialType(CreateResourceDto) {}
+
+export class SetResourceDisposalDto {
+  @IsBoolean() dispose: boolean;
+}

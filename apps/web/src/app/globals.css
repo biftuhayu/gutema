@@ -258,6 +258,8 @@ p { margin: 0 0 1rem; }
 .asanti-page-button:hover:not(:disabled) { background: color-mix(in srgb, var(--primary) 8%, var(--surface)); }
 .asanti-page-button:disabled { background: var(--bg); color: var(--muted); opacity: .7; cursor: not-allowed; }
 .asanti-row-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+.resource-disposal-form .btn { border-color: color-mix(in srgb, var(--button-bg) 16%, var(--line)); background: color-mix(in srgb, var(--button-bg) 14%, var(--surface)); color: var(--ink); box-shadow: none; }
+.resource-disposal-form .btn:hover:not(:disabled) { background: color-mix(in srgb, var(--button-bg) 22%, var(--surface)); box-shadow: none; transform: none; }
 .good { color: var(--good); } .bad { color: var(--bad); }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; margin-bottom: 1.5rem; }
 .scroll { overflow-x: auto; }
@@ -340,7 +342,17 @@ textarea { min-height: 7rem; resize: vertical; }
 .resource-sidenav .resource-location-nav-link svg { color: var(--resource-accent); }
 .resource-sidenav .resource-dashboard-nav-link { border-left: 3px solid var(--primary); background: color-mix(in srgb, var(--primary) 7%, var(--surface)); color: var(--primary); font-weight: 650; }
 .resource-sidenav .resource-dashboard-nav-link svg { color: var(--primary); }
+.resource-sidenav .resource-home-nav-link { border-left: 3px solid var(--primary); background: color-mix(in srgb, var(--primary) 7%, var(--surface)); color: var(--primary); font-weight: 650; }
+.resource-sidenav .resource-home-nav-link svg { color: var(--primary); }
 .resource-layout:has(#resource-dashboard:target) .resource-dashboard-nav-link { background: color-mix(in srgb, var(--primary) 16%, var(--surface)); box-shadow: inset 3px 0 var(--primary); }
+.resource-layout:has(#resource-home:target) .resource-home-nav-link { background: color-mix(in srgb, var(--primary) 16%, var(--surface)); box-shadow: inset 3px 0 var(--primary); }
+.resource-layout:has(#resource-disposal:target) .resource-disposal-nav-link { background: color-mix(in srgb, var(--bad) 12%, var(--surface)); color: var(--bad); font-weight: 700; box-shadow: inset 3px 0 var(--bad); }
+.resource-layout:has(#resource-disposal:target) .resource-disposal-nav-link svg { color: var(--bad); }
+.resource-sidenav .resource-disposal-count { margin-left: auto; min-width: 1.35rem; padding: .1rem .35rem; text-align: center; font-variant-numeric: tabular-nums; }
+.resource-layout:has(#resource-home:target) .finance-page > section:not(#resource-home) { display: none; }
+.resource-layout:has(#resource-disposal:target) .finance-page > section:not(#resource-disposal) { display: none; }
+.resource-layout:has(.resource-location-card:target) .finance-page > section:not(:target) { display: none; }
+.resource-home { display: grid; gap: 1.5rem; min-width: 0; }
 .resource-location-card { border-top: 3px solid var(--resource-accent); }
 .resource-admin-dashboard .page-heading { margin-bottom: 1rem; }
 .resource-admin-dashboard .stats { margin-top: 0; }
