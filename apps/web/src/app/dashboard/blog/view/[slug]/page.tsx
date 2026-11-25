@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BlogPostEngagement as BlogPostEngagementPanel } from '@/components/blog/BlogPostEngagement';
+import { DataExportMenu } from '@/components/common/DataExportMenu';
 import { api, getMe } from '@/lib/api';
 import type { BlogPostEngagement, Post } from '@app/types';
 
@@ -19,10 +20,50 @@ export default async function DashboardBlogPostPage({ params }: { params: Promis
 
   return (
     <article className="panel blog-article">
-      <header className="blog-article-header">
+      <div className="blog-article-toolbar">
         <Link className="blog-article-back" href="/dashboard/blog/view">
           <span aria-hidden="true">←</span> All blog posts
         </Link>
+        <DataExportMenu
+          title={post.title}
+          sections={[
+            {
+              title: 'Story',
+              columns: ['Title', 'Author', 'Created', 'Updated', 'Summary', 'Content'],
+              rows: [[
+                post.title,
+                post.authorName,
+                post.createdAt,
+                post.updatedAt ?? post.createdAt,
+                post.excerpt,
+                post.content,
+              ]],
+            },
+            {
+              title: 'Engagement',
+              columns: ['Likes', 'Love', 'Dislikes', 'Emoji reactions'],
+              rows: [[
+                engagement.reactionCounts.like,
+                engagement.reactionCounts.love,
+                engagement.reactionCounts.dislike,
+                JSON.stringify(engagement.reactionCounts.emojis),
+              ]],
+            },
+            {
+              title: 'Comments',
+              columns: ['Author', 'Comment', 'Created', 'Updated', 'Has photo'],
+              rows: engagement.comments.map((comment) => [
+                comment.authorName,
+                comment.content,
+                comment.createdAt,
+                comment.updatedAt ?? '',
+                comment.hasPhoto ? 'Yes' : 'No',
+              ]),
+            },
+          ]}
+        />
+      </div>
+      <header className="blog-article-header">
         <div className="blog-article-heading">
           <div className="blog-article-title">
             <h1>{post.title}</h1>

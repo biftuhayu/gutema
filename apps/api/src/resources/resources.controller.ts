@@ -95,8 +95,12 @@ export class ResourcesService {
     if (dto.location !== undefined) {
       await this.locations.assertCanMoveToLocation(nextLocation, role);
     }
-    const ownerId = await this.locations.ownerForLocation(nextLocation);
-    const targetTable = await this.tables.tableForLocation(nextLocation, ownerId);
+    const targetTable = dto.location === undefined
+      ? found.table
+      : await this.tables.tableForLocation(
+        nextLocation,
+        await this.locations.ownerForLocation(nextLocation),
+      );
     const updated = await this.tables.update(found.table, id, found.resource, dto, targetTable);
     if (found.table !== targetTable) {
       await this.disposals.update(

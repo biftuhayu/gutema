@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-export function GraphExpandButton() {
+export function GraphExpandButton({ viewName = "graph" }: { viewName?: string } = {}) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [expanded, setExpanded] = useState(false);
 
@@ -32,7 +32,7 @@ export function GraphExpandButton() {
       ref={buttonRef}
       className="graph-expand-button"
       type="button"
-      aria-label={expanded ? "Minimize graph" : "Expand graph"}
+      aria-label={expanded ? `Minimize ${viewName}` : `Maximize ${viewName}`}
       aria-pressed={expanded}
       onClick={() => setExpanded((current) => !current)}
     >

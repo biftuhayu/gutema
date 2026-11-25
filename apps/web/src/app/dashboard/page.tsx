@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { BlogSlider } from '@/components/blog/BlogSlider';
+import { DataExportMenu } from '@/components/common/DataExportMenu';
 import { api, getMe, money } from '@/lib/api';
 import type { Resource, SliderPhoto, Summary, Tour } from '@app/types';
 
@@ -15,7 +16,9 @@ export default async function Overview() {
     }),
   ]);
   const today = new Date().toISOString().slice(0, 10);
-  const upcoming = tours.filter((t) => t.startDate >= today && t.status !== 'cancelled').reverse().slice(0, 5);
+  const upcomingTours = tours.filter((t) => t.startDate >= today && t.status !== 'cancelled').reverse();
+  const upcoming = upcomingTours.slice(0, 5);
+  const availableResources = resources.filter((resource) => resource.status === 'available').length;
 
   return (
     <>
@@ -35,11 +38,50 @@ export default async function Overview() {
           )}
         </section>
       )}
+      <div className="dashboard-export-toolbar">
+        <DataExportMenu
+          title="Dashboard overview"
+          sections={[
+            {
+              title: 'Summary',
+              columns: ['Metric', 'Value'],
+              rows: [
+                ['Income', summary.income],
+                ['Expenses', summary.expense],
+                ['Balance', summary.balance],
+                ['Available resources', availableResources],
+                ['Total resources', resources.length],
+              ],
+            },
+            {
+              title: 'Upcoming tours',
+              columns: ['Tour', 'Destination', 'Starts', 'Status', 'Price'],
+              rows: upcomingTours.map((tour) => [
+                tour.name,
+                tour.destination,
+                tour.startDate,
+                tour.status,
+                tour.price,
+              ]),
+            },
+            {
+              title: 'Monthly cash flow',
+              columns: ['Month', 'Income', 'Expenses', 'Net'],
+              rows: summary.monthly.map((month) => [
+                month.month,
+                month.income,
+                month.expense,
+                month.income - month.expense,
+              ]),
+            },
+          ]}
+        />
+      </div>
       <div className="stats">
         <div className="stat"><b className="good">{money(summary.income)}</b><span>Income</span></div>
         <div className="stat"><b className="bad">{money(summary.expense)}</b><span>Expenses</span></div>
         <div className="stat"><b>{money(summary.balance)}</b><span>Balance</span></div>
-        <div className="stat"><b>{resources.filter((r) => r.status === 'available').length} of {resources.length}</b><span>Resources available</span></div>
+        <div className="stat"><b>{availableResources} of {resources.length}</b><span>Resources available</span></div>
       </div>
 
       <section className="panel">

@@ -3,6 +3,9 @@
 import { useState } from 'react';
 import { ActionForm } from '@/components/common/ActionForm';
 import { DeleteButton, EditButton, StatusSelect } from '@/components/common/Buttons';
+import { DataExportMenu } from '@/components/common/DataExportMenu';
+import { CurrentPasswordField } from '@/components/common/CurrentPasswordField';
+import { GraphExpandButton } from '@/components/common/GraphExpandButton';
 import type { Resource, ResourceLocation, Role } from '@app/types';
 import { deleteResource, moveResource, setResourceDisposal, setResourceStatus, updateResourceItem } from '@/app/dashboard/actions';
 
@@ -39,6 +42,24 @@ export function AsantiResourceTable({
   const currentPage = Math.min(page, pageCount);
   const start = (currentPage - 1) * PAGE_SIZE;
   const visibleResources = filteredResources.slice(start, start + PAGE_SIZE);
+  const exportColumns = [
+    'Goods',
+    'Amount',
+    'Color',
+    'Date',
+    'Remark',
+    ...(disposalMode ? ['Location'] : []),
+    'Status',
+  ];
+  const exportRows = filteredResources.map((resource) => [
+    resource.name,
+    `${resource.quantity}${resource.unit ? ` ${resource.unit}` : ''}`,
+    resource.color ?? '',
+    resource.date?.slice(0, 10) ?? '',
+    resource.notes ?? '',
+    ...(disposalMode ? [resource.location?.trim() || 'Home'] : []),
+    resource.status,
+  ]);
 
   if (resources.length === 0) {
     return (
@@ -49,20 +70,29 @@ export function AsantiResourceTable({
   }
 
   return (
-    <div>
-      <label className="asanti-search">
-        Search goods
-        <input
-          type="search"
-          value={query}
-          aria-label="Search goods, colors, remarks, or dates"
-          placeholder="Search goods, colors, remarks, or dates"
-          onChange={(event) => {
-            setQuery(event.currentTarget.value);
-            setPage(1);
-          }}
-        />
-      </label>
+    <div data-expandable-graph>
+      <div className="asanti-table-toolbar">
+        <label className="asanti-search">
+          Search goods
+          <input
+            type="search"
+            value={query}
+            aria-label="Search goods, colors, remarks, or dates"
+            placeholder="Search goods, colors, remarks, or dates"
+            onChange={(event) => {
+              setQuery(event.currentTarget.value);
+              setPage(1);
+            }}
+          />
+        </label>
+        <div className="asanti-table-toolbar-actions">
+          <GraphExpandButton viewName="goods table" />
+          <DataExportMenu
+            title={`${location} goods`}
+            sections={[{ title: `${location} goods`, columns: exportColumns, rows: exportRows }]}
+          />
+        </div>
+      </div>
       {filteredResources.length === 0 ? (
         <p className="empty" role="status">No goods match “{query}”.</p>
       ) : (
@@ -87,13 +117,26 @@ export function AsantiResourceTable({
                   <td>
                     <div className="asanti-row-actions">
                       {role === 'admin' && (
-                        <ActionForm
-                          action={setResourceDisposal.bind(null, resource.id)}
-                          submit={disposalMode ? 'Return to inventory' : 'Mark for disposal'}
-                          className="stack resource-disposal-form"
+                        <EditButton
+                          title={disposalMode ? `Return ${resource.name} to inventory` : `Dispose ${resource.name}`}
+                          eyebrow="CONFIRM RESOURCE CHANGE"
+                          buttonLabel={disposalMode ? 'Return to inventory' : 'Dispose'}
+                          buttonClassName="btn btn-secondary resource-disposal-trigger"
                         >
-                          <input type="hidden" name="dispose" value={String(!disposalMode)} />
-                        </ActionForm>
+                          <ActionForm
+                            action={setResourceDisposal.bind(null, resource.id)}
+                            submit={disposalMode ? 'Return to inventory' : 'Dispose'}
+                            className="stack resource-disposal-form"
+                          >
+                            <p className="meta">
+                              {disposalMode
+                                ? 'This will return the good to active inventory.'
+                                : 'This will remove the good from active inventory.'}
+                            </p>
+                            <CurrentPasswordField />
+                            <input type="hidden" name="dispose" value={String(!disposalMode)} />
+                          </ActionForm>
+                        </EditButton>
                       )}
                       {moveLocations.length > 0 && (
                         <EditButton
@@ -115,6 +158,7 @@ export function AsantiResourceTable({
                                 ))}
                               </select>
                             </label>
+                            <CurrentPasswordField />
                           </ActionForm>
                         </EditButton>
                       )}
@@ -140,6 +184,7 @@ export function AsantiResourceTable({
                             </label>
                           </div>
                           <label>Remark<textarea name="remark" rows={3} defaultValue={resource.notes ?? ''} /></label>
+                          <CurrentPasswordField />
                         </ActionForm>
                       </EditButton>}
                       {role === 'admin' && <DeleteButton action={deleteResource.bind(null, resource.id)} what={resource.name} />}

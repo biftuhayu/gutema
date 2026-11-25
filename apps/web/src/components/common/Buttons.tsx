@@ -7,6 +7,7 @@ import {
   useEffect,
   useId,
   useRef,
+  useState,
   type ReactNode,
 } from 'react';
 import { EditDialogContext } from './EditDialogContext';
@@ -286,16 +287,43 @@ export function ResetButton({
 export function StatusSelect({
   action, name, value, options,
 }: {
-  action: (data: FormData) => Promise<void>;
+  action: (previousState: FormState, data: FormData) => Promise<FormState>;
   name: string;
   value: string;
   options: { value: string; label: string }[];
 }) {
+  const [selectedValue, setSelectedValue] = useState(value);
+  const [state, formAction, pending] = useActionState(action, undefined);
+
+  useEffect(() => {
+    setSelectedValue(value);
+  }, [value]);
+
+  useEffect(() => {
+    if (state?.error) setSelectedValue(value);
+  }, [state, value]);
+
   return (
-    <form action={action} className="status">
-      <select name={name} defaultValue={value} aria-label="Status" onChange={(e) => e.currentTarget.form?.requestSubmit()}>
-        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-      </select>
-    </form>
+    <div className="status-control">
+      <form action={formAction} className="status">
+        <select
+          name={name}
+          value={selectedValue}
+          aria-label="Status"
+          disabled={pending}
+          onChange={(event) => {
+            setSelectedValue(event.currentTarget.value);
+            event.currentTarget.form?.requestSubmit();
+          }}
+        >
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>{option.label}</option>
+          ))}
+        </select>
+      </form>
+      {pending && <span className="status-message" role="status">Saving…</span>}
+      {state?.error && <span className="status-error" role="alert">{state.error}</span>}
+      {state?.ok && <span className="status-message" role="status">Saved</span>}
+    </div>
   );
 }

@@ -4,6 +4,7 @@ import { AsantiResourceDialog } from "@/components/resources/AsantiResourceDialo
 import { AsantiAnalysisTabs } from "@/components/resources/AsantiAnalysisTabs";
 import { AsantiResourceTable } from "@/components/resources/AsantiResourceTable";
 import { AsantiTabs } from "@/components/resources/AsantiTabs";
+import { DataExportMenu } from "@/components/common/DataExportMenu";
 import { api, getMe } from "@/lib/api";
 import type { Resource, ResourceLocation, User } from "@app/types";
 import { createResourceAtHome, createResourceAtLocation } from "../actions";
@@ -318,6 +319,7 @@ function AdminResourceDashboard({
       { location, index },
     ]),
   );
+  const userNameById = new Map(users.map((user) => [user.id, user.name]));
   const goodsByAccount = new Map<number, Set<string>>();
 
   locations.forEach((location, index) => {
@@ -361,6 +363,27 @@ function AdminResourceDashboard({
   const accountQuantityChart = [...accounts]
     .sort((a, b) => b.quantity - a.quantity)
     .map(({ user, quantity }) => ({ label: user.name, value: quantity }));
+  const resourceExportRows = resources.map((resource) => {
+    const location = resource.location
+      ? locationByName.get(resource.location.trim().toLowerCase())?.location
+      : undefined;
+    const owner = location?.ownerName
+      ?? userNameById.get(location?.ownerId ?? resource.createdById ?? -1)
+      ?? "Unassigned";
+    return [
+      resource.name,
+      resource.type,
+      resource.quantity,
+      resource.unit,
+      resource.status,
+      resource.location,
+      owner,
+      resource.color,
+      resource.date,
+      resource.costPerDay,
+      resource.notes,
+    ];
+  });
 
   return (
     <section className="panel resource-admin-dashboard" id="resource-dashboard">
@@ -371,6 +394,33 @@ function AdminResourceDashboard({
             All accounts, their locations, and registered goods.
           </p>
         </div>
+        <DataExportMenu
+          title="Attachments dashboard"
+          sections={[
+            {
+              title: "Account activity",
+              columns: ["Account", "Email", "Status", "Role", "Locations", "Entries", "Total amount", "Unique goods"],
+              rows: accounts.map((account) => [
+                account.user.name,
+                account.user.email,
+                account.user.active ? "Active" : "Inactive",
+                account.user.role,
+                account.locationIndices
+                  .map((index) => locations[index]?.name)
+                  .filter(Boolean)
+                  .join(", "),
+                account.entries,
+                account.quantity,
+                account.uniqueGoods,
+              ]),
+            },
+            {
+              title: "Registered goods",
+              columns: ["Name", "Type", "Quantity", "Unit", "Status", "Location", "Owner", "Color", "Date", "Cost per day", "Notes"],
+              rows: resourceExportRows,
+            },
+          ]}
+        />
       </header>
       <div className="stats">
         <div className="stat">

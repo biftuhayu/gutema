@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ActionForm } from "@/components/common/ActionForm";
 import { EditButton } from "@/components/common/Buttons";
+import { DataExportMenu } from "@/components/common/DataExportMenu";
 import { api } from "@/lib/api";
 import type { BlogSettings, Post } from "@app/types";
 import { createPost } from "../../actions";
@@ -26,6 +27,20 @@ export default async function BlogViewPage() {
             <strong>{String(posts.length).padStart(2, "0")}</strong>
             <span>{posts.length === 1 ? "published story" : "published stories"}</span>
           </div>
+          <DataExportMenu
+            title="Published stories"
+            sections={[{
+              title: "Published stories",
+              columns: ["Title", "Author", "Published", "Summary", "Slug"],
+              rows: posts.map((post) => [
+                post.title,
+                post.authorName,
+                post.createdAt,
+                post.excerpt,
+                post.slug,
+              ]),
+            }]}
+          />
           <EditButton
             title=""
             eyebrow="NEW POST"

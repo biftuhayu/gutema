@@ -1,6 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import { ActionForm } from '@/components/common/ActionForm';
 import { CurrentPasswordField } from '@/components/common/CurrentPasswordField';
+import { DataExportMenu } from '@/components/common/DataExportMenu';
 import { ExpandableUserPhoto } from '@/components/users/ExpandableUserPhoto';
 import { api, getMe } from '@/lib/api';
 import type { User } from '@app/types';
@@ -24,6 +25,14 @@ export default async function EditUserPage({ params }: { params: Promise<{ id: s
           <h1>Edit account</h1>
           <p className="page-subtitle">Update {user.name}’s account details and access.</p>
         </div>
+        <DataExportMenu
+          title={`${user.name} account`}
+          sections={[{
+            title: "Account details",
+            columns: ["Name", "Email", "Role", "Access", "Created"],
+            rows: [[user.name, user.email, user.role, user.active ? "Active" : "Disabled", user.createdAt]],
+          }]}
+        />
       </header>
       <section className="panel">
         <div className="user-photo-edit-row">

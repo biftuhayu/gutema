@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ActionForm } from "@/components/common/ActionForm";
 import { DeleteButton, EditButton } from "@/components/common/Buttons";
+import { DataExportMenu } from "@/components/common/DataExportMenu";
 import { api, getMe } from "@/lib/api";
 import type { Post } from "@app/types";
 import { deletePost, togglePost, updateBlogPost } from "../../actions";
@@ -14,6 +15,21 @@ export default async function BlogPostsPage() {
         <div>
           <p className="eyebrow">CONTENT MANAGEMENT</p>
         </div>
+        <DataExportMenu
+          title="Blog posts"
+          sections={[{
+            title: "Post list",
+            columns: ["Title", "Author", "Created", "Updated", "Visibility", "Summary"],
+            rows: posts.map((post) => [
+              post.title,
+              post.authorName,
+              post.createdAt,
+              post.updatedAt ?? post.createdAt,
+              post.published ? "Published" : "Draft",
+              post.excerpt,
+            ]),
+          }]}
+        />
       </header>
 
       <section className="panel scroll">

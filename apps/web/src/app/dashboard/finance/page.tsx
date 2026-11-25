@@ -13,8 +13,8 @@ import { DebtManagementSection } from "@/components/finance/DebtManagementSectio
 import { ExpenseSectionTabs } from "@/components/finance/ExpenseSectionTabs";
 import { ExpenseActivityCharts } from "@/components/finance/ExpenseActivityCharts";
 import { FinanceSectionNav } from "@/components/finance/FinanceSectionNav";
-import { IncomeExportButtons } from "@/components/finance/IncomeExportButtons";
 import { GraphExpandButton } from "@/components/common/GraphExpandButton";
+import { DataExportMenu } from "@/components/common/DataExportMenu";
 import { InvestmentIdeasSection } from "@/components/tours/InvestmentIdeasSection";
 import { SavingsAnalysis } from "@/components/savings/SavingsAnalysis";
 import { SavingsAccountLogo } from "@/components/savings/SavingsAccountLogo";
@@ -376,6 +376,139 @@ export default async function FinancePage({
   const incomeCategoryDonut = `conic-gradient(${incomeCategorySlices
     .map(({ color, start, end }) => `${color} ${start}% ${end}%`)
     .join(", ")})`;
+  const savingsAccountNames = new Map(
+    savingsGoals.map((goal) => [goal.id, goal.bankName || goal.name]),
+  );
+  const financeExportSections = [
+    {
+      title: "Financial overview",
+      columns: ["Metric", "Amount"],
+      rows: [
+        ["Total income", summary.income],
+        ["Total expenses", summary.expense],
+        ["Available balance", summary.balance],
+        [`Expenses on ${selectedDate}`, dayTotal],
+        [`Expenses in ${selectedMonth}`, monthTotal],
+      ],
+    },
+    {
+      title: "Daily expenses",
+      columns: ["Date", "Category", "Amount", "Description", "Tour", "Recorded by"],
+      rows: dailyExpenses.map((expense) => [
+        expense.date,
+        expense.category,
+        expense.amount,
+        expense.description,
+        expense.tour?.name,
+        expense.createdBy,
+      ]),
+    },
+    {
+      title: "Monthly expenses",
+      columns: ["Date", "Category", "Amount", "Description", "Tour", "Recorded by"],
+      rows: monthlyExpenses.map((expense) => [
+        expense.date,
+        expense.category,
+        expense.amount,
+        expense.description,
+        expense.tour?.name,
+        expense.createdBy,
+      ]),
+    },
+    {
+      title: "Income transactions",
+      columns: ["Date", "Category", "Amount", "Description", "Tour", "Recorded by"],
+      rows: incomes.map((income) => [
+        income.date,
+        income.category,
+        income.amount,
+        income.description,
+        income.tour?.name,
+        income.createdBy,
+      ]),
+    },
+    {
+      title: "Income by category",
+      columns: ["Category", "Total"],
+      rows: summary.incomeByCategory.map(({ category, total }) => [category, total]),
+    },
+    {
+      title: "Monthly cash flow",
+      columns: ["Month", "Income", "Expenses", "Balance"],
+      rows: summary.monthly.map(({ month, income, expense }) => [
+        month,
+        income,
+        expense,
+        income - expense,
+      ]),
+    },
+    {
+      title: "Savings accounts",
+      columns: ["Account", "Bank", "Account number", "Status", "Balance", "Target", "Target date", "Description", "Created by"],
+      rows: savingsGoals.map((goal) => [
+        goal.name,
+        goal.bankName,
+        goal.accountNumber,
+        goal.accountStatus,
+        goal.currentAmount,
+        goal.targetAmount,
+        goal.targetDate,
+        goal.description,
+        goal.createdBy,
+      ]),
+    },
+    {
+      title: "Savings contributions",
+      columns: ["Account", "Month", "Date precision", "Amount"],
+      rows: savingsContributions.map((contribution) => [
+        savingsAccountNames.get(contribution.accountId) ?? `Account ${contribution.accountId}`,
+        contribution.month,
+        contribution.datePrecision,
+        contribution.amount,
+      ]),
+    },
+    {
+      title: "Other savings",
+      columns: ["Name", "Amount", "Date", "Date precision", "Description", "Created by"],
+      rows: otherSavings.map((saving) => [
+        saving.name,
+        saving.amount,
+        saving.date,
+        saving.datePrecision,
+        saving.description,
+        saving.createdBy,
+      ]),
+    },
+    {
+      title: "Debts",
+      columns: ["Direction", "Title", "Counterparty", "Principal", "Balance", "Interest rate", "Start date", "Due date", "Description", "Created by"],
+      rows: debts.map((debt) => [
+        debt.direction,
+        debt.title,
+        debt.counterparty,
+        debt.principalAmount,
+        debt.balance,
+        debt.annualInterestRate,
+        debt.startDate,
+        debt.dueDate,
+        debt.description,
+        debt.createdBy,
+      ]),
+    },
+    {
+      title: "Debt payments",
+      columns: ["Debt", "Date", "Amount", "Note", "Recorded by"],
+      rows: debts.flatMap((debt) =>
+        debt.payments.map((payment) => [
+          debt.title,
+          payment.date,
+          payment.amount,
+          payment.note,
+          payment.createdBy,
+        ]),
+      ),
+    },
+  ];
 
   return (
     <div className="finance-layout">
@@ -389,7 +522,13 @@ export default async function FinancePage({
               A clear view of your cash flow and day-to-day spending.
             </p>
           </div>
-          <span className="date-chip">{dateLabel(today)}</span>
+          <div className="finance-page-heading-actions">
+            <DataExportMenu
+              title="Finance"
+              sections={financeExportSections}
+            />
+            <span className="date-chip">{dateLabel(today)}</span>
+          </div>
         </header>
 
         <section
@@ -967,7 +1106,6 @@ export default async function FinancePage({
             </details>
             <details className="income-manage">
               <summary className="income-toggle">Manage income</summary>
-              <IncomeExportButtons incomes={incomes} />
               <div className="income-content">
                 {incomes.length === 0 ? (
                   <p className="empty">No income transactions to manage yet.</p>

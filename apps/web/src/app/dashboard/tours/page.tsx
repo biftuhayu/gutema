@@ -1,6 +1,7 @@
 import { ActionForm } from '@/components/common/ActionForm';
 import { CurrencyInput } from '@/components/common/CurrencyInput';
 import { DeleteButton, StatusSelect } from '@/components/common/Buttons';
+import { DataExportMenu } from '@/components/common/DataExportMenu';
 import { NavigationIcon } from '@/components/common/NavigationIcon';
 import { VisitedPlaces } from '@/components/tours/VisitedPlaces';
 import { api, getMe, money } from '@/lib/api';
@@ -46,6 +47,18 @@ export default async function ToursPage() {
   }));
   const overviewTours = entries.filter(({ tour }) => tour.status !== 'completed');
   const visitedTours = entries.filter(({ tour }) => tour.status === 'completed');
+  const exportTourRows = (records: typeof entries) => records.map(({ tour, profit }) => [
+    tour.name,
+    tour.destination,
+    tour.startDate,
+    tour.endDate,
+    tour.price,
+    tour.capacity,
+    tour.resources.map((resource) => resource.name).join(', '),
+    profit,
+    tour.status,
+    tour.description ?? '',
+  ]);
 
   return (
     <div className="finance-layout">
@@ -56,7 +69,38 @@ export default async function ToursPage() {
         <a href="#visited"><NavigationIcon name="overview" />Visited</a>
       </nav>
       <div className="finance-page">
-        <h1>Business Ideas</h1>
+        <header className="page-heading">
+          <h1>Business Ideas</h1>
+          <DataExportMenu
+            title="Business ideas"
+            sections={[
+              {
+                title: 'Active and planned tours',
+                columns: ['Tour', 'Destination', 'Start date', 'End date', 'Price', 'Seats', 'Resources', 'Profit', 'Status', 'Description'],
+                rows: exportTourRows(overviewTours),
+              },
+              {
+                title: 'Visited tours',
+                columns: ['Tour', 'Destination', 'Start date', 'End date', 'Price', 'Seats', 'Resources', 'Profit', 'Status', 'Description'],
+                rows: exportTourRows(visitedTours),
+              },
+              {
+                title: 'Visited places',
+                columns: ['Place', 'Location', 'Visited date', 'Date precision', 'Latitude', 'Longitude', 'Connected places', 'Notes'],
+                rows: visitedPlaces.map((place) => [
+                  place.name,
+                  place.location ?? '',
+                  place.visitedDate ?? '',
+                  place.visitedDatePrecision ?? '',
+                  place.latitude ?? '',
+                  place.longitude ?? '',
+                  [...place.linkedPlaces, ...place.linkedFrom].map(({ name }) => name).join(', '),
+                  place.description ?? '',
+                ]),
+              },
+            ]}
+          />
+        </header>
         <section className="panel scroll" id="tour-overview">
           <h2>Tour overview</h2>
           {overviewTours.length === 0 ? <p className="empty">No upcoming tours yet. Plan your first one below.</p> : (

@@ -13,7 +13,8 @@ export type ExportSection = {
 type ExportFormat = 'csv' | 'excel' | 'pdf';
 
 function safeText(value: ExportCell) {
-  const text = value == null ? '' : String(value);
+  if (typeof value !== 'string') return value == null ? '' : String(value);
+  const text = String(value);
   return /^[\s]*[=+\-@]/.test(text) ? `'${text}` : text;
 }
 
@@ -61,7 +62,7 @@ async function downloadExcel(title: string, sections: ExportSection[]) {
 
   const usedNames = new Set<string>();
   for (const section of sections) {
-    const baseName = section.title.replace(/[\[\]*?/\\:]/g, ' ').trim().slice(0, 31) || 'Data';
+    const baseName = section.title.replace(/(\[|\]|\*|\?|:|\/|\\)/g, ' ').trim().slice(0, 31) || 'Data';
     let name = baseName;
     let suffix = 2;
     while (usedNames.has(name.toLowerCase())) {
@@ -91,10 +92,11 @@ async function downloadExcel(title: string, sections: ExportSection[]) {
     }
     section.columns.forEach((column, index) => {
       const values = section.rows.map((row) => safeText(row[index]));
-      sheet.getColumn(index + 1).width = Math.min(
-        42,
-        Math.max(12, column.length + 2, ...values.map((value) => Math.min(value.length + 2, 42))),
+      const maxLength = values.reduce(
+        (maximum, value) => Math.max(maximum, Math.min(value.length + 2, 42)),
+        column.length + 2,
       );
+      sheet.getColumn(index + 1).width = Math.min(42, Math.max(12, maxLength));
     });
     sheet.eachRow((row, rowNumber) => {
       if (rowNumber > 3 && rowNumber % 2 === 0) {
@@ -179,26 +181,41 @@ async function downloadPdf(title: string, sections: ExportSection[]) {
         const wrapped = pdf.splitTextToSize(content, Math.max(4, widths[index] - 4));
         return Array.isArray(wrapped) ? wrapped : [wrapped];
       });
-      const lineCount = Math.max(1, ...lines.map((cellLines) => cellLines.length));
-      const rowHeight = Math.max(7, lineCount * 4 + 3);
-      if (y + rowHeight > pageHeight - 12) {
-        pdf.addPage();
-        drawPageHeading();
-        drawSectionHeader(section, widths);
+      const maxLinesPerPage = Math.max(1, Math.floor((pageHeight - 24) / 4));
+      const longestCell = Math.max(1, ...lines.map((cellLines) => cellLines.length));
+      let lineOffset = 0;
+      while (lineOffset < longestCell) {
+        if (y + 7 > pageHeight - 12) {
+          pdf.addPage();
+          drawPageHeading();
+          drawSectionHeader(section, widths);
+        }
+        const availableLines = Math.max(1, Math.floor((pageHeight - 12 - y - 3) / 4));
+        const lineCount = Math.min(maxLinesPerPage, availableLines, longestCell - lineOffset);
+        const rowHeight = Math.max(7, lineCount * 4 + 3);
+        if (rowIndex % 2 === 1) {
+          pdf.setFillColor(244, 246, 249);
+          pdf.rect(left, y - 4, tableWidth, rowHeight, 'F');
+        }
+        pdf.setDrawColor(225, 229, 236);
+        pdf.line(left, y + rowHeight - 4, right, y + rowHeight - 4);
+        pdf.setFontSize(columnCount > 6 ? 7 : 8);
+        let x = left;
+        lines.forEach((cellLines, index) => {
+          const cellChunk = cellLines.slice(lineOffset, lineOffset + lineCount);
+          if (cellChunk.length > 0) {
+            pdf.text(cellChunk, x + 1.5, y, { maxWidth: widths[index] - 3 });
+          }
+          x += widths[index];
+        });
+        y += rowHeight;
+        lineOffset += lineCount;
+        if (lineOffset < longestCell) {
+          pdf.addPage();
+          drawPageHeading();
+          drawSectionHeader(section, widths);
+        }
       }
-      if (rowIndex % 2 === 1) {
-        pdf.setFillColor(244, 246, 249);
-        pdf.rect(left, y - 4, tableWidth, rowHeight, 'F');
-      }
-      pdf.setDrawColor(225, 229, 236);
-      pdf.line(left, y + rowHeight - 4, right, y + rowHeight - 4);
-      pdf.setFontSize(columnCount > 6 ? 7 : 8);
-      let x = left;
-      lines.forEach((cellLines, index) => {
-        pdf.text(cellLines, x + 1.5, y, { maxWidth: widths[index] - 3 });
-        x += widths[index];
-      });
-      y += rowHeight;
     }
     y += 8;
   }
@@ -253,19 +270,33 @@ export function DataExportMenu({
         <div className="data-export-panel">
           <p>Download {title}</p>
           {([
-            ['pdf', 'PDF document', 'PDF'],
-            ['excel', 'Excel workbook', 'XLSX'],
-            ['csv', 'CSV spreadsheet', 'CSV'],
-          ] as const).map(([format, label, extension]) => (
+            ['pdf', 'PDF'],
+            ['excel', 'Excel'],
+            ['csv', 'CSV'],
+          ] as const).map(([format, label]) => (
             <button
               key={format}
-              className="data-export-option"
+              className={`data-export-option data-export-option-${format}`}
               type="button"
               disabled={!hasRows || exporting !== null}
+              aria-busy={exporting === format}
               onClick={() => void exportData(format)}
             >
-              <span>{label}</span>
-              <span className="data-export-extension">{exporting === format ? 'Preparing…' : extension}</span>
+              <span className="data-export-file-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path d="M7 3.75h7l4 4v12.5H7zM14 3.75v4h4M10 12h5m-5 3.5h5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </span>
+              <span className="data-export-option-label">{label}</span>
+              <span className="data-export-option-action" aria-hidden="true">
+                {exporting === format ? (
+                  <span className="data-export-spinner" />
+                ) : (
+                  <svg viewBox="0 0 20 20" fill="none">
+                    <path d="M10 3.5v9m0 0 3.5-3.5M10 12.5 6.5 9M4.5 14.5v2h11v-2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                )}
+              </span>
             </button>
           ))}
           {!hasRows && <p className="data-export-hint">There is no data to export yet.</p>}

@@ -1,4 +1,5 @@
 import { DashboardSettings } from '@/components/common/DashboardSettings';
+import { DataExportMenu } from '@/components/common/DataExportMenu';
 import { api, getMe } from '@/lib/api';
 import type { ResourceLocation, User } from '@app/types';
 
@@ -8,5 +9,34 @@ export default async function SettingsPage() {
     api<ResourceLocation[]>(me.role === 'admin' ? '/resource-locations/manage' : '/resource-locations'),
     me.role === 'admin' ? api<User[]>('/users') : Promise.resolve([]),
   ]);
-  return <DashboardSettings role={me.role} resourceLocations={resourceLocations} users={users} />;
+  return (
+    <>
+      <div className="dashboard-export-toolbar">
+        <DataExportMenu
+          title="Dashboard settings"
+          sections={[
+            {
+              title: "Resource locations",
+              columns: ["Location", "Owner"],
+              rows: resourceLocations.map((location) => [
+                location.name,
+                location.ownerName ?? "Unassigned",
+              ]),
+            },
+            {
+              title: "User accounts",
+              columns: ["Name", "Email", "Role", "Access"],
+              rows: users.map((user) => [
+                user.name,
+                user.email,
+                user.role,
+                user.active ? "Active" : "Disabled",
+              ]),
+            },
+          ]}
+        />
+      </div>
+      <DashboardSettings role={me.role} resourceLocations={resourceLocations} users={users} />
+    </>
+  );
 }

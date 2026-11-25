@@ -86,6 +86,8 @@ export async function createResourceAtHome(_: FormState, f: FormData) {
   }, '/dashboard/resources');
 }
 export async function updateResourceItem(id: number, _: FormState, f: FormData) {
+  const passwordError = await verifyCurrentPassword(f);
+  if (passwordError) return passwordError;
   return run(`/resources/${id}`, 'PATCH', {
     name: str(f, 'goods'),
     quantity: num(f, 'amount'),
@@ -96,6 +98,8 @@ export async function updateResourceItem(id: number, _: FormState, f: FormData) 
   }, '/dashboard/resources');
 }
 export async function moveResource(id: number, _: FormState, f: FormData) {
+  const passwordError = await verifyCurrentPassword(f);
+  if (passwordError) return passwordError;
   return run(`/resources/${id}`, 'PATCH', {
     location: str(f, 'location'),
   }, '/dashboard/resources');
@@ -124,10 +128,12 @@ export async function deleteResourceLocation(name: string, _: FormState, f: Form
   if (result?.ok) revalidatePath('/dashboard/resources');
   return result;
 }
-export async function setResourceStatus(id: number, f: FormData) {
-  await run(`/resources/${id}`, 'PATCH', { status: str(f, 'status') }, '/dashboard/resources');
+export async function setResourceStatus(id: number, _: FormState, f: FormData) {
+  return run(`/resources/${id}`, 'PATCH', { status: str(f, 'status') }, '/dashboard/resources');
 }
 export async function setResourceDisposal(id: number, _: FormState, f: FormData) {
+  const passwordError = await verifyCurrentPassword(f);
+  if (passwordError) return passwordError;
   return run(`/resources/${id}/disposal`, 'PATCH', {
     dispose: str(f, 'dispose') === 'true',
   }, '/dashboard/resources');
@@ -294,8 +300,8 @@ export async function createTour(_: FormState, f: FormData) {
     description: str(f, 'description'), resourceIds,
   }, '/dashboard/tours');
 }
-export async function setTourStatus(id: number, f: FormData) {
-  await run(`/tours/${id}`, 'PATCH', { status: str(f, 'status') }, '/dashboard/tours');
+export async function setTourStatus(id: number, _: FormState, f: FormData) {
+  return run(`/tours/${id}`, 'PATCH', { status: str(f, 'status') }, '/dashboard/tours');
 }
 export async function deleteTour(id: number, _: FormState, formData: FormData) {
   return deleteWithPassword(`/tours/${id}`, formData, '/dashboard/tours');

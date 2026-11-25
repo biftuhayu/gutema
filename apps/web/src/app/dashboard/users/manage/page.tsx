@@ -1,6 +1,7 @@
 import { ActionForm } from "@/components/common/ActionForm";
 import { DeleteButton, EditButton } from "@/components/common/Buttons";
 import { CurrentPasswordField } from "@/components/common/CurrentPasswordField";
+import { DataExportMenu } from "@/components/common/DataExportMenu";
 import { ExpandableUserPhoto } from "@/components/users/ExpandableUserPhoto";
 import { RegisterAccountDialog } from "@/components/users/RegisterAccountDialog";
 import { api, getMe } from "@/lib/api";
@@ -16,6 +17,20 @@ export default async function ManageUsersPage() {
         <div>
           <h2>Manage accounts</h2>
         </div>
+        <DataExportMenu
+          title="User accounts"
+          sections={[{
+            title: "Accounts",
+            columns: ["Name", "Email", "Role", "Access", "Created"],
+            rows: users.map((user) => [
+              user.name,
+              user.email,
+              user.role,
+              user.active ? "Active" : "Disabled",
+              user.createdAt,
+            ]),
+          }]}
+        />
         <RegisterAccountDialog action={createUser} />
       </header>
       <section className="panel scroll">

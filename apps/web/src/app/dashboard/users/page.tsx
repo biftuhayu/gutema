@@ -1,5 +1,6 @@
 import { api } from "@/lib/api";
 import { ProfilePhoto } from "@/components/common/ProfilePhoto";
+import { DataExportMenu } from "@/components/common/DataExportMenu";
 import type { Post, Resource, Role, Tour, Transaction, User } from "@app/types";
 
 type UserActivity = {
@@ -75,9 +76,35 @@ export default async function UsersPage() {
       posts: activity.posts + (legacyActivity?.posts ?? 0),
     };
   };
+  const exportRows = users.map((user) => {
+    const activity = activityFor(user);
+    const total = activity.expenses + activity.posts + activity.tours + activity.resources;
+    return [
+      user.name,
+      user.email,
+      user.role,
+      user.active ? "Active" : "Disabled",
+      activity.expenses,
+      activity.posts,
+      activity.tours,
+      activity.resources,
+      total,
+      user.createdAt,
+    ];
+  });
 
   return (
     <>
+      <div className="dashboard-export-toolbar">
+        <DataExportMenu
+          title="User activity"
+          sections={[{
+            title: "Account activity",
+            columns: ["Account", "Email", "Role", "Access", "Expenses", "Blog posts", "Tours", "Resources", "Total tasks", "Created"],
+            rows: exportRows,
+          }]}
+        />
+      </div>
       <section className="stats" aria-label="User account summary">
         <div className="stat">
           <b>{users.length}</b>

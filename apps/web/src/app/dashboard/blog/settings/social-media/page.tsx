@@ -5,6 +5,7 @@ import { api, getMe } from '@/lib/api';
 import type { BlogSettings } from '@app/types';
 import { CustomSocialLinksEditor } from '@/components/blog/CustomSocialLinksEditor';
 import { CurrentPasswordField } from '@/components/common/CurrentPasswordField';
+import { DataExportMenu } from '@/components/common/DataExportMenu';
 import { updateSocialMediaSettings } from '../../../actions';
 
 const SOCIAL_LINK_FIELDS = [
@@ -32,6 +33,17 @@ export default async function SocialMediaSettingsPage() {
           <h1>Social media</h1>
           <p className="page-subtitle">Manage social links shown to signed-in users.</p>
         </div>
+        <DataExportMenu
+          title="Social media settings"
+          sections={[{
+            title: "Social links",
+            columns: ["Platform", "URL"],
+            rows: [
+              ...SOCIAL_LINK_FIELDS.map(({ name, label }) => [label, settings[name] ?? ""]),
+              ...(settings.customSocialLinks ?? []).map(({ name, url }) => [name, url]),
+            ],
+          }]}
+        />
       </header>
       <BlogSettingsTabs active="social" />
       <section className="panel">

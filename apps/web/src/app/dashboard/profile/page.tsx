@@ -1,6 +1,7 @@
 import { getMe } from '@/lib/api';
 import { ProfileEditDialog } from '@/components/users/ProfileEditDialog';
 import { ProfilePhoto } from '@/components/common/ProfilePhoto';
+import { DataExportMenu } from '@/components/common/DataExportMenu';
 import { updateProfile } from '../actions';
 
 export default async function ProfilePage() {
@@ -14,12 +15,22 @@ export default async function ProfilePage() {
           <h1>Profile</h1>
           <p className="page-subtitle">Manage your personal information and account security.</p>
         </div>
-        <ProfileEditDialog
-          action={updateProfile}
-          name={me.name}
-          email={me.email}
-          photoUrl={photoUrl}
-        />
+        <div className="profile-page-actions">
+          <DataExportMenu
+            title="Profile"
+            sections={[{
+              title: "Account details",
+              columns: ["Name", "Email", "Role"],
+              rows: [[me.name, me.email, me.role]],
+            }]}
+          />
+          <ProfileEditDialog
+            action={updateProfile}
+            name={me.name}
+            email={me.email}
+            photoUrl={photoUrl}
+          />
+        </div>
       </header>
       <div className="profile-page-content">
         <section className="profile-hero" aria-label="Profile summary">
