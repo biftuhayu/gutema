@@ -1,4 +1,4 @@
-import { BadRequestException, InternalServerErrorException, Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, InternalServerErrorException, Injectable, OnModuleInit, ServiceUnavailableException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Repository } from 'typeorm';
 import { Resource, ResourceStatus, ResourceType } from './resource.entity';
@@ -25,6 +25,7 @@ type ResourceRow = {
   color: string | null;
   date: string | Date | null;
   costPerDay: number | string;
+  purchaseAmount: number | string;
   notes: string | null;
   createdById: number | string | null;
   createdAt: string | Date;
@@ -43,18 +44,86 @@ const RESOURCE_FIELDS = [
   'color',
   'date',
   'costPerDay',
+  'purchaseAmount',
   'notes',
   'createdById',
   'createdAt',
 ] as const;
 const RESOURCE_ID_LOCK = 'gutema_resource_id_allocator';
+const RESOURCE_SCHEMA_LOCK = 'gutema_resource_schema_migration';
 
 @Injectable()
-export class ResourceTablesService {
+export class ResourceTablesService implements OnModuleInit {
   constructor(
     private readonly dataSource: DataSource,
     @InjectRepository(User) private readonly users: Repository<User>,
   ) {}
+
+  async onModuleInit(): Promise<void> {
+    const runner = this.dataSource.createQueryRunner();
+    await runner.connect();
+    let lockAcquired = false;
+    try {
+      const locks: { acquired: number | null }[] = await runner.query(
+        'SELECT GET_LOCK(?, 10) AS acquired',
+        [RESOURCE_SCHEMA_LOCK],
+      );
+      if (Number(locks[0]?.acquired) !== 1) {
+        throw new ServiceUnavailableException('Could not prepare resource purchase tracking. Please restart the API.');
+      }
+      lockAcquired = true;
+
+      for (const table of ALL_TABLES) {
+        const columns: { count: number | string }[] = await runner.query(
+          `SELECT COUNT(*) AS count FROM information_schema.columns
+           WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?`,
+          [table, 'purchaseAmount'],
+        );
+        if (Number(columns[0]?.count ?? 0) === 0) {
+          try {
+            await runner.query(
+              `ALTER TABLE ${this.quote(table)} ADD COLUMN \`purchaseAmount\` DECIMAL(12, 2) NOT NULL DEFAULT 0`,
+            );
+          } catch (error) {
+            const verifiedColumns: { count: number | string }[] = await runner.query(
+              `SELECT COUNT(*) AS count FROM information_schema.columns
+               WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?`,
+              [table, 'purchaseAmount'],
+            );
+            if (Number(verifiedColumns[0]?.count ?? 0) === 0) throw error;
+          }
+        }
+
+        const quantityColumns: {
+          dataType: string;
+          numericPrecision: number | string | null;
+          numericScale: number | string | null;
+        }[] = await runner.query(
+          `SELECT DATA_TYPE AS dataType, NUMERIC_PRECISION AS numericPrecision,
+                  NUMERIC_SCALE AS numericScale
+           FROM information_schema.columns
+           WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?`,
+          [table, 'quantity'],
+        );
+        const quantityColumn = quantityColumns[0];
+        if (!quantityColumn) {
+          throw new InternalServerErrorException(`Resource table "${table}" is missing its quantity column.`);
+        }
+        if (
+          quantityColumn.dataType.toLowerCase() !== 'decimal'
+          || Number(quantityColumn.numericPrecision) !== 15
+          || Number(quantityColumn.numericScale) !== 3
+        ) {
+          await runner.query(
+            `ALTER TABLE ${this.quote(table)} MODIFY COLUMN \`quantity\` DECIMAL(15, 3) NOT NULL DEFAULT 1`,
+          );
+        }
+      }
+    } finally {
+      if (lockAcquired) await runner.query('SELECT RELEASE_LOCK(?)', [RESOURCE_SCHEMA_LOCK]);
+      await runner.release();
+    }
+  }
 
   async tableForUser(userId: number): Promise<ResourceTableName | null> {
     const user = await this.users.findOneBy({ id: userId });
@@ -301,6 +370,7 @@ export class ResourceTablesService {
       color: row.color,
       date,
       costPerDay: Number(row.costPerDay),
+      purchaseAmount: Number(row.purchaseAmount ?? 0),
       notes: row.notes,
       createdById: row.createdById == null ? null : Number(row.createdById),
       createdAt,
@@ -339,6 +409,7 @@ export class ResourceTablesService {
       resource.color,
       resource.date,
       resource.costPerDay,
+      resource.purchaseAmount,
       resource.notes,
       resource.createdById,
       resource.createdAt,

@@ -1,3 +1,4 @@
+import { CollapsibleSideNav } from "@/components/common/CollapsibleSideNav";
 import { NavigationIcon } from "@/components/common/NavigationIcon";
 import { getMe } from "@/lib/api";
 
@@ -9,30 +10,32 @@ export default async function BlogLayout({
   const me = await getMe();
   return (
     <div className="user-management-layout blog-management-layout">
-      <nav className="finance-sidenav user-sidenav" aria-label="Blog sections">
-        <p className="finance-sidenav-title">Olmaa Har'aa</p>
-
+      <CollapsibleSideNav
+        className="user-sidenav"
+        title="Olmaa Har'aa"
+        ariaLabel="Blog sections"
+      >
         <a href="/dashboard/blog/view">
           <NavigationIcon name="blog" />
-          Blog view
+          <span className="finance-sidenav-label">Blog view</span>
         </a>
         <a href="/dashboard/blog/posts">
           <NavigationIcon name="blog" />
-          Blog posts
+          <span className="finance-sidenav-label">Blog posts</span>
         </a>
         {me.role === "admin" && (
           <>
             <a href="/dashboard/blog/slider">
               <NavigationIcon name="blog" />
-              Slider
+              <span className="finance-sidenav-label">Slider</span>
             </a>
             <a href="/dashboard/blog/settings">
               <NavigationIcon name="blog" />
-              Blog settings
+              <span className="finance-sidenav-label">Blog settings</span>
             </a>
           </>
         )}
-      </nav>
+      </CollapsibleSideNav>
       <div className="user-management-content">{children}</div>
     </div>
   );

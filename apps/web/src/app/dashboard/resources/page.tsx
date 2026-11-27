@@ -1,4 +1,5 @@
 import { NavigationIcon } from "@/components/common/NavigationIcon";
+import { CollapsibleSideNav } from "@/components/common/CollapsibleSideNav";
 import { GraphExpandButton } from "@/components/common/GraphExpandButton";
 import { AsantiResourceDialog } from "@/components/resources/AsantiResourceDialog";
 import { AsantiAnalysisTabs } from "@/components/resources/AsantiAnalysisTabs";
@@ -6,37 +7,102 @@ import { AsantiResourceTable } from "@/components/resources/AsantiResourceTable"
 import { AsantiTabs } from "@/components/resources/AsantiTabs";
 import { DataExportMenu } from "@/components/common/DataExportMenu";
 import { api, getMe } from "@/lib/api";
+import { ProfilePhoto } from "@/components/common/ProfilePhoto";
 import type { Resource, ResourceLocation, User } from "@app/types";
 import { createResourceAtHome, createResourceAtLocation } from "../actions";
 
+const etbFormatter = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "ETB",
+});
+
 type AnalysisGroup = {
+  key: string;
   label: string;
+  unit: string;
   amount: number;
   entries: number;
   colors: Set<string>;
   latestDate: string | null;
 };
-type ChartValue = { label: string; value: number };
+type ChartValue = {
+  label: string;
+  value: number;
+  displayValue?: string;
+  color?: string;
+};
+type AnnualPurchaseSummary = {
+  year: string;
+  totalPaid: number;
+  quantities: { unit: string; quantity: number }[];
+  entries: number;
+  uniqueGoods: number;
+};
+type QuantityTotal = { unit: string; quantity: number };
 type ResourceAnalysisData = {
-  totalAmount: number;
+  quantityByUnit: QuantityTotal[];
   goods: AnalysisGroup[];
-  colors: { label: string; amount: number; entries: number }[];
+  uniqueGoods: number;
+  uniqueColors: number;
+  colors: { label: string; unit: string; amount: number; entries: number }[];
   goodsBars: ChartValue[];
   monthBars: ChartValue[];
+  statusBars: ChartValue[];
+  annualPurchases: AnnualPurchaseSummary[];
 };
+
+function quantityTotals(resources: Resource[]): QuantityTotal[] {
+  const totals = new Map<string, QuantityTotal>();
+  for (const resource of resources) {
+    const unit = resource.unit?.trim() || "unspecified";
+    const key = unit.toLowerCase();
+    const current = totals.get(key);
+    totals.set(key, {
+      unit: current?.unit ?? unit,
+      quantity: (current?.quantity ?? 0) + resource.quantity,
+    });
+  }
+  return [...totals.values()].sort((a, b) => a.unit.localeCompare(b.unit));
+}
+
+function formatQuantityTotals(totals: QuantityTotal[]): string {
+  return totals
+    .map(({ unit, quantity }) =>
+      `${quantity.toLocaleString("en-US", { maximumFractionDigits: 3 })} ${unit}`,
+    )
+    .join(" · ") || "0";
+}
 
 function buildResourceAnalysis(resources: Resource[]): ResourceAnalysisData {
   const goodsGroups = new Map<string, AnalysisGroup>();
-  const colorGroups = new Map<
+  const colorGroups = new Map<string, { label: string; unit: string; amount: number; entries: number }>();
+  const monthGroups = new Map<string, { month: string; unit: string; amount: number }>();
+  const colorsSeen = new Set<string>();
+  const yearlyPurchaseGroups = new Map<
     string,
-    { label: string; amount: number; entries: number }
+    {
+      totalPaid: number;
+      quantities: Map<string, { unit: string; quantity: number }>;
+      entries: number;
+      goods: Set<string>;
+    }
   >();
-  const monthGroups = new Map<string, number>();
+  const statusCounts: Record<Resource["status"], number> = {
+    available: 0,
+    in_use: 0,
+    maintenance: 0,
+  };
 
   for (const resource of resources) {
+    statusCounts[resource.status] += 1;
     const nameKey = resource.name.trim().toLowerCase();
-    const group = goodsGroups.get(nameKey) ?? {
+    const unit = resource.unit?.trim() || "unspecified";
+    const unitKey = unit.toLowerCase();
+    const groupKey = `${nameKey}\u0000${unitKey}`;
+    const group = goodsGroups.get(groupKey) ?? {
+      key: groupKey,
       label: resource.name,
+      unit,
       amount: 0,
       entries: 0,
       colors: new Set<string>(),
@@ -48,22 +114,49 @@ function buildResourceAnalysis(resources: Resource[]): ResourceAnalysisData {
     const date = resource.date?.slice(0, 10);
     if (date && (!group.latestDate || date > group.latestDate))
       group.latestDate = date;
-    goodsGroups.set(nameKey, group);
+    goodsGroups.set(groupKey, group);
 
     const colorLabel = resource.color?.trim() || "Not specified";
     const colorKey = colorLabel.toLowerCase();
-    const colorGroup = colorGroups.get(colorKey) ?? {
+    const colorGroupKey = `${colorKey}\u0000${unitKey}`;
+    const colorGroup = colorGroups.get(colorGroupKey) ?? {
       label: colorLabel,
+      unit,
       amount: 0,
       entries: 0,
     };
     colorGroup.amount += resource.quantity;
     colorGroup.entries += 1;
-    colorGroups.set(colorKey, colorGroup);
+    colorGroups.set(colorGroupKey, colorGroup);
+    if (colorLabel !== "Not specified") colorsSeen.add(colorKey);
 
     if (date) {
       const month = date.slice(0, 7);
-      monthGroups.set(month, (monthGroups.get(month) ?? 0) + resource.quantity);
+      const monthKey = `${month}\u0000${unitKey}`;
+      const monthGroup = monthGroups.get(monthKey) ?? { month, unit, amount: 0 };
+      monthGroup.amount += resource.quantity;
+      monthGroups.set(monthKey, monthGroup);
+
+      const year = date.slice(0, 4);
+      if (/^\d{4}$/.test(year)) {
+        const yearlyGroup = yearlyPurchaseGroups.get(year) ?? {
+          totalPaid: 0,
+          quantities: new Map<string, { unit: string; quantity: number }>(),
+          entries: 0,
+          goods: new Set<string>(),
+        };
+        yearlyGroup.totalPaid += resource.purchaseAmount;
+        const unit = resource.unit?.trim() || "unspecified";
+        const unitKey = unit.toLowerCase();
+        const unitTotal = yearlyGroup.quantities.get(unitKey);
+        yearlyGroup.quantities.set(unitKey, {
+          unit: unitTotal?.unit ?? unit,
+          quantity: (unitTotal?.quantity ?? 0) + resource.quantity,
+        });
+        yearlyGroup.entries += 1;
+        yearlyGroup.goods.add(nameKey);
+        yearlyPurchaseGroups.set(year, yearlyGroup);
+      }
     }
   }
 
@@ -76,34 +169,68 @@ function buildResourceAnalysis(resources: Resource[]): ResourceAnalysisData {
     (a, b) => b.amount - a.amount,
   );
   const colors = [...colorGroups.values()].sort((a, b) => b.amount - a.amount);
-  const months = [...monthGroups.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
+  const months = [...monthGroups.values()]
+    .sort((a, b) => a.month.localeCompare(b.month) || a.unit.localeCompare(b.unit))
     .slice(-12);
   const goodsBars: ChartValue[] = goodsByAmount
     .slice(0, 7)
-    .map(({ label, amount }) => ({ label, value: amount }));
+    .map(({ label, unit, amount }) => ({ label: `${label} (${unit})`, value: amount }));
   if (goodsByAmount.length > 7) {
-    goodsBars.push({
-      label: "Other goods",
-      value: goodsByAmount.slice(7).reduce((sum, item) => sum + item.amount, 0),
-    });
+    const otherGoods = new Map<string, { unit: string; amount: number }>();
+    for (const item of goodsByAmount.slice(7)) {
+      const key = item.unit.toLowerCase();
+      const group = otherGoods.get(key) ?? { unit: item.unit, amount: 0 };
+      group.amount += item.amount;
+      otherGoods.set(key, group);
+    }
+    goodsBars.push(...[...otherGoods.values()].map(({ unit, amount }) => ({
+      label: `Other goods (${unit})`,
+      value: amount,
+    })));
   }
-  const monthBars = months.map(([month, value]) => ({
-    label: new Intl.DateTimeFormat("en", {
+  const monthBars = months.map(({ month, unit, amount }) => ({
+    label: `${new Intl.DateTimeFormat("en", {
       month: "short",
       year: "numeric",
-    }).format(new Date(`${month}-01T12:00:00`)),
-    value,
+    }).format(new Date(`${month}-01T12:00:00`))} (${unit})`,
+    value: amount,
   }));
+  const statuses: { status: Resource["status"]; label: string; color: string }[] = [
+    { status: "available", label: "Available", color: "var(--chart-category-3)" },
+    { status: "in_use", label: "In use", color: "var(--chart-category-1)" },
+    { status: "maintenance", label: "Maintenance", color: "var(--chart-category-2)" },
+  ];
+  const statusBars: ChartValue[] = statuses.map(({ status, label, color }) => {
+    const entries = statusCounts[status];
+    const percentage = resources.length
+      ? Math.round((entries / resources.length) * 100)
+      : 0;
+    return {
+      label,
+      value: percentage,
+      displayValue: `${entries} · ${percentage}%`,
+      color,
+    };
+  });
+  const annualPurchases: AnnualPurchaseSummary[] = [...yearlyPurchaseGroups]
+    .map(([year, group]) => ({
+      year,
+      totalPaid: group.totalPaid,
+      quantities: [...group.quantities.values()],
+      entries: group.entries,
+      uniqueGoods: group.goods.size,
+    }))
+    .sort((a, b) => b.year.localeCompare(a.year));
   return {
-    totalAmount: resources.reduce(
-      (sum, resource) => sum + resource.quantity,
-      0,
-    ),
+    quantityByUnit: quantityTotals(resources),
     goods,
+    uniqueGoods: new Set(resources.map((resource) => resource.name.trim().toLowerCase())).size,
+    uniqueColors: colorsSeen.size,
     colors,
     goodsBars,
     monthBars,
+    statusBars,
+    annualPurchases,
   };
 }
 
@@ -123,22 +250,24 @@ function ResourceOverview({
       <h3 id={headingId}>{location} overview</h3>
       <div className="stats">
         <div className="stat">
-          <b>{analysis.totalAmount.toLocaleString("en-US")}</b>
-          <span>Total amount</span>
+          <b className="resource-quantity-summary">
+            {analysis.quantityByUnit.map(({ unit, quantity }) =>
+              `${quantity.toLocaleString("en-US", { maximumFractionDigits: 3 })} ${unit}`,
+            ).join(" · ") || "0"}
+          </b>
+          <span>Quantity by unit</span>
         </div>
         <div className="stat">
           <b>{resources.length.toLocaleString("en-US")}</b>
           <span>Registered entries</span>
         </div>
         <div className="stat">
-          <b>{analysis.goods.length.toLocaleString("en-US")}</b>
+          <b>{analysis.uniqueGoods.toLocaleString("en-US")}</b>
           <span>Unique goods</span>
         </div>
         <div className="stat">
           <b>
-            {analysis.colors
-              .filter(({ label }) => label !== "Not specified")
-              .length.toLocaleString("en-US")}
+            {analysis.uniqueColors.toLocaleString("en-US")}
           </b>
           <span>Colors recorded</span>
         </div>
@@ -159,14 +288,14 @@ function ResourceAnalytics({
   headingId: string;
   analysis: ResourceAnalysisData;
 }) {
-  const { goods, colors, goodsBars, monthBars } = analysis;
+  const { goods, colors, goodsBars, monthBars, statusBars, annualPurchases } = analysis;
   return (
     <section aria-labelledby={headingId}>
       <h3 id={headingId}>Trends and breakdowns</h3>
       <div className="resource-analysis-charts">
         <div className="resource-analysis-chart" data-expandable-graph>
           <div className="graph-card-heading">
-            <h4>Amount by goods</h4>
+            <h4>Quantity by goods</h4>
             <GraphExpandButton />
           </div>
           {goodsBars.length ? (
@@ -179,7 +308,7 @@ function ResourceAnalytics({
         </div>
         <div className="resource-analysis-chart" data-expandable-graph>
           <div className="graph-card-heading">
-            <h4>Amount by month</h4>
+            <h4>Quantity by month</h4>
             <GraphExpandButton />
           </div>
           {monthBars.length ? (
@@ -189,6 +318,44 @@ function ResourceAnalytics({
               Monthly totals will appear when entries have dates.
             </p>
           )}
+        </div>
+        <div className="resource-analysis-chart" data-expandable-graph>
+          <div className="graph-card-heading">
+            <h4>Status breakdown</h4>
+            <GraphExpandButton />
+          </div>
+          <p className="meta">Registered entries · count and share</p>
+          <ResourceBarChart values={statusBars} maxValue={100} />
+        </div>
+        <div className="resource-analysis-chart" data-expandable-graph>
+          <div className="graph-card-heading">
+            <h4>Annual purchases</h4>
+            <GraphExpandButton />
+          </div>
+          <p className="meta">Totals are grouped by purchase date.</p>
+          {annualPurchases.length ? (
+            <div className="resource-year-summary-list">
+              {annualPurchases.map((summary) => (
+                <article className="resource-year-summary" key={summary.year}>
+                  <div className="resource-year-summary-heading">
+                    <h5>{summary.year}</h5>
+                    <strong>{etbFormatter.format(summary.totalPaid)}</strong>
+                  </div>
+                  <div className="resource-year-summary-metrics">
+                    <div className="resource-year-summary-quantity">
+                      <strong>{summary.quantities.map(({ unit, quantity }) => `${quantity.toLocaleString("en-US", { maximumFractionDigits: 3 })} ${unit}`).join(" · ") || "0"}</strong>
+                      <span>Quantity by unit</span>
+                    </div>
+                    <div><strong>{summary.entries.toLocaleString("en-US")}</strong><span>Purchase entries</span></div>
+                    <div><strong>{summary.uniqueGoods.toLocaleString("en-US")}</strong><span>Unique goods</span></div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <p className="empty">Annual purchase summaries will appear for dated goods.</p>
+          )}
+          <p className="meta">Older entries show ETB 0 until their price is recorded. Goods without a unit appear as unspecified.</p>
         </div>
       </div>
 
@@ -200,8 +367,9 @@ function ResourceAnalytics({
                 <thead>
                   <tr>
                     <th scope="col">Goods</th>
+                    <th scope="col">Unit</th>
                     <th scope="col" className="num">
-                      Total amount
+                      Total quantity
                     </th>
                     <th scope="col" className="num">
                       Entries
@@ -212,10 +380,11 @@ function ResourceAnalytics({
                 </thead>
                 <tbody>
                   {goods.map((group) => (
-                    <tr key={group.label}>
+                    <tr key={group.key}>
                       <td>{group.label}</td>
+                      <td>{group.unit}</td>
                       <td className="num">
-                        {group.amount.toLocaleString("en-US")}
+                        {group.amount.toLocaleString("en-US", { maximumFractionDigits: 3 })}
                       </td>
                       <td className="num">{group.entries}</td>
                       <td>{[...group.colors].join(", ") || "-"}</td>
@@ -236,8 +405,9 @@ function ResourceAnalytics({
                 <thead>
                   <tr>
                     <th scope="col">Color</th>
+                    <th scope="col">Unit</th>
                     <th scope="col" className="num">
-                      Total amount
+                      Total quantity
                     </th>
                     <th scope="col" className="num">
                       Entries
@@ -246,10 +416,11 @@ function ResourceAnalytics({
                 </thead>
                 <tbody>
                   {colors.map((color) => (
-                    <tr key={color.label}>
+                    <tr key={`${color.label}-${color.unit}`}>
                       <td>{color.label}</td>
+                      <td>{color.unit}</td>
                       <td className="num">
-                        {color.amount.toLocaleString("en-US")}
+                        {color.amount.toLocaleString("en-US", { maximumFractionDigits: 3 })}
                       </td>
                       <td className="num">{color.entries}</td>
                     </tr>
@@ -266,23 +437,30 @@ function ResourceAnalytics({
   );
 }
 
-function ResourceBarChart({ values }: { values: ChartValue[] }) {
-  const max = Math.max(1, ...values.map(({ value }) => value));
+function ResourceBarChart({
+  values,
+  maxValue,
+}: {
+  values: ChartValue[];
+  maxValue?: number;
+}) {
+  const max = Math.max(1, maxValue ?? 0, ...values.map(({ value }) => value));
 
   return (
     <div className="resource-analysis-bars" role="list">
-      {values.map(({ label, value }) => (
+      {values.map(({ label, value, displayValue, color }) => (
         <div className="resource-analysis-bar-row" key={label} role="listitem">
           <span className="resource-analysis-bar-label">{label}</span>
           <span className="resource-analysis-bar-track">
             <span
               style={{
                 width: `${value > 0 ? Math.max((value / max) * 100, 1) : 0}%`,
+                backgroundColor: color,
               }}
             />
           </span>
           <b className="resource-analysis-bar-value">
-            {value.toLocaleString("en-US")}
+            {displayValue ?? value.toLocaleString("en-US")}
           </b>
         </div>
       ))}
@@ -294,7 +472,7 @@ type ResourceAccountSummary = {
   user: User;
   locationIndices: number[];
   entries: number;
-  quantity: number;
+  quantityByUnit: Map<string, QuantityTotal>;
   uniqueGoods: number;
 };
 
@@ -310,7 +488,7 @@ function AdminResourceDashboard({
   const summaries = new Map<number, ResourceAccountSummary>(
     users.map((user) => [
       user.id,
-      { user, locationIndices: [], entries: 0, quantity: 0, uniqueGoods: 0 },
+      { user, locationIndices: [], entries: 0, quantityByUnit: new Map(), uniqueGoods: 0 },
     ]),
   );
   const locationByName = new Map(
@@ -336,7 +514,13 @@ function AdminResourceDashboard({
     const summary = summaries.get(accountId);
     if (!summary) continue;
     summary.entries += 1;
-    summary.quantity += resource.quantity;
+    const unit = resource.unit?.trim() || "unspecified";
+    const unitKey = unit.toLowerCase();
+    const unitTotal = summary.quantityByUnit.get(unitKey);
+    summary.quantityByUnit.set(unitKey, {
+      unit: unitTotal?.unit ?? unit,
+      quantity: (unitTotal?.quantity ?? 0) + resource.quantity,
+    });
     const goods = goodsByAccount.get(accountId) ?? new Set<string>();
     goods.add(resource.name.trim().toLowerCase());
     goodsByAccount.set(accountId, goods);
@@ -349,10 +533,7 @@ function AdminResourceDashboard({
   const accounts = [...summaries.values()].sort(
     (a, b) => b.entries - a.entries || a.user.name.localeCompare(b.user.name),
   );
-  const totalQuantity = resources.reduce(
-    (sum, resource) => sum + resource.quantity,
-    0,
-  );
+  const totalQuantity = quantityTotals(resources);
   const uniqueGoods = new Set(
     resources.map((resource) => resource.name.trim().toLowerCase()),
   ).size;
@@ -360,9 +541,14 @@ function AdminResourceDashboard({
     label: user.name,
     value: entries,
   }));
-  const accountQuantityChart = [...accounts]
-    .sort((a, b) => b.quantity - a.quantity)
-    .map(({ user, quantity }) => ({ label: user.name, value: quantity }));
+  const accountQuantityChart = accounts
+    .flatMap(({ user, quantityByUnit }) =>
+      [...quantityByUnit.values()].map(({ unit, quantity }) => ({
+        label: `${user.name} (${unit})`,
+        value: quantity,
+      })),
+    )
+    .sort((a, b) => b.value - a.value);
   const resourceExportRows = resources.map((resource) => {
     const location = resource.location
       ? locationByName.get(resource.location.trim().toLowerCase())?.location
@@ -381,6 +567,7 @@ function AdminResourceDashboard({
       resource.color,
       resource.date,
       resource.costPerDay,
+      resource.purchaseAmount,
       resource.notes,
     ];
   });
@@ -389,17 +576,17 @@ function AdminResourceDashboard({
     <section className="panel resource-admin-dashboard" id="resource-dashboard">
       <header className="page-heading">
         <div>
-          <h2>Attachments dashboard</h2>
+          <h2>Inventory dashboard</h2>
           <p className="meta">
             All accounts, their locations, and registered goods.
           </p>
         </div>
         <DataExportMenu
-          title="Attachments dashboard"
+          title="Inventory dashboard"
           sections={[
             {
               title: "Account activity",
-              columns: ["Account", "Email", "Status", "Role", "Locations", "Entries", "Total amount", "Unique goods"],
+              columns: ["Account", "Email", "Status", "Role", "Locations", "Entries", "Quantity by unit", "Unique goods"],
               rows: accounts.map((account) => [
                 account.user.name,
                 account.user.email,
@@ -410,13 +597,13 @@ function AdminResourceDashboard({
                   .filter(Boolean)
                   .join(", "),
                 account.entries,
-                account.quantity,
+                formatQuantityTotals([...account.quantityByUnit.values()]),
                 account.uniqueGoods,
               ]),
             },
             {
               title: "Registered goods",
-              columns: ["Name", "Type", "Quantity", "Unit", "Status", "Location", "Owner", "Color", "Date", "Cost per day", "Notes"],
+              columns: ["Name", "Type", "Quantity", "Unit", "Status", "Location", "Owner", "Color", "Date", "Cost per day", "Price (ETB)", "Notes"],
               rows: resourceExportRows,
             },
           ]}
@@ -442,8 +629,8 @@ function AdminResourceDashboard({
           <span>Registered entries</span>
         </div>
         <div className="stat">
-          <b>{totalQuantity.toLocaleString("en-US")}</b>
-          <span>Total amount</span>
+          <b className="resource-quantity-summary">{formatQuantityTotals(totalQuantity)}</b>
+          <span>Quantity by unit</span>
         </div>
         <div className="stat">
           <b>{uniqueGoods.toLocaleString("en-US")}</b>
@@ -460,11 +647,11 @@ function AdminResourceDashboard({
           )}
         </div>
         <div className="resource-analysis-chart">
-          <h3>Amount by account</h3>
+          <h3>Quantity by account</h3>
           {accountQuantityChart.length ? (
             <ResourceBarChart values={accountQuantityChart} />
           ) : (
-            <p className="empty">No amounts to compare yet.</p>
+            <p className="empty">No quantities to compare yet.</p>
           )}
         </div>
       </div>
@@ -480,7 +667,7 @@ function AdminResourceDashboard({
                 Entries
               </th>
               <th scope="col" className="num">
-                Total amount
+                Quantity by unit
               </th>
               <th scope="col" className="num">
                 Unique goods
@@ -520,7 +707,7 @@ function AdminResourceDashboard({
                     {account.entries.toLocaleString("en-US")}
                   </td>
                   <td className="num">
-                    {account.quantity.toLocaleString("en-US")}
+                    {formatQuantityTotals([...account.quantityByUnit.values()])}
                   </td>
                   <td className="num">
                     {account.uniqueGoods.toLocaleString("en-US")}
@@ -569,20 +756,20 @@ export default async function ResourcesPage() {
 
   return (
     <div className="finance-layout resource-layout">
-      <nav
-        className="finance-sidenav resource-sidenav"
-        aria-label="Attachments sections"
+      <CollapsibleSideNav
+        className="resource-sidenav"
+        title="Inventory"
+        ariaLabel="Inventory sections"
       >
-        <p className="finance-sidenav-title">Attachments</p>
         {me.role === "admin" && (
           <a className="resource-dashboard-nav-link" href="#resource-dashboard">
-            <NavigationIcon name="overview" />
-            Dashboard
+            <NavigationIcon name="summary" />
+            <span className="finance-sidenav-label">Dashboard</span>
           </a>
         )}
         <a className="resource-home-nav-link" href="#resource-home">
           <NavigationIcon name="overview" />
-          Home
+          <span className="finance-sidenav-label">Home</span>
         </a>
         {locations.map((location, index) => (
           <a
@@ -591,8 +778,18 @@ export default async function ResourcesPage() {
             data-location-color={index % 6}
             href={`#resource-location-${index}`}
           >
-            <NavigationIcon name="resources" />
-            {location.name}
+            {location.ownerId == null ? (
+              <NavigationIcon name="resources" />
+            ) : (
+              <ProfilePhoto
+                name={location.ownerName ?? location.name}
+                src={location.ownerId === me.id
+                  ? "/dashboard/profile/photo"
+                  : `/dashboard/users/${location.ownerId}/photo`}
+                className="resource-location-photo"
+              />
+            )}
+            <span className="finance-sidenav-label">{location.name}</span>
           </a>
         ))}
         {me.role === "admin" && (
@@ -601,20 +798,20 @@ export default async function ResourcesPage() {
             href="#resource-disposal"
             aria-label={`Disposal: ${disposalResources.length} ${disposalResources.length === 1 ? "good" : "goods"}`}
           >
-            <NavigationIcon name="resources" />
-            Disposal
+            <NavigationIcon name="trash" />
+            <span className="finance-sidenav-label">Disposal</span>
             <span className="badge resource-disposal-count" aria-hidden="true">
               {disposalResources.length}
             </span>
           </a>
         )}
         {unassignedResources.length > 0 && (
-          <a href="#resource-unassigned">
+          <a href="#resource-unassigned" aria-label="Unassigned">
             <NavigationIcon name="resources" />
-            Unassigned
+            <span className="finance-sidenav-label">Unassigned</span>
           </a>
         )}
-      </nav>
+      </CollapsibleSideNav>
       <div className="finance-page">
         {me.role === "admin" && (
           <AdminResourceDashboard
@@ -744,9 +941,9 @@ export default async function ResourcesPage() {
         )}
         {locations.length === 0 && unassignedResources.length === 0 && (
           <section className="panel">
-            <p className="empty">No attachment locations are configured.</p>
+            <p className="empty">No inventory locations are configured.</p>
             <a href="/dashboard/settings#attachments">
-              Manage attachment locations
+              Manage inventory locations
             </a>
           </section>
         )}

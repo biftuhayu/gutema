@@ -49,7 +49,7 @@ export type SliderPhoto = {
 export type Resource = {
   id: number; name: string; type: string; quantity: number; unit: string | null;
   status: 'available' | 'in_use' | 'maintenance'; location: string | null; color: string | null; date: string | null;
-  costPerDay: number; notes: string | null;
+  costPerDay: number; purchaseAmount: number; notes: string | null;
   createdById?: number | null;
 };
 export type ResourceLocation = { name: string; ownerId: number | null; ownerName: string | null };

@@ -4,7 +4,6 @@ import { useActionState, useCallback, useEffect, useRef, useState } from 'react'
 import type { FormState } from '@app/types';
 
 const CROP_SIZE = 512;
-const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
 
 function drawAdjustedPhoto(
   context: CanvasRenderingContext2D,
@@ -152,12 +151,6 @@ export function RegisterAccountForm({
             onChange={(event) => {
               const photo = event.currentTarget.files?.[0] ?? null;
               setPhotoError('');
-              if (photo && photo.size > MAX_PHOTO_SIZE) {
-                setPhotoError('Photo must be 5 MB or smaller.');
-                event.currentTarget.value = '';
-                setSelectedPhoto(null);
-                return;
-              }
               setSelectedPhoto(photo);
               setCropZoom(1);
               setCropHorizontal(50);

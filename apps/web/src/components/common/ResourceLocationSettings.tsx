@@ -30,8 +30,8 @@ export function ResourceLocationSettings({
       aria-labelledby="attachments-heading"
     >
       <div>
-        <h2 id="attachments-heading">Attachments</h2>
-        <p className="meta">Manage the locations and sections shown on the Resources page.</p>
+        <h2 id="attachments-heading">Inventory</h2>
+        <p className="meta">Manage the locations and sections shown on the Inventory page.</p>
       </div>
       {canManage ? (
         <ActionForm

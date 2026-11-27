@@ -7,7 +7,6 @@ import { ProfilePhoto } from '../common/ProfilePhoto';
 import { CurrentPasswordField } from '../common/CurrentPasswordField';
 
 const CROP_SIZE = 512;
-const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
 
 function drawCroppedPhoto(
   context: CanvasRenderingContext2D,
@@ -151,7 +150,7 @@ export function ProfileEditDialog({
   return (
     <>
       <button className="btn" type="button" onClick={() => dialogRef.current?.showModal()}>Edit profile</button>
-      <dialog ref={dialogRef} className="profile-dialog" aria-labelledby="profile-dialog-title">
+      <dialog ref={dialogRef} className="profile-dialog profile-edit-dialog" aria-labelledby="profile-dialog-title">
         <div className="profile-dialog-heading">
           <div>
             <h2 id="profile-dialog-title">Edit profile</h2>
@@ -163,27 +162,24 @@ export function ProfileEditDialog({
             ? <canvas ref={photoPreviewRef} className="profile-photo profile-photo-crop-preview" width={CROP_SIZE} height={CROP_SIZE} aria-label="Cropped profile photo preview" />
             : <ProfilePhoto name={name} src={photoUrl} />}
           <div className="stack">
-            <label>Profile photo<input
-              name="photo"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              required
-              onChange={(event) => {
-                setPhotoError('');
-                setPhotoSuccess(false);
-                const photo = event.currentTarget.files?.[0] ?? null;
-                if (photo && photo.size > MAX_PHOTO_SIZE) {
-                  setPhotoError('Photo must be 5 MB or smaller.');
-                  event.currentTarget.value = '';
-                  setSelectedPhoto(null);
-                  return;
-                }
-                setSelectedPhoto(photo);
-                setCropZoom(1);
-                setCropHorizontal(50);
-                setCropVertical(50);
-              }}
-            /></label>
+            <div className="profile-photo-fields">
+              <label>Profile photo<input
+                name="photo"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                required
+                onChange={(event) => {
+                  setPhotoError('');
+                  setPhotoSuccess(false);
+                  const photo = event.currentTarget.files?.[0] ?? null;
+                  setSelectedPhoto(photo);
+                  setCropZoom(1);
+                  setCropHorizontal(50);
+                  setCropVertical(50);
+                }}
+              /></label>
+              <CurrentPasswordField />
+            </div>
             {selectedPhoto && (
               <div className="profile-crop-controls" aria-label="Adjust photo crop">
                 <p className="meta">Adjust the crop to frame your photo.</p>
@@ -200,16 +196,17 @@ export function ProfileEditDialog({
             )}
             {photoError && <p className="error" role="alert">{photoError}</p>}
             {photoSuccess && <p className="good" role="status">Profile photo updated.</p>}
-            <CurrentPasswordField />
             <button className="btn btn-secondary" type="submit" disabled={photoPending}>{photoPending ? 'Uploading…' : 'Upload photo'}</button>
           </div>
         </form>
-        <form action={formAction} className="stack">
-          <label>Name<input name="name" required minLength={2} defaultValue={name} /></label>
-          <label>Email<input name="email" type="email" required defaultValue={email} /></label>
-          <CurrentPasswordField />
-          <label>New password<input name="password" type="password" minLength={8} autoComplete="new-password" placeholder="Leave blank to keep current password" /></label>
-          <label>Confirm new password<input name="confirmPassword" type="password" minLength={8} autoComplete="new-password" /></label>
+        <form action={formAction} className="stack profile-edit-fields">
+          <div className="profile-edit-grid">
+            <label>Name<input name="name" required minLength={2} defaultValue={name} /></label>
+            <label>Email<input name="email" type="email" required defaultValue={email} /></label>
+            <div className="profile-edit-full"><CurrentPasswordField /></div>
+            <label>New password<input name="password" type="password" minLength={8} autoComplete="new-password" placeholder="Leave blank to keep current password" /></label>
+            <label>Confirm new password<input name="confirmPassword" type="password" minLength={8} autoComplete="new-password" /></label>
+          </div>
           {state?.error && <p className="error" role="alert">{state.error}</p>}
           <div className="profile-dialog-actions">
             <button className="btn" type="submit" disabled={pending}>{pending ? 'Saving…' : 'Save changes'}</button>

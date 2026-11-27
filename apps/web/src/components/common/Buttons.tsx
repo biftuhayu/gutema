@@ -292,28 +292,31 @@ export function StatusSelect({
   value: string;
   options: { value: string; label: string }[];
 }) {
-  const [selectedValue, setSelectedValue] = useState(value);
+  const formRef = useRef<HTMLFormElement>(null);
+  const normalizedValue = options.some((option) => option.value === value) ? value : options[0]?.value ?? value;
+  const [selectedValue, setSelectedValue] = useState(normalizedValue);
   const [state, formAction, pending] = useActionState(action, undefined);
 
   useEffect(() => {
-    setSelectedValue(value);
-  }, [value]);
+    setSelectedValue(normalizedValue);
+  }, [normalizedValue]);
 
   useEffect(() => {
-    if (state?.error) setSelectedValue(value);
-  }, [state, value]);
+    if (state?.error) setSelectedValue(normalizedValue);
+  }, [normalizedValue, state]);
 
   return (
     <div className="status-control">
-      <form action={formAction} className="status">
+      <form ref={formRef} action={formAction} className="status">
         <select
           name={name}
           value={selectedValue}
           aria-label="Status"
           disabled={pending}
           onChange={(event) => {
-            setSelectedValue(event.currentTarget.value);
-            event.currentTarget.form?.requestSubmit();
+            const nextValue = event.currentTarget.value;
+            setSelectedValue(nextValue);
+            queueMicrotask(() => formRef.current?.requestSubmit());
           }}
         >
           {options.map((option) => (

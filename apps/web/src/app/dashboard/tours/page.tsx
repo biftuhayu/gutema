@@ -2,6 +2,7 @@ import { ActionForm } from '@/components/common/ActionForm';
 import { CurrencyInput } from '@/components/common/CurrencyInput';
 import { DeleteButton, StatusSelect } from '@/components/common/Buttons';
 import { DataExportMenu } from '@/components/common/DataExportMenu';
+import { CollapsibleSideNav } from '@/components/common/CollapsibleSideNav';
 import { NavigationIcon } from '@/components/common/NavigationIcon';
 import { VisitedPlaces } from '@/components/tours/VisitedPlaces';
 import { api, getMe, money } from '@/lib/api';
@@ -62,12 +63,11 @@ export default async function ToursPage() {
 
   return (
     <div className="finance-layout">
-      <nav className="finance-sidenav" aria-label="Business idea sections">
-        <p className="finance-sidenav-title">Business Ideas</p>
-        <a href="#tour-overview"><NavigationIcon name="overview" />Tour overview</a>
-        <a href="#plan-a-tour"><NavigationIcon name="tours" />Plan a tour</a>
-        <a href="#visited"><NavigationIcon name="overview" />Visited</a>
-      </nav>
+      <CollapsibleSideNav title="Business Ideas" ariaLabel="Business idea sections">
+        <a href="#tour-overview"><NavigationIcon name="overview" /><span className="finance-sidenav-label">Tour overview</span></a>
+        <a href="#plan-a-tour"><NavigationIcon name="tours" /><span className="finance-sidenav-label">Plan a tour</span></a>
+        <a href="#visited"><NavigationIcon name="overview" /><span className="finance-sidenav-label">Visited</span></a>
+      </CollapsibleSideNav>
       <div className="finance-page">
         <header className="page-heading">
           <h1>Business Ideas</h1>

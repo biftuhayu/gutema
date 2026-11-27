@@ -90,7 +90,20 @@ export class ResourcesService {
 
   async updateForUser(id: number, dto: UpdateResourceDto, userId: number, role: string) {
     const found = await this.findAccessible(id, userId, role);
-    await this.locations.assertCanUseLocation(found.resource.location, userId, role);
+    const statusOnlyUpdate = dto.status !== undefined
+      && dto.location === undefined
+      && dto.name === undefined
+      && dto.type === undefined
+      && dto.quantity === undefined
+      && dto.unit === undefined
+      && dto.color === undefined
+      && dto.date === undefined
+      && dto.costPerDay === undefined
+      && dto.purchaseAmount === undefined
+      && dto.notes === undefined;
+    if (!statusOnlyUpdate) {
+      await this.locations.assertCanUseLocation(found.resource.location, userId, role);
+    }
     const nextLocation = dto.location === undefined ? found.resource.location : dto.location;
     if (dto.location !== undefined) {
       await this.locations.assertCanMoveToLocation(nextLocation, role);

@@ -53,7 +53,7 @@ export function SavingsPeriodFields({
   const periodLabel = precision === "day" ? "Date" : precision === "month" ? "Month" : "Year";
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid gap-3 sm:grid-cols-2 savings-period-fields">
       <label className="grid gap-1.5 text-sm font-medium">
         Period type
         <select
@@ -254,7 +254,7 @@ export function AddSavingsDialog({ goals }: { goals: GoalOption[] }) {
       <dialog
         ref={dialogRef}
         id={dialogId}
-        className="profile-dialog"
+        className="profile-dialog add-saving-dialog"
         aria-labelledby={`${dialogId}-title`}
         onClick={(event) => {
           const bounds = event.currentTarget.getBoundingClientRect();
@@ -280,7 +280,7 @@ export function AddSavingsDialog({ goals }: { goals: GoalOption[] }) {
             ×
           </button>
         </div>
-        <p className="section-copy mb-5">
+        <p className="section-copy mb-3">
           Add money to a savings goal or record a separate saving.
         </p>
         <EditDialogContext.Provider value={closeDialog}>
@@ -435,17 +435,13 @@ export function AddSavingsForm({ goals }: { goals: GoalOption[] }) {
   const [goalId, setGoalId] = useState(goals[0]?.id ?? 0);
 
   return (
-    <div className="grid gap-4">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Saving source">
+    <div className="add-savings-form">
+      <div className="saving-source-tabs" role="group" aria-label="Saving source">
         <button
           type="button"
           aria-pressed={savingSource === "goal"}
           onClick={() => setSavingSource("goal")}
-          className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
-            savingSource === "goal"
-              ? "bg-[var(--primary)] text-[var(--primary-ink)]"
-              : "border border-[var(--line)] text-[var(--muted)] hover:text-[var(--ink)]"
-          }`}
+          className={`saving-source-tab${savingSource === "goal" ? " is-active" : ""}`}
         >
           Savings goal
         </button>
@@ -453,11 +449,7 @@ export function AddSavingsForm({ goals }: { goals: GoalOption[] }) {
           type="button"
           aria-pressed={savingSource === "other"}
           onClick={() => setSavingSource("other")}
-          className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
-            savingSource === "other"
-              ? "bg-[var(--primary)] text-[var(--primary-ink)]"
-              : "border border-[var(--line)] text-[var(--muted)] hover:text-[var(--ink)]"
-          }`}
+          className={`saving-source-tab${savingSource === "other" ? " is-active" : ""}`}
         >
           Other saving
         </button>
@@ -472,6 +464,7 @@ export function AddSavingsForm({ goals }: { goals: GoalOption[] }) {
           <ActionForm
             action={addSavingsContribution.bind(null, goalId)}
             submit="Add to goal"
+            className="stack add-savings-fields"
           >
             <label className="grid gap-1.5 text-sm font-medium">
               Savings goal
@@ -500,7 +493,7 @@ export function AddSavingsForm({ goals }: { goals: GoalOption[] }) {
           </ActionForm>
         )
       ) : (
-        <ActionForm action={createOtherSaving} submit="Record saving">
+        <ActionForm action={createOtherSaving} submit="Record saving" className="stack add-savings-fields">
           <label className="grid gap-1.5 text-sm font-medium">
             Saving name
             <input
@@ -524,7 +517,7 @@ export function AddSavingsForm({ goals }: { goals: GoalOption[] }) {
             />
           </label>
           <SavingsPeriodFields />
-          <label className="grid gap-1.5 text-sm font-medium">
+          <label className="grid gap-1.5 text-sm font-medium add-savings-full">
             Note <span className="font-normal text-[var(--muted)]">(optional)</span>
             <input
               className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"

@@ -70,19 +70,23 @@ async function deleteWithPassword(
 export async function createResource(_: FormState, f: FormData) {
   return run('/resources', 'POST', {
     name: str(f, 'name'), type: str(f, 'type'), quantity: num(f, 'quantity'), unit: str(f, 'unit'),
-    location: str(f, 'location'), costPerDay: num(f, 'costPerDay'), notes: str(f, 'notes'),
+    location: str(f, 'location'), costPerDay: num(f, 'costPerDay'), purchaseAmount: num(f, 'purchaseAmount'),
+    notes: str(f, 'notes'),
   }, '/dashboard/resources');
 }
 export async function createResourceAtLocation(location: string, _: FormState, f: FormData) {
   return run('/resources', 'POST', {
-    name: str(f, 'goods'), quantity: num(f, 'amount'), color: str(f, 'color'),
-    date: str(f, 'date'), notes: str(f, 'remark'), location,
+    name: str(f, 'goods'), quantity: num(f, 'quantity'), unit: str(f, 'unit'),
+    color: str(f, 'color'), date: str(f, 'date'),
+    purchaseAmount: num(f, 'purchaseAmount'), notes: str(f, 'remark'), location,
   }, '/dashboard/resources');
 }
 export async function createResourceAtHome(_: FormState, f: FormData) {
   return run('/resources', 'POST', {
-    name: str(f, 'goods'), quantity: num(f, 'amount'), color: str(f, 'color'),
-    date: str(f, 'date'), notes: str(f, 'remark'), location: str(f, 'location'),
+    name: str(f, 'goods'), quantity: num(f, 'quantity'), unit: str(f, 'unit'),
+    color: str(f, 'color'), date: str(f, 'date'),
+    purchaseAmount: num(f, 'purchaseAmount'), notes: str(f, 'remark'),
+    location: str(f, 'location'),
   }, '/dashboard/resources');
 }
 export async function updateResourceItem(id: number, _: FormState, f: FormData) {
@@ -90,7 +94,9 @@ export async function updateResourceItem(id: number, _: FormState, f: FormData) 
   if (passwordError) return passwordError;
   return run(`/resources/${id}`, 'PATCH', {
     name: str(f, 'goods'),
-    quantity: num(f, 'amount'),
+    quantity: num(f, 'quantity'),
+    unit: String(f.get('unit') ?? '').trim() || null,
+    purchaseAmount: num(f, 'purchaseAmount'),
     color: String(f.get('color') ?? '').trim() || null,
     date: String(f.get('date') ?? '').trim() || null,
     notes: String(f.get('remark') ?? '').trim() || null,
@@ -129,7 +135,8 @@ export async function deleteResourceLocation(name: string, _: FormState, f: Form
   return result;
 }
 export async function setResourceStatus(id: number, _: FormState, f: FormData) {
-  return run(`/resources/${id}`, 'PATCH', { status: str(f, 'status') }, '/dashboard/resources');
+  const status = str(f, 'status')?.toLowerCase().replace(/\s+/g, '_');
+  return run(`/resources/${id}`, 'PATCH', { status }, '/dashboard/resources');
 }
 export async function setResourceDisposal(id: number, _: FormState, f: FormData) {
   const passwordError = await verifyCurrentPassword(f);

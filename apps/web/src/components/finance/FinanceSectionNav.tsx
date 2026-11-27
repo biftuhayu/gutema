@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { CollapsibleSideNav } from '@/components/common/CollapsibleSideNav';
 import { NavigationIcon } from '@/components/common/NavigationIcon';
 
 const sections = [
@@ -17,7 +18,6 @@ const expenseSectionIds = ['expense', 'spending-snapshot', 'monthly-activity', '
 
 export function FinanceSectionNav() {
   const [activeSection, setActiveSection] = useState('');
-  const [collapsed, setCollapsed] = useState(false);
 
   useEffect(() => {
     const updateActiveSection = () => {
@@ -32,46 +32,18 @@ export function FinanceSectionNav() {
   }, []);
 
   return (
-    <nav
-      className="finance-sidenav"
-      aria-label="Finance sections"
-      data-collapsed={collapsed}
-    >
-      <div className="finance-sidenav-heading">
-        <p className="finance-sidenav-title">Finance</p>
-      </div>
-      <div className="finance-sidenav-links">
-        {sections.map(({ id, label, icon }) => (
-          <a
-            key={id}
-            href={`#${id}`}
-            aria-label={label}
-            aria-current={activeSection === id ? 'location' : undefined}
-            title={collapsed ? label : undefined}
-          >
-            <NavigationIcon name={icon} />
-            <span className="finance-sidenav-label">{label}</span>
-          </a>
-        ))}
-      </div>
-      <button
-        type="button"
-        className="finance-sidenav-toggle"
-        aria-label={collapsed ? 'Expand finance menu' : 'Collapse finance menu'}
-        aria-expanded={!collapsed}
-        title={collapsed ? 'Expand finance menu' : 'Collapse finance menu'}
-        onClick={() => setCollapsed((value) => !value)}
-      >
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path
-            d={collapsed ? "m9 6 6 6-6 6" : "m15 6-6 6 6 6"}
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      </button>
-    </nav>
+    <CollapsibleSideNav title="Finance" ariaLabel="Finance sections">
+      {sections.map(({ id, label, icon }) => (
+        <a
+          key={id}
+          href={`#${id}`}
+          aria-label={label}
+          aria-current={activeSection === id ? 'location' : undefined}
+        >
+          <NavigationIcon name={icon} />
+          <span className="finance-sidenav-label">{label}</span>
+        </a>
+      ))}
+    </CollapsibleSideNav>
   );
 }

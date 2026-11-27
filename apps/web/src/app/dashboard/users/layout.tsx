@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { CollapsibleSideNav } from "@/components/common/CollapsibleSideNav";
 import { NavigationIcon } from "@/components/common/NavigationIcon";
 import { getMe } from "@/lib/api";
 
@@ -12,20 +13,20 @@ export default async function UsersLayout({
 
   return (
     <div className="user-management-layout">
-      <nav
-        className="finance-sidenav user-sidenav"
-        aria-label="Registration management"
+      <CollapsibleSideNav
+        className="user-sidenav"
+        title="Account Management"
+        ariaLabel="Registration management"
       >
-        <p className="finance-sidenav-title">Account Management</p>
         <a href="/dashboard/users">
           <NavigationIcon name="overview" />
-          Account Dashboard
+          <span className="finance-sidenav-label">Account Dashboard</span>
         </a>
         <a href="/dashboard/users/manage">
           <NavigationIcon name="users" />
-          Manage Accounts
+          <span className="finance-sidenav-label">Manage Accounts</span>
         </a>
-      </nav>
+      </CollapsibleSideNav>
       <div className="user-management-content">{children}</div>
     </div>
   );

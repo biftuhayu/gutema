@@ -1,6 +1,6 @@
 export function CurrentPasswordField() {
   return (
-    <label className="grid gap-1.5 text-sm font-medium">
+    <label className="current-password-field">
       Current password
       <input
         className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"

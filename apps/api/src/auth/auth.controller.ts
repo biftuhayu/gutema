@@ -37,7 +37,7 @@ export class AuthController {
   }
 
   @Post('me/photo')
-  @UseInterceptors(FileInterceptor('photo', { limits: { fileSize: 5 * 1024 * 1024 } }))
+  @UseInterceptors(FileInterceptor('photo'))
   async uploadProfilePhoto(@Req() req: any, @UploadedFile() file?: { buffer: Buffer }) {
     if (!file) throw new BadRequestException('Choose a photo to upload');
     const mimeType = getImageMimeType(file.buffer);

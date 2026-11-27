@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { ProfilePhoto } from '../common/ProfilePhoto';
 
 const PHOTO_CROP_SIZE = 512;
-const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
 
 function drawPhotoCrop(
   context: CanvasRenderingContext2D,
@@ -129,11 +128,6 @@ export function ExpandableUserPhoto({
       setPhotoError('Choose a photo to upload.');
       return;
     }
-    if (photo.size > MAX_PHOTO_SIZE) {
-      setPhotoError('Photo must be 5 MB or smaller.');
-      return;
-    }
-
     setPending(true);
     try {
       formData.set('photo', await createCroppedPhoto(
@@ -219,12 +213,6 @@ export function ExpandableUserPhoto({
                 const photo = event.currentTarget.files?.[0] ?? null;
                 setPhotoError('');
                 setPhotoSuccess(false);
-                if (photo && photo.size > MAX_PHOTO_SIZE) {
-                  setPhotoError('Photo must be 5 MB or smaller.');
-                  event.currentTarget.value = '';
-                  setSelectedPhoto(null);
-                  return;
-                }
                 setSelectedPhoto(photo);
                 setCropZoom(1);
                 setCropHorizontal(50);

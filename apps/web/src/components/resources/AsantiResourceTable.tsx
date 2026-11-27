@@ -15,6 +15,7 @@ const STATUS = [
   { value: 'in_use', label: 'In use' },
   { value: 'maintenance', label: 'Maintenance' },
 ];
+const formatETB = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'ETB' });
 
 export function AsantiResourceTable({
   resources,
@@ -35,7 +36,7 @@ export function AsantiResourceTable({
   const [query, setQuery] = useState('');
   const normalizedQuery = query.trim().toLowerCase();
   const filteredResources = resources.filter((resource) =>
-    [resource.name, resource.color, resource.notes, resource.date]
+    [resource.name, resource.unit, resource.color, resource.notes, resource.date]
       .some((value) => value?.toLowerCase().includes(normalizedQuery)),
   );
   const pageCount = Math.max(1, Math.ceil(filteredResources.length / PAGE_SIZE));
@@ -44,7 +45,8 @@ export function AsantiResourceTable({
   const visibleResources = filteredResources.slice(start, start + PAGE_SIZE);
   const exportColumns = [
     'Goods',
-    'Amount',
+    'Quantity',
+    'Price (ETB)',
     'Color',
     'Date',
     'Remark',
@@ -53,7 +55,8 @@ export function AsantiResourceTable({
   ];
   const exportRows = filteredResources.map((resource) => [
     resource.name,
-    `${resource.quantity}${resource.unit ? ` ${resource.unit}` : ''}`,
+    `${resource.quantity.toLocaleString('en-US', { maximumFractionDigits: 3 })}${resource.unit ? ` ${resource.unit}` : ''}`,
+    resource.purchaseAmount,
     resource.color ?? '',
     resource.date?.slice(0, 10) ?? '',
     resource.notes ?? '',
@@ -77,8 +80,8 @@ export function AsantiResourceTable({
           <input
             type="search"
             value={query}
-            aria-label="Search goods, colors, remarks, or dates"
-            placeholder="Search goods, colors, remarks, or dates"
+            aria-label="Search goods, units, colors, remarks, or dates"
+            placeholder="Search goods, units, colors, remarks, or dates"
             onChange={(event) => {
               setQuery(event.currentTarget.value);
               setPage(1);
@@ -101,7 +104,8 @@ export function AsantiResourceTable({
             <table className="asanti-table">
               <thead>
                 <tr>
-                  <th scope="col">Goods</th><th scope="col" className="num">Amount</th>
+                  <th scope="col">Goods</th><th scope="col" className="num">Quantity</th>
+                  <th scope="col" className="num">Price (ETB)</th>
                   <th scope="col">Color</th><th scope="col">Date</th><th scope="col">Remark</th>
                   {disposalMode && <th scope="col">Location</th>}
                   <th scope="col">Status</th><th scope="col" aria-label="Actions"></th>
@@ -110,7 +114,8 @@ export function AsantiResourceTable({
               <tbody>{visibleResources.map((resource) => (
                 <tr key={resource.id}>
                   <td>{resource.name}</td>
-                  <td className="num">{resource.quantity}{resource.unit ? ` ${resource.unit}` : ''}</td>
+                  <td className="num">{resource.quantity.toLocaleString('en-US', { maximumFractionDigits: 3 })}{resource.unit ? ` ${resource.unit}` : ''}</td>
+                  <td className="num">{formatETB.format(resource.purchaseAmount)}</td>
                   <td>{resource.color ?? '-'}</td><td>{resource.date?.slice(0, 10) ?? '-'}</td><td>{resource.notes ?? '-'}</td>
                   {disposalMode && <td>{resource.location?.trim() || 'Home'}</td>}
                   <td><StatusSelect action={setResourceStatus.bind(null, resource.id)} name="status" value={resource.status} options={STATUS} /></td>
@@ -140,13 +145,13 @@ export function AsantiResourceTable({
                       )}
                       {moveLocations.length > 0 && (
                         <EditButton
-                          title={`Move ${resource.name}`}
-                          eyebrow="MOVE GOODS"
-                          buttonLabel="Move"
+                          title={`Give ${resource.name}`}
+                          eyebrow="GIVE GOODS"
+                          buttonLabel="Give"
                         >
                           <ActionForm
                             action={moveResource.bind(null, resource.id)}
-                            submit="Move goods"
+                            submit="Give goods"
                           >
                             <label>Destination
                               <select name="location" required defaultValue="">
@@ -169,10 +174,12 @@ export function AsantiResourceTable({
                           resetOnSuccess={false}
                         >
                           <div className="grid">
-                            <label>Goods<input name="goods" required minLength={2} defaultValue={resource.name} /></label>
-                            <label>Amount<input name="amount" type="number" min={0} step={1} required defaultValue={resource.quantity} /></label>
+                            <label><span className="resource-field-label">Goods<span className="required-field-marker" aria-hidden="true">*</span></span><input name="goods" required minLength={2} defaultValue={resource.name} /></label>
+                            <label><span className="resource-field-label">Quantity<span className="required-field-marker" aria-hidden="true">*</span></span><input name="quantity" type="number" min={0} step="0.001" required defaultValue={resource.quantity} /></label>
+                            <label>Unit<input name="unit" maxLength={40} defaultValue={resource.unit ?? ''} placeholder="pcs, m, L, kg" /></label>
+                            <label><span className="resource-field-label">Price (ETB)<span className="required-field-marker" aria-hidden="true">*</span></span><input name="purchaseAmount" type="number" min={0} step="0.01" required defaultValue={resource.purchaseAmount} /></label>
                             <label>Color<input name="color" defaultValue={resource.color ?? ''} /></label>
-                            <label>Date<input name="date" type="date" required defaultValue={resource.date?.slice(0, 10) ?? ''} /></label>
+                            <label><span className="resource-field-label">Date<span className="required-field-marker" aria-hidden="true">*</span></span><input name="date" type="date" required defaultValue={resource.date?.slice(0, 10) ?? ''} /></label>
                             <label>Location
                               <select
                                 name="location"

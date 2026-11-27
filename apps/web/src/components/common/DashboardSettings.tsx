@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import type { ResourceLocation, Role, User } from "@app/types";
 import { ResourceLocationSettings } from "./ResourceLocationSettings";
+import { CollapsibleSideNav } from "./CollapsibleSideNav";
+import { NavigationIcon } from "./NavigationIcon";
 import {
   isBodyFontFamily,
   isFontFamily,
@@ -44,9 +46,12 @@ export function DashboardSettings({
     setFontFamily,
     bodyFontFamily,
     setBodyFontFamily,
+    mobileMode,
+    setMobileMode,
     error: themeError,
     fontError,
     bodyFontError,
+    mobileModeError,
   } = useTheme();
   const [notifications, setNotifications] = useState(DEFAULT_NOTIFICATIONS);
   const [notificationsReady, setNotificationsReady] = useState(false);
@@ -99,15 +104,14 @@ export function DashboardSettings({
 
   return (
     <div className="settings-layout">
-      <nav className="settings-sidenav" aria-label="Settings">
-        <p className="settings-sidenav-title">Settings</p>
-        <a href="#account-management">Account management</a>
-        <a href="#attachments">Attachments</a>
-        <a href="#system-management">System management</a>
-        <a href="#log-management">Log management</a>
-        <a href="#social-management">Social management</a>
-        <a href="#other-settings">Other Settings</a>
-      </nav>
+      <CollapsibleSideNav className="settings-sidenav" title="Settings" ariaLabel="Settings">
+        <a href="#account-management"><NavigationIcon name="users" /><span className="finance-sidenav-label">Account management</span></a>
+        <a href="#attachments"><NavigationIcon name="resources" /><span className="finance-sidenav-label">Inventory</span></a>
+        <a href="#system-management"><NavigationIcon name="settings" /><span className="finance-sidenav-label">System management</span></a>
+        <a href="#log-management"><NavigationIcon name="blog" /><span className="finance-sidenav-label">Log management</span></a>
+        <a href="#social-management"><NavigationIcon name="social" /><span className="finance-sidenav-label">Social management</span></a>
+        <a href="#other-settings"><NavigationIcon name="settings" /><span className="finance-sidenav-label">Other Settings</span></a>
+      </CollapsibleSideNav>
       <div className="settings-sections">
         <section
           id="account-management"
@@ -197,6 +201,17 @@ export function DashboardSettings({
               <option value="dark">Dark</option>
             </select>
           </label>
+          <div>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={mobileMode}
+                onChange={(event) => setMobileMode(event.currentTarget.checked)}
+              />
+              Mobile mode
+            </label>
+            <p className="meta">Use a compact, phone-sized dashboard layout on any device.</p>
+          </div>
           <label htmlFor="font-family-preference">
             Heading font family
             <select
@@ -296,9 +311,9 @@ export function DashboardSettings({
               Finance updates
             </label>
           </div>
-          {(themeError || fontError || bodyFontError || notificationError) && (
+          {(themeError || fontError || bodyFontError || mobileModeError || notificationError) && (
             <p className="error" role="alert">
-              {[themeError, fontError, bodyFontError, notificationError]
+              {[themeError, fontError, bodyFontError, mobileModeError, notificationError]
                 .filter(Boolean)
                 .join(" ")}
             </p>

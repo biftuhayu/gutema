@@ -2,7 +2,6 @@ import { API_URL, getToken } from '@/lib/api';
 import { verifyCurrentPassword } from '@/lib/password';
 
 export const dynamic = 'force-dynamic';
-const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
 
 export async function GET() {
   const token = await getToken();
@@ -30,9 +29,6 @@ export async function POST(request: Request) {
   const photo = form.get('photo');
   if (!(photo instanceof File) || photo.size === 0) {
     return Response.json({ message: 'Choose a photo to upload.' }, { status: 400 });
-  }
-  if (photo.size > MAX_PHOTO_SIZE) {
-    return Response.json({ message: 'Photo must be 5 MB or smaller.' }, { status: 413 });
   }
   const passwordError = await verifyCurrentPassword(form);
   if (passwordError) {

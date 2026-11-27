@@ -21,7 +21,7 @@ export class UsersController {
   }
 
   @Post(':id/photo')
-  @UseInterceptors(FileInterceptor('photo', { limits: { fileSize: 5 * 1024 * 1024 } }))
+  @UseInterceptors(FileInterceptor('photo'))
   async updateProfilePhoto(
     @Param('id', ParseIntPipe) id: number,
     @UploadedFile() file?: { buffer: Buffer },
@@ -33,7 +33,7 @@ export class UsersController {
   }
 
   @Post()
-  @UseInterceptors(FileInterceptor('photo', { limits: { fileSize: 5 * 1024 * 1024 } }))
+  @UseInterceptors(FileInterceptor('photo'))
   create(@Body() dto: CreateUserDto, @UploadedFile() file?: { buffer: Buffer }) {
     if (file && file.buffer.length === 0) throw new BadRequestException('Upload a non-empty image');
     const profilePhoto = file

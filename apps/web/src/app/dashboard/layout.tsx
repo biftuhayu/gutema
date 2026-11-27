@@ -29,7 +29,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     { href: '/dashboard/finance', label: 'Transactions', icon: 'finance' as const },
   ];
   const moreLinks = [
-    { href: '/dashboard/resources', label: 'Attachments', icon: 'resources' as const },
+    { href: '/dashboard/resources', label: 'Inventory', icon: 'resources' as const },
     { href: '/dashboard/blog/view', label: 'Blog', icon: 'blog' as const },
     ...(me.role === 'admin' ? [{ href: '/dashboard/users', label: 'Users', icon: 'users' as const }] : []),
   ];
