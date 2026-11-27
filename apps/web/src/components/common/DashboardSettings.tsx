@@ -107,7 +107,6 @@ export function DashboardSettings({
       <CollapsibleSideNav className="settings-sidenav" title="Settings" ariaLabel="Settings">
         <a href="#account-management"><NavigationIcon name="users" /><span className="finance-sidenav-label">Account management</span></a>
         <a href="#attachments"><NavigationIcon name="resources" /><span className="finance-sidenav-label">Inventory</span></a>
-        <a href="#system-management"><NavigationIcon name="settings" /><span className="finance-sidenav-label">System management</span></a>
         <a href="#log-management"><NavigationIcon name="blog" /><span className="finance-sidenav-label">Log management</span></a>
         <a href="#social-management"><NavigationIcon name="social" /><span className="finance-sidenav-label">Social management</span></a>
         <a href="#other-settings"><NavigationIcon name="settings" /><span className="finance-sidenav-label">Other Settings</span></a>
@@ -137,19 +136,6 @@ export function DashboardSettings({
           users={users}
           canManage={role === "admin"}
         />
-
-        <section
-          id="system-management"
-          className="panel settings-section"
-          aria-labelledby="system-management-heading"
-        >
-          <div>
-            <h2 id="system-management-heading">System management</h2>
-            <p className="meta">
-              System management settings will be available here.
-            </p>
-          </div>
-        </section>
 
         <section
           id="log-management"

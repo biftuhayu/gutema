@@ -41,6 +41,7 @@ type AnnualPurchaseSummary = {
 type QuantityTotal = { unit: string; quantity: number };
 type ResourceAnalysisData = {
   quantityByUnit: QuantityTotal[];
+  totalPrice: number;
   goods: AnalysisGroup[];
   uniqueGoods: number;
   uniqueColors: number;
@@ -223,6 +224,7 @@ function buildResourceAnalysis(resources: Resource[]): ResourceAnalysisData {
     .sort((a, b) => b.year.localeCompare(a.year));
   return {
     quantityByUnit: quantityTotals(resources),
+    totalPrice: resources.reduce((total, resource) => total + resource.purchaseAmount, 0),
     goods,
     uniqueGoods: new Set(resources.map((resource) => resource.name.trim().toLowerCase())).size,
     uniqueColors: colorsSeen.size,
@@ -250,12 +252,10 @@ function ResourceOverview({
       <h3 id={headingId}>{location} overview</h3>
       <div className="stats">
         <div className="stat">
-          <b className="resource-quantity-summary">
-            {analysis.quantityByUnit.map(({ unit, quantity }) =>
-              `${quantity.toLocaleString("en-US", { maximumFractionDigits: 3 })} ${unit}`,
-            ).join(" · ") || "0"}
+          <b className="resource-summary-value">
+            {etbFormatter.format(analysis.totalPrice)}
           </b>
-          <span>Quantity by unit</span>
+          <span>Price (ETB)</span>
         </div>
         <div className="stat">
           <b>{resources.length.toLocaleString("en-US")}</b>
@@ -629,7 +629,7 @@ function AdminResourceDashboard({
           <span>Registered entries</span>
         </div>
         <div className="stat">
-          <b className="resource-quantity-summary">{formatQuantityTotals(totalQuantity)}</b>
+          <b className="resource-summary-value">{formatQuantityTotals(totalQuantity)}</b>
           <span>Quantity by unit</span>
         </div>
         <div className="stat">

@@ -29,9 +29,32 @@ export class UsersService implements OnModuleInit {
   findByEmailWithHash(email: string) {
     return this.repo
       .createQueryBuilder('u')
-      .addSelect('u.passwordHash')
+      .addSelect(['u.passwordHash', 'u.failedLoginAttempts', 'u.lockedUntil'])
       .where('u.email = :email', { email: email.toLowerCase() })
       .getOne();
+  }
+
+  async recordFailedLogin(id: number, limit: number, lockoutMinutes: number) {
+    await this.repo
+      .createQueryBuilder()
+      .update(User)
+      .set({ failedLoginAttempts: () => 'failedLoginAttempts + 1' })
+      .where('id = :id', { id })
+      .execute();
+    const user = await this.repo
+      .createQueryBuilder('u')
+      .addSelect(['u.failedLoginAttempts', 'u.lockedUntil'])
+      .where('u.id = :id', { id })
+      .getOne();
+    if (user && user.failedLoginAttempts >= limit) {
+      await this.repo.update(id, {
+        lockedUntil: new Date(Date.now() + lockoutMinutes * 60_000),
+      });
+    }
+  }
+
+  clearFailedLoginAttempts(id: number) {
+    return this.repo.update(id, { failedLoginAttempts: 0, lockedUntil: null });
   }
 
   async findOne(id: number) {

@@ -6,6 +6,7 @@ import { Public } from '../common/decorators';
 import { getImageMimeType } from '../common/image.util';
 import { UsersService } from '../users/users.service';
 import { AuthService } from './auth.service';
+import { SecurityService } from '../security/security.service';
 
 class LoginDto {
   @IsEmail() email: string;
@@ -20,7 +21,11 @@ class UpdateProfileDto {
 
 @Controller('auth')
 export class AuthController {
-  constructor(private auth: AuthService, private users: UsersService) {}
+  constructor(
+    private auth: AuthService,
+    private users: UsersService,
+    private security: SecurityService,
+  ) {}
 
   @Public() @Post('login') @HttpCode(200)
   login(@Body() dto: LoginDto) {
@@ -29,6 +34,22 @@ export class AuthController {
 
   @Get('me') me(@Req() req: any) {
     return req.user;
+  }
+
+  @Get('session-policy')
+  sessionPolicy() {
+    return this.security.getSessionPolicy();
+  }
+
+  @Post('logout')
+  async logout(@Req() req: any) {
+    await this.security.revokeSession(req.user.sessionId, req.user.id);
+    return { ok: true };
+  }
+
+  @Post('session/activity')
+  activity() {
+    return { ok: true };
   }
 
   @Patch('me')

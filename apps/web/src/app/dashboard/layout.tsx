@@ -3,8 +3,9 @@ import { Nav } from '@/components/common/Nav';
 import { ProfilePhoto } from '@/components/common/ProfilePhoto';
 import { SiteLogo } from '@/components/common/SiteLogo';
 import { SocialMediaButton } from '@/components/common/SocialMediaButton';
+import { SessionTimeout } from '@/components/common/SessionTimeout';
 import { api, getMe } from '@/lib/api';
-import type { BlogSettings, SocialMediaSettings } from '@app/types';
+import type { BlogSettings, SecuritySettings, SocialMediaSettings } from '@app/types';
 
 const SOCIAL_MEDIA_PLATFORMS: { key: Exclude<keyof SocialMediaSettings, 'customSocialLinks'>; name: string; icon: string }[] = [
   { key: 'telegramUrl', name: 'Telegram', icon: 'TG' },
@@ -19,9 +20,10 @@ const SOCIAL_MEDIA_PLATFORMS: { key: Exclude<keyof SocialMediaSettings, 'customS
 ];
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const [me, settings] = await Promise.all([
+  const [me, settings, sessionPolicy] = await Promise.all([
     getMe(),
     api<BlogSettings>('/blog/settings'),
+    api<Pick<SecuritySettings, 'inactivityTimeoutMinutes'>>('/auth/session-policy'),
   ]);
   const links = [
     { href: '/dashboard', label: 'Overview', icon: 'overview' as const },
@@ -66,6 +68,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         </footer>
       </main>
       {socialLinks.length > 0 && <SocialMediaButton links={socialLinks} />}
+      <SessionTimeout inactivityTimeoutMinutes={sessionPolicy.inactivityTimeoutMinutes} />
     </div>
   );
 }

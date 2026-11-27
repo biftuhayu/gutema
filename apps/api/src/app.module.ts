@@ -7,6 +7,7 @@ import { BlogModule } from './blog/blog.module';
 import { JwtAuthGuard, RolesGuard } from './common/guards';
 import { FinanceModule } from './finance/finance.module';
 import { ResourcesModule } from './resources/resources.module';
+import { SecurityModule } from './security/security.module';
 import { ToursModule } from './tours/tours.module';
 import { UsersModule } from './users/users.module';
 
@@ -32,6 +33,7 @@ import { UsersModule } from './users/users.module';
     ResourcesModule,
     FinanceModule,
     ToursModule,
+    SecurityModule,
   ],
   providers: [
     // Everything needs a login unless marked @Public(); roles are then checked per route.

@@ -12,7 +12,17 @@ export async function login(_: { error?: string } | undefined, f: FormData) {
   }).catch(() => null);
 
   if (!res) return { error: 'Cannot reach the server. Try again in a moment.' };
-  if (!res.ok) return { error: 'Email or password is incorrect.' };
+  if (!res.ok) {
+    if (res.status === 429) {
+      const body = await res.json().catch(() => null);
+      return {
+        error: typeof body?.message === 'string'
+          ? body.message
+          : 'The maximum number of active browser sessions has been reached.',
+      };
+    }
+    return { error: 'Email or password is incorrect.' };
+  }
 
   const { accessToken } = await res.json();
   (await cookies()).set(TOKEN_COOKIE, accessToken, {

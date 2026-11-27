@@ -15,7 +15,7 @@ const STATUS = [
   { value: 'in_use', label: 'In use' },
   { value: 'maintenance', label: 'Maintenance' },
 ];
-const formatETB = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'ETB' });
+const formatPrice = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function AsantiResourceTable({
   resources,
@@ -35,10 +35,15 @@ export function AsantiResourceTable({
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState('');
   const normalizedQuery = query.trim().toLowerCase();
-  const filteredResources = resources.filter((resource) =>
-    [resource.name, resource.unit, resource.color, resource.notes, resource.date]
-      .some((value) => value?.toLowerCase().includes(normalizedQuery)),
-  );
+  const filteredResources = resources
+    .filter((resource) =>
+      [resource.name, resource.unit, resource.color, resource.notes, resource.date]
+        .some((value) => value?.toLowerCase().includes(normalizedQuery)),
+    )
+    .sort((a, b) =>
+      (b.date?.slice(0, 10) ?? '').localeCompare(a.date?.slice(0, 10) ?? '') ||
+      a.name.localeCompare(b.name),
+    );
   const pageCount = Math.max(1, Math.ceil(filteredResources.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
   const start = (currentPage - 1) * PAGE_SIZE;
@@ -101,25 +106,26 @@ export function AsantiResourceTable({
       ) : (
         <>
           <div className="scroll">
-            <table className="asanti-table">
+            <table className="asanti-table resource-goods-table">
               <thead>
                 <tr>
                   <th scope="col">Goods</th><th scope="col" className="num">Quantity</th>
                   <th scope="col" className="num">Price (ETB)</th>
-                  <th scope="col">Color</th><th scope="col">Date</th><th scope="col">Remark</th>
+                  <th scope="col">Color</th><th scope="col" aria-sort="descending">Date</th><th scope="col">Remark</th>
                   {disposalMode && <th scope="col">Location</th>}
-                  <th scope="col">Status</th><th scope="col" aria-label="Actions"></th>
+                  <th scope="col">Manage</th>
                 </tr>
               </thead>
               <tbody>{visibleResources.map((resource) => (
                 <tr key={resource.id}>
                   <td>{resource.name}</td>
                   <td className="num">{resource.quantity.toLocaleString('en-US', { maximumFractionDigits: 3 })}{resource.unit ? ` ${resource.unit}` : ''}</td>
-                  <td className="num">{formatETB.format(resource.purchaseAmount)}</td>
+                  <td className="num">{formatPrice.format(resource.purchaseAmount)}</td>
                   <td>{resource.color ?? '-'}</td><td>{resource.date?.slice(0, 10) ?? '-'}</td><td>{resource.notes ?? '-'}</td>
                   {disposalMode && <td>{resource.location?.trim() || 'Home'}</td>}
-                  <td><StatusSelect action={setResourceStatus.bind(null, resource.id)} name="status" value={resource.status} options={STATUS} /></td>
-                  <td>
+                  <td className="resource-controls-cell">
+                    <div className="resource-row-controls">
+                      <StatusSelect action={setResourceStatus.bind(null, resource.id)} name="status" value={resource.status} options={STATUS} />
                     <div className="asanti-row-actions">
                       {role === 'admin' && (
                         <EditButton
@@ -167,11 +173,12 @@ export function AsantiResourceTable({
                           </ActionForm>
                         </EditButton>
                       )}
-                      {!disposalMode && <EditButton title={`Edit ${resource.name}`} eyebrow={`${location.toUpperCase()} GOODS`}>
+                      {!disposalMode && <EditButton title={`Edit ${resource.name}`} eyebrow={`${location.toUpperCase()}'S GOODS`} dialogClassName="resource-edit-dialog">
                         <ActionForm
                           action={updateResourceItem.bind(null, resource.id)}
                           submit="Save changes"
                           resetOnSuccess={false}
+                          className="stack resource-edit-form"
                         >
                           <div className="grid">
                             <label><span className="resource-field-label">Goods<span className="required-field-marker" aria-hidden="true">*</span></span><input name="goods" required minLength={2} defaultValue={resource.name} /></label>
@@ -180,6 +187,8 @@ export function AsantiResourceTable({
                             <label><span className="resource-field-label">Price (ETB)<span className="required-field-marker" aria-hidden="true">*</span></span><input name="purchaseAmount" type="number" min={0} step="0.01" required defaultValue={resource.purchaseAmount} /></label>
                             <label>Color<input name="color" defaultValue={resource.color ?? ''} /></label>
                             <label><span className="resource-field-label">Date<span className="required-field-marker" aria-hidden="true">*</span></span><input name="date" type="date" required defaultValue={resource.date?.slice(0, 10) ?? ''} /></label>
+                          </div>
+                          <div className="resource-edit-details">
                             <label>Location
                               <select
                                 name="location"
@@ -189,12 +198,13 @@ export function AsantiResourceTable({
                                 {locations.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}
                               </select>
                             </label>
+                            <label className="resource-edit-remark">Remark<textarea name="remark" rows={2} defaultValue={resource.notes ?? ''} /></label>
                           </div>
-                          <label>Remark<textarea name="remark" rows={3} defaultValue={resource.notes ?? ''} /></label>
                           <CurrentPasswordField />
                         </ActionForm>
                       </EditButton>}
                       {role === 'admin' && <DeleteButton action={deleteResource.bind(null, resource.id)} what={resource.name} />}
+                    </div>
                     </div>
                   </td>
                 </tr>

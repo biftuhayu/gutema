@@ -128,5 +128,12 @@ export type ExpenseSummary = {
   today: number; month: number; dailyCount: number; monthCount: number;
 };
 export type User = { id: number; email: string; name: string; role: Role; active: boolean; createdAt: string };
+export type SecuritySettings = {
+  id: number;
+  inactivityTimeoutMinutes: number;
+  failedLoginLimit: number;
+  lockoutDurationMinutes: number;
+  maxBrowserSessions: number;
+};
 
 export type FormState = { error?: string; ok?: boolean } | undefined;

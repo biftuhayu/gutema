@@ -1,7 +1,8 @@
 import { api } from "@/lib/api";
 import { ProfilePhoto } from "@/components/common/ProfilePhoto";
 import { DataExportMenu } from "@/components/common/DataExportMenu";
-import type { Post, Resource, Role, Tour, Transaction, User } from "@app/types";
+import { SecuritySettingsCards } from "@/components/common/SecuritySettingsCards";
+import type { Post, Resource, Role, SecuritySettings, Tour, Transaction, User } from "@app/types";
 
 type UserActivity = {
   expenses: number;
@@ -11,12 +12,13 @@ type UserActivity = {
 };
 
 export default async function UsersPage() {
-  const [users, expenses, posts, tours, resources] = await Promise.all([
+  const [users, expenses, posts, tours, resources, securitySettings] = await Promise.all([
     api<User[]>("/users"),
     api<Transaction[]>("/finance/transactions?type=expense"),
     api<Post[]>("/posts"),
     api<Tour[]>("/tours"),
     api<Resource[]>("/resources"),
+    api<SecuritySettings>("/security-settings"),
   ]);
   const activityByUser = new Map<number, UserActivity>(
     users.map((user) => [
@@ -105,6 +107,17 @@ export default async function UsersPage() {
           }]}
         />
       </div>
+      <section
+        id="system-management"
+        className="panel settings-section user-security-settings"
+        aria-labelledby="system-management-heading"
+      >
+        <div>
+          <h2 id="system-management-heading">System management</h2>
+          <p className="meta">Configure security for workspace accounts and active sessions.</p>
+        </div>
+        <SecuritySettingsCards settings={securitySettings} />
+      </section>
       <section className="stats" aria-label="User account summary">
         <div className="stat">
           <b>{users.length}</b>
