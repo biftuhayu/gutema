@@ -8,6 +8,7 @@ import {
   useId,
   useRef,
   useState,
+  useTransition,
   type ReactNode,
 } from 'react';
 import { EditDialogContext } from './EditDialogContext';
@@ -292,10 +293,10 @@ export function StatusSelect({
   value: string;
   options: { value: string; label: string }[];
 }) {
-  const formRef = useRef<HTMLFormElement>(null);
   const normalizedValue = options.some((option) => option.value === value) ? value : options[0]?.value ?? value;
   const [selectedValue, setSelectedValue] = useState(normalizedValue);
   const [state, formAction, pending] = useActionState(action, undefined);
+  const [, startTransition] = useTransition();
 
   useEffect(() => {
     setSelectedValue(normalizedValue);
@@ -307,7 +308,7 @@ export function StatusSelect({
 
   return (
     <div className="status-control">
-      <form ref={formRef} action={formAction} className="status">
+      <form action={formAction} className="status" onSubmit={(event) => event.preventDefault()}>
         <select
           name={name}
           value={selectedValue}
@@ -315,8 +316,12 @@ export function StatusSelect({
           disabled={pending}
           onChange={(event) => {
             const nextValue = event.currentTarget.value;
+            const form = event.currentTarget.form;
+            if (!form) return;
+            const data = new FormData(form);
+            data.set(name, nextValue);
             setSelectedValue(nextValue);
-            queueMicrotask(() => formRef.current?.requestSubmit());
+            startTransition(() => formAction(data));
           }}
         >
           {options.map((option) => (
@@ -325,8 +330,8 @@ export function StatusSelect({
         </select>
       </form>
       {pending && <span className="status-message" role="status">Saving…</span>}
-      {state?.error && <span className="status-error" role="alert">{state.error}</span>}
-      {state?.ok && <span className="status-message" role="status">Saved</span>}
+      {!pending && state?.error && <span className="status-error" role="alert">{state.error}</span>}
+      {!pending && state?.ok && selectedValue === normalizedValue && <span className="status-message" role="status">Saved</span>}
     </div>
   );
 }
