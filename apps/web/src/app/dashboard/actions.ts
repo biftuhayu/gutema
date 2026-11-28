@@ -380,6 +380,21 @@ export async function deletePost(id: number, _: FormState, formData: FormData) {
   }
   return result;
 }
+export async function createBlogIdea(_: FormState, f: FormData) {
+  return run('/blog-ideas', 'POST', {
+    title: str(f, 'title'),
+    notes: str(f, 'notes') ?? null,
+  }, '/dashboard/blog/posts');
+}
+export async function updateBlogIdea(id: number, _: FormState, f: FormData) {
+  return run(`/blog-ideas/${id}`, 'PATCH', {
+    title: str(f, 'title'),
+    notes: str(f, 'notes') ?? null,
+  }, '/dashboard/blog/posts');
+}
+export async function deleteBlogIdea(id: number, _: FormState, f: FormData) {
+  return deleteWithPassword(`/blog-ideas/${id}`, f, '/dashboard/blog/posts');
+}
 export async function setBlogPostReaction(id: number, slug: string, _: FormState, formData: FormData) {
   return run(`/posts/${id}/reactions`, 'POST', {
     reaction: str(formData, 'reaction'),
@@ -546,4 +561,38 @@ export async function updatePhoneBookGroup(id: number, _: FormState, f: FormData
 
 export async function deletePhoneBookEntry(id: number, _: FormState, f: FormData) {
   return deleteWithPassword(`/phone-book/${id}`, f, '/dashboard/phone-book');
+}
+
+export async function createBook(_: FormState, f: FormData) {
+  return run('/books', 'POST', {
+    title: str(f, 'title'),
+    author: str(f, 'author'),
+    isbn: str(f, 'isbn') ?? null,
+    publisher: str(f, 'publisher') ?? null,
+    category: str(f, 'category') ?? null,
+    publishedYear: num(f, 'publishedYear') ?? null,
+    boughtDate: str(f, 'boughtDate') ?? null,
+    price: num(f, 'price') ?? null,
+    quantity: num(f, 'quantity') ?? 1,
+    notes: str(f, 'notes') ?? null,
+  }, '/dashboard/books');
+}
+
+export async function updateBook(id: number, _: FormState, f: FormData) {
+  return run(`/books/${id}`, 'PATCH', {
+    title: str(f, 'title'),
+    author: str(f, 'author'),
+    isbn: str(f, 'isbn') ?? null,
+    publisher: str(f, 'publisher') ?? null,
+    category: str(f, 'category') ?? null,
+    publishedYear: num(f, 'publishedYear') ?? null,
+    boughtDate: str(f, 'boughtDate') ?? null,
+    price: num(f, 'price') ?? null,
+    quantity: num(f, 'quantity'),
+    notes: str(f, 'notes') ?? null,
+  }, '/dashboard/books');
+}
+
+export async function deleteBook(id: number, _: FormState, f: FormData) {
+  return deleteWithPassword(`/books/${id}`, f, '/dashboard/books');
 }

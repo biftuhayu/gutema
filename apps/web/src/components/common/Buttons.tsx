@@ -20,6 +20,8 @@ export function EditButton({
   dialogClassName,
   buttonLabel = 'Edit',
   buttonClassName = 'link action-link',
+  buttonIcon,
+  buttonAriaLabel,
   children,
 }: {
   title?: string;
@@ -27,6 +29,8 @@ export function EditButton({
   dialogClassName?: string;
   buttonLabel?: string;
   buttonClassName?: string;
+  buttonIcon?: ReactNode;
+  buttonAriaLabel?: string;
   children: ReactNode;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -43,8 +47,11 @@ export function EditButton({
       <button
         className={buttonClassName}
         type="button"
+        aria-label={buttonAriaLabel}
+        title={buttonAriaLabel}
         onClick={() => dialogRef.current?.showModal()}
       >
+        {buttonIcon}
         {buttonLabel}
       </button>
       <dialog

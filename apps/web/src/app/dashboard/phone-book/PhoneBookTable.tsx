@@ -241,8 +241,14 @@ export function PhoneBookTable({
           <EditButton
             title="Register a contact"
             eyebrow="PHONE BOOK"
-            buttonLabel="Register contact"
-            buttonClassName="btn"
+            buttonLabel=""
+            buttonAriaLabel="Register a contact"
+            buttonIcon={(
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            )}
+            buttonClassName="table-add-icon-button"
             dialogClassName="phone-book-dialog"
           >
             <ActionForm

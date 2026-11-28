@@ -4,6 +4,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from './auth/auth.module';
 import { BlogModule } from './blog/blog.module';
+import { BooksModule } from './books/books.module';
 import { JwtAuthGuard, RolesGuard } from './common/guards';
 import { FinanceModule } from './finance/finance.module';
 import { PhoneBookModule } from './phone-book/phone-book.module';
@@ -31,6 +32,7 @@ import { UsersModule } from './users/users.module';
     UsersModule,
     AuthModule,
     BlogModule,
+    BooksModule,
     ResourcesModule,
     PhoneBookModule,
     FinanceModule,

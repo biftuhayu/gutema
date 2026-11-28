@@ -3,11 +3,22 @@ import { ActionForm } from "@/components/common/ActionForm";
 import { DeleteButton, EditButton } from "@/components/common/Buttons";
 import { DataExportMenu } from "@/components/common/DataExportMenu";
 import { api, getMe } from "@/lib/api";
-import type { Post } from "@app/types";
-import { deletePost, togglePost, updateBlogPost } from "../../actions";
+import type { BlogIdea, Post } from "@app/types";
+import {
+  createBlogIdea,
+  deleteBlogIdea,
+  deletePost,
+  togglePost,
+  updateBlogIdea,
+  updateBlogPost,
+} from "../../actions";
 
 export default async function BlogPostsPage() {
-  const [me, posts] = await Promise.all([getMe(), api<Post[]>("/posts")]);
+  const [me, posts, ideas] = await Promise.all([
+    getMe(),
+    api<Post[]>("/posts"),
+    api<BlogIdea[]>("/blog-ideas"),
+  ]);
 
   return (
     <div className="blog-posts-page">
@@ -119,6 +130,98 @@ export default async function BlogPostsPage() {
               ))}
             </tbody>
           </table>
+        )}
+      </section>
+
+      <section className="panel blog-ideas-panel" aria-labelledby="blog-ideas-title">
+        <header className="blog-ideas-heading">
+          <div>
+            <h2 id="blog-ideas-title">Missed ideas</h2>
+            <p className="blog-ideas-hint">Save possible stories here and develop them into posts when ready.</p>
+          </div>
+          <div className="blog-ideas-heading-actions">
+            <span className="blog-ideas-count">
+              {ideas.length} {ideas.length === 1 ? "idea" : "ideas"}
+            </span>
+            <EditButton
+              title="Add a missed idea"
+              eyebrow="IDEA BACKLOG"
+              dialogClassName="blog-idea-dialog"
+              buttonLabel=""
+              buttonAriaLabel="Add a missed idea"
+              buttonIcon={(
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              )}
+              buttonClassName="table-add-icon-button"
+            >
+              <ActionForm action={createBlogIdea} submit="Save idea" className="stack blog-idea-form">
+                <label>
+                  Title
+                  <input name="title" maxLength={255} required />
+                </label>
+                <label>
+                  Notes
+                  <textarea name="notes" maxLength={2000} rows={4} placeholder="What should this post cover?" />
+                </label>
+              </ActionForm>
+            </EditButton>
+          </div>
+        </header>
+
+        {ideas.length > 0 ? (
+          <div className="blog-ideas-list">
+            {ideas.map((idea) => (
+              <article className="blog-idea-card" key={idea.id}>
+                <div className="blog-idea-card-heading">
+                  <div>
+                    <h3>{idea.title}</h3>
+                    <time dateTime={idea.createdAt}>
+                      Added {new Date(idea.createdAt).toLocaleDateString("en-GB")}
+                    </time>
+                  </div>
+                  <div className="blog-idea-actions">
+                    <EditButton
+                      title="Edit missed idea"
+                      eyebrow="IDEA BACKLOG"
+                      dialogClassName="blog-idea-dialog"
+                      buttonLabel="Edit"
+                      buttonClassName="link action-link"
+                    >
+                      <ActionForm
+                        action={updateBlogIdea.bind(null, idea.id)}
+                        submit="Save changes"
+                        className="stack blog-idea-form"
+                      >
+                        <label>
+                          Title
+                          <input name="title" maxLength={255} defaultValue={idea.title} required />
+                        </label>
+                        <label>
+                          Notes
+                          <textarea name="notes" maxLength={2000} rows={4} defaultValue={idea.notes ?? ""} />
+                        </label>
+                      </ActionForm>
+                    </EditButton>
+                    <DeleteButton
+                      action={deleteBlogIdea.bind(null, idea.id)}
+                      what={idea.title}
+                    />
+                  </div>
+                </div>
+                {idea.notes ? (
+                  <p className="blog-idea-notes">{idea.notes}</p>
+                ) : (
+                  <p className="blog-idea-notes is-empty">No notes yet.</p>
+                )}
+              </article>
+            ))}
+          </div>
+        ) : (
+          <p className="blog-ideas-empty">
+            No ideas saved yet. Capture a topic here before turning it into a blog post.
+          </p>
         )}
       </section>
     </div>

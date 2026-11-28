@@ -8,6 +8,7 @@ import { AsantiTabs } from "@/components/resources/AsantiTabs";
 import { DataExportMenu } from "@/components/common/DataExportMenu";
 import { api, getMe } from "@/lib/api";
 import { ProfilePhoto } from "@/components/common/ProfilePhoto";
+import { ResourceDefaultSection } from "./ResourceDefaultSection";
 import type { Resource, ResourceLocation, User } from "@app/types";
 import { createResourceAtHome, createResourceAtLocation } from "../actions";
 
@@ -45,6 +46,15 @@ type AccountPriceRank = {
   totalPrice: number;
   rank: number;
 };
+type ResourceAreaKind = "home" | "location" | "disposal";
+type ResourceAreaSummary = {
+  kind: ResourceAreaKind;
+  label: string;
+  entries: number;
+  uniqueGoods: number;
+  quantityByUnit: QuantityTotal[];
+  recordedValue: number;
+};
 type ResourceAnalysisData = {
   quantityByUnit: QuantityTotal[];
   totalPrice: number;
@@ -70,6 +80,33 @@ function quantityTotals(resources: Resource[]): QuantityTotal[] {
     });
   }
   return [...totals.values()].sort((a, b) => a.unit.localeCompare(b.unit));
+}
+
+function buildResourceAreaSummary(
+  kind: ResourceAreaKind,
+  label: string,
+  resources: Resource[],
+): ResourceAreaSummary {
+  return {
+    kind,
+    label,
+    entries: resources.length,
+    uniqueGoods: new Set(resources.map((resource) => resource.name.trim().toLowerCase())).size,
+    quantityByUnit: quantityTotals(resources),
+    recordedValue: resources.reduce((total, resource) => total + resource.purchaseAmount, 0),
+  };
+}
+
+function findAreaLeader(
+  summaries: ResourceAreaSummary[],
+  getValue: (summary: ResourceAreaSummary) => number,
+) {
+  const maximum = Math.max(0, ...summaries.map(getValue));
+  if (maximum === 0) return null;
+  return {
+    labels: summaries.filter((summary) => getValue(summary) === maximum).map((summary) => summary.label),
+    value: maximum,
+  };
 }
 
 function formatQuantityTotals(totals: QuantityTotal[]): string {
@@ -549,8 +586,8 @@ function ResourceBarChart({
 
   return (
     <div className="resource-analysis-bars" role="list">
-      {values.map(({ label, value, displayValue, color }) => (
-        <div className="resource-analysis-bar-row" key={label} role="listitem">
+      {values.map(({ label, value, displayValue, color }, index) => (
+        <div className="resource-analysis-bar-row" key={`${label}-${index}`} role="listitem">
           <span className="resource-analysis-bar-label">{label}</span>
           <span className="resource-analysis-bar-track">
             <span
@@ -581,10 +618,14 @@ function AdminResourceDashboard({
   users,
   resources,
   locations,
+  homeResources,
+  disposalResources,
 }: {
   users: User[];
   resources: Resource[];
   locations: ResourceLocation[];
+  homeResources: Resource[];
+  disposalResources: Resource[];
 }) {
   const summaries = new Map<number, ResourceAccountSummary>(
     users.map((user) => [
@@ -600,6 +641,15 @@ function AdminResourceDashboard({
   );
   const userNameById = new Map(users.map((user) => [user.id, user.name]));
   const goodsByAccount = new Map<number, Set<string>>();
+  const locationResourcesByName = new Map<string, Resource[]>();
+
+  for (const resource of resources) {
+    const locationName = resource.location?.trim().toLowerCase();
+    if (!locationName) continue;
+    const group = locationResourcesByName.get(locationName) ?? [];
+    group.push(resource);
+    locationResourcesByName.set(locationName, group);
+  }
 
   locations.forEach((location, index) => {
     if (location.ownerId != null)
@@ -650,6 +700,41 @@ function AdminResourceDashboard({
       })),
     )
     .sort((a, b) => b.value - a.value);
+  const areaSummaries = [
+    buildResourceAreaSummary("home", "Home", homeResources),
+    ...locations.map((location) =>
+      buildResourceAreaSummary(
+        "location",
+        location.name,
+        locationResourcesByName.get(location.name.trim().toLowerCase()) ?? [],
+      ),
+    ),
+    buildResourceAreaSummary("disposal", "Disposal", disposalResources),
+  ];
+  const entryLeader = findAreaLeader(areaSummaries, ({ entries }) => entries);
+  const varietyLeader = findAreaLeader(areaSummaries, ({ uniqueGoods }) => uniqueGoods);
+  const valueLeader = findAreaLeader(areaSummaries, ({ recordedValue }) => recordedValue);
+  const areaColors = [
+    "var(--chart-category-1)",
+    "var(--chart-category-2)",
+    "var(--chart-category-3)",
+    "var(--chart-category-4)",
+    "var(--chart-category-5)",
+    "var(--chart-category-6)",
+  ];
+  const entryComparison = areaSummaries.map((summary, index) => ({
+    label: summary.label,
+    value: summary.entries,
+    displayValue: `${summary.entries.toLocaleString("en-US")} entries`,
+    color: summary.kind === "disposal" ? "var(--bad)" : areaColors[index % areaColors.length],
+  }));
+  const valueComparison = areaSummaries.map((summary, index) => ({
+    label: summary.label,
+    value: summary.recordedValue,
+    displayValue: etbFormatter.format(summary.recordedValue),
+    color: summary.kind === "disposal" ? "var(--bad)" : areaColors[index % areaColors.length],
+  }));
+  const disposalSummary = areaSummaries.find((summary) => summary.kind === "disposal");
   const resourceExportRows = resources.map((resource) => {
     const location = resource.location
       ? locationByName.get(resource.location.trim().toLowerCase())?.location
@@ -738,6 +823,101 @@ function AdminResourceDashboard({
           <span>Unique goods</span>
         </div>
       </div>
+      <section className="resource-comparison" aria-labelledby="resource-comparison-title">
+        <header className="resource-comparison-heading">
+          <div>
+            <p className="resource-comparison-kicker">COMPARE BY AREA</p>
+            <h3 id="resource-comparison-title">Home, locations &amp; disposal</h3>
+            <p>Compare registered entries, variety, quantities and recorded purchase amounts.</p>
+          </div>
+          <span className="resource-comparison-count">{areaSummaries.length} areas</span>
+        </header>
+        <div className="resource-comparison-insights">
+          <article className="resource-comparison-insight" data-insight="entries">
+            <span>Most entries</span>
+            <strong>{entryLeader?.labels.join(", ") ?? "No entries yet"}</strong>
+            {entryLeader && <small>{entryLeader.value.toLocaleString("en-US")} registered entries</small>}
+          </article>
+          <article className="resource-comparison-insight" data-insight="variety">
+            <span>Most unique goods</span>
+            <strong>{varietyLeader?.labels.join(", ") ?? "No entries yet"}</strong>
+            {varietyLeader && <small>{varietyLeader.value.toLocaleString("en-US")} distinct goods</small>}
+          </article>
+          <article className="resource-comparison-insight" data-insight="value">
+            <span>Highest recorded purchase total</span>
+            <strong>{valueLeader?.labels.join(", ") ?? "No amount recorded"}</strong>
+            {valueLeader && <small>{etbFormatter.format(valueLeader.value)}</small>}
+          </article>
+          <article className="resource-comparison-insight" data-insight="disposal">
+            <span>Marked for disposal</span>
+            <strong>{(disposalSummary?.entries ?? 0).toLocaleString("en-US")} entries</strong>
+            <small>{formatQuantityTotals(disposalSummary?.quantityByUnit ?? [])} · separate from active stock</small>
+          </article>
+        </div>
+        <div className="resource-comparison-cards">
+          {areaSummaries.map((summary, index) => (
+            <article
+              className="resource-comparison-card"
+              data-area-kind={summary.kind}
+              data-location-color={summary.kind === "location" ? (index - 1) % 6 : undefined}
+              key={`${summary.kind}-${summary.label}`}
+            >
+              <header className="resource-comparison-card-heading">
+                <span className="resource-comparison-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    {summary.kind === "home" ? (
+                      <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" />
+                    ) : summary.kind === "disposal" ? (
+                      <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" />
+                    ) : (
+                      <>
+                        <path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z" />
+                        <circle cx="12" cy="10" r="2" />
+                      </>
+                    )}
+                  </svg>
+                </span>
+                <div>
+                  <span className="resource-comparison-area-type">
+                    {summary.kind === "home" ? "HOME" : summary.kind === "disposal" ? "DISPOSAL" : "LOCATION"}
+                  </span>
+                  <h4>{summary.label}</h4>
+                </div>
+                <span className="resource-comparison-entry-badge">
+                  {summary.entries.toLocaleString("en-US")} {summary.entries === 1 ? "entry" : "entries"}
+                </span>
+              </header>
+              <div className="resource-comparison-card-metrics">
+                <div>
+                  <span>Unique goods</span>
+                  <strong>{summary.uniqueGoods.toLocaleString("en-US")}</strong>
+                </div>
+                <div>
+                  <span>Recorded purchase</span>
+                  <strong>{etbFormatter.format(summary.recordedValue)}</strong>
+                </div>
+              </div>
+              <div className="resource-comparison-card-quantity">
+                <span>Total quantity by unit</span>
+                <strong>{formatQuantityTotals(summary.quantityByUnit)}</strong>
+              </div>
+            </article>
+          ))}
+        </div>
+        <div className="resource-comparison-charts">
+          <div className="resource-analysis-chart">
+            <h4>Registered entries by area</h4>
+            <ResourceBarChart values={entryComparison} />
+          </div>
+          <div className="resource-analysis-chart">
+            <h4>Recorded purchase amount by area</h4>
+            <ResourceBarChart values={valueComparison} />
+          </div>
+        </div>
+        <p className="resource-comparison-note">
+          Quantities are grouped by unit. Purchase totals use recorded ETB amounts; disposal entries are excluded from active locations.
+        </p>
+      </section>
       <div className="resource-analysis-charts">
         <div className="resource-analysis-chart">
           <h3>Entries by account</h3>
@@ -862,7 +1042,12 @@ export default async function ResourcesPage() {
   }
 
   return (
-    <div className="finance-layout resource-layout">
+    <div
+      className="finance-layout resource-layout"
+      id="resource-layout"
+      data-resource-section={me.role === "admin" ? "resource-dashboard" : "resource-home"}
+    >
+      <ResourceDefaultSection id={me.role === "admin" ? "resource-dashboard" : "resource-home"} />
       <CollapsibleSideNav
         className="resource-sidenav"
         title="Inventory"
@@ -925,6 +1110,8 @@ export default async function ResourcesPage() {
             users={users}
             resources={resources}
             locations={locations}
+            homeResources={homeResources}
+            disposalResources={disposalResources}
           />
         )}
         <section className="panel scroll resource-home" id="resource-home">

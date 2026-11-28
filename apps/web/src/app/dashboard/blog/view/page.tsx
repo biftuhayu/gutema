@@ -45,8 +45,14 @@ export default async function BlogViewPage() {
             title=""
             eyebrow="NEW POST"
             dialogClassName="blog-post-dialog"
-            buttonLabel="Write post"
-            buttonClassName="btn"
+            buttonLabel=""
+            buttonAriaLabel="Write post"
+            buttonIcon={(
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            )}
+            buttonClassName="table-add-icon-button"
           >
             <ActionForm action={createPost} submit="Save post">
               <label>
@@ -81,7 +87,7 @@ export default async function BlogViewPage() {
         <section className="panel empty-state blog-view-empty">
           <span className="blog-view-empty-mark" aria-hidden="true">✦</span>
           <h2>Your stories will appear here</h2>
-          <p>Use the Write post button above to start building your blog collection.</p>
+          <p>Select the plus button above to start building your blog collection.</p>
         </section>
       ) : (
         <section className="blog-preview-list" aria-label="Published stories">

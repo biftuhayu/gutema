@@ -23,6 +23,21 @@ export type PhoneBookContact = {
   group: PhoneBookGroup;
   remark: string | null;
 };
+export type Book = {
+  id: number;
+  title: string;
+  author: string;
+  isbn: string | null;
+  publisher: string | null;
+  category: string | null;
+  publishedYear: number | null;
+  boughtDate: string | null;
+  price: number | null;
+  quantity: number;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
 
 export type Post = {
   id: number;
@@ -39,6 +54,13 @@ export type Post = {
   sliderPhotoTitle?: string | null;
   sliderPhotoDescription?: string | null;
   sliderPhotos?: { id: number; title: string; description: string }[];
+};
+export type BlogIdea = {
+  id: number;
+  title: string;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
 };
 export type BlogPostEngagement = {
   reactionCounts: {

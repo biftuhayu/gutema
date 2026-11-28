@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type MouseEvent } from 'react';
 import { NavigationIcon, type NavigationIconName } from './NavigationIcon';
 
 type NavLink = { href: string; label: string; icon: NavigationIconName };
@@ -17,19 +17,53 @@ export function Nav({
 }) {
   const path = usePathname();
   const moreMenuRef = useRef<HTMLDetailsElement>(null);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isActive = (href: string) => href === '/dashboard' ? path === href : path.startsWith(href);
   const moreActive = moreLinks.some((link) => isActive(link.href))
     || isActive('/dashboard/phone-book')
+    || isActive('/dashboard/books')
     || isActive('/dashboard/profile')
     || isActive('/dashboard/settings');
 
+  const cancelScheduledClose = () => {
+    if (closeTimerRef.current !== null) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  };
+
+  const closeMoreMenu = () => {
+    cancelScheduledClose();
+    if (moreMenuRef.current) moreMenuRef.current.open = false;
+  };
+
+  const handleMoreMouseLeave = (event: MouseEvent<HTMLDetailsElement>) => {
+    const details = moreMenuRef.current;
+    const nextTarget = event.relatedTarget;
+    if (details && nextTarget instanceof Node && details.contains(nextTarget)) {
+      cancelScheduledClose();
+      return;
+    }
+
+    cancelScheduledClose();
+    closeTimerRef.current = setTimeout(() => {
+      closeTimerRef.current = null;
+      if (details?.matches(":hover")) return;
+      closeMoreMenu();
+    }, 250);
+  };
+
   useEffect(() => {
+    if (closeTimerRef.current !== null) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
     if (moreMenuRef.current) moreMenuRef.current.open = false;
   }, [path]);
 
-  const closeMoreMenu = () => {
-    if (moreMenuRef.current) moreMenuRef.current.open = false;
-  };
+  useEffect(() => () => {
+    if (closeTimerRef.current !== null) clearTimeout(closeTimerRef.current);
+  }, []);
 
   return (
     <nav className="dashboard-nav" aria-label="Dashboard">
@@ -39,12 +73,17 @@ export function Nav({
           {link.label}
         </Link>
       ))}
-      <details ref={moreMenuRef} className="dashboard-more">
+      <details
+        ref={moreMenuRef}
+        className="dashboard-more"
+        onMouseEnter={cancelScheduledClose}
+        onMouseLeave={handleMoreMouseLeave}
+      >
         <summary className={moreActive ? 'is-active account-trigger' : 'account-trigger'} aria-label={`${name}, ${role} account menu`}>
           <span className="account-trigger-role">More</span>
           <span className="more-chevron" aria-hidden="true" />
         </summary>
-        <div className="dashboard-more-menu">
+        <div className="dashboard-more-menu" onMouseEnter={cancelScheduledClose}>
           {moreLinks.map((link) => (
             <Link key={link.href} href={link.href} onClick={closeMoreMenu} aria-current={isActive(link.href) ? 'page' : undefined}>
               <NavigationIcon name={link.icon} />
@@ -58,6 +97,10 @@ export function Nav({
           <Link href="/dashboard/phone-book" onClick={closeMoreMenu} aria-current={isActive('/dashboard/phone-book') ? 'page' : undefined}>
             <NavigationIcon name="phone-book" />
             Phone book
+          </Link>
+          <Link href="/dashboard/books" onClick={closeMoreMenu} aria-current={isActive('/dashboard/books') ? 'page' : undefined}>
+            <NavigationIcon name="book" />
+            Book
           </Link>
           <Link href="/dashboard/settings" onClick={closeMoreMenu} aria-current={isActive('/dashboard/settings') ? 'page' : undefined}>
             <NavigationIcon name="settings" />
