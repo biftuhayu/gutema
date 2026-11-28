@@ -1,20 +1,21 @@
-export type Role = 'admin' | 'operator';
+export type Role = "admin" | "operator";
 export type Me = { id: number; email: string; name: string; role: Role };
 export const PHONE_BOOK_GROUPS = [
-  { value: 'family', label: 'Family' },
-  { value: 'staff', label: 'Staff' },
-  { value: 'social', label: 'Social / Friends' },
-  { value: 'countryside', label: 'Countryside' },
-  { value: 'business', label: 'Business' },
-  { value: 'client', label: 'Client / Customer' },
-  { value: 'service_provider', label: 'Service Provider' },
-  { value: 'community', label: 'Community' },
-  { value: 'education', label: 'Education' },
-  { value: 'government', label: 'Government' },
-  { value: 'healthcare', label: 'Healthcare' },
-  { value: 'other', label: 'Other' },
+  { value: "family", label: "Family" },
+  { value: "nearby", label: "Nearby" },
+  { value: "staff", label: "Staff" },
+  { value: "friends", label: "Friends" },
+  { value: "countryside", label: "Countryside" },
+  { value: "business", label: "Business" },
+  { value: "client", label: "Client" },
+  { value: "vendor", label: "vendor" },
+  { value: "community", label: "Community" },
+  { value: "school", label: "School" },
+
+  { value: "institution", label: "Institution" },
+  { value: "other", label: "Other" },
 ] as const;
-export type PhoneBookGroup = (typeof PHONE_BOOK_GROUPS)[number]['value'];
+export type PhoneBookGroup = (typeof PHONE_BOOK_GROUPS)[number]["value"];
 export type PhoneBookContact = {
   id: number;
   phone: string;
@@ -24,10 +25,19 @@ export type PhoneBookContact = {
 };
 
 export type Post = {
-  id: number; title: string; slug: string; excerpt: string; content: string;
-  published: boolean; authorName: string; createdById?: number | null; createdAt: string;
+  id: number;
+  title: string;
+  slug: string;
+  excerpt: string;
+  content: string;
+  published: boolean;
+  authorName: string;
+  createdById?: number | null;
+  createdAt: string;
   updatedAt?: string;
-  sliderPhotoMimeType?: string | null; sliderPhotoTitle?: string | null; sliderPhotoDescription?: string | null;
+  sliderPhotoMimeType?: string | null;
+  sliderPhotoTitle?: string | null;
+  sliderPhotoDescription?: string | null;
   sliderPhotos?: { id: number; title: string; description: string }[];
 };
 export type BlogPostEngagement = {
@@ -37,7 +47,10 @@ export type BlogPostEngagement = {
     dislike: number;
     emojis: Record<string, number>;
   };
-  myReaction: { reaction: 'like' | 'love' | 'dislike' | 'emoji'; emoji: string | null } | null;
+  myReaction: {
+    reaction: "like" | "love" | "dislike" | "emoji";
+    emoji: string | null;
+  } | null;
   comments: {
     id: number;
     userId: number;
@@ -60,25 +73,64 @@ export type SocialMediaSettings = {
   xUrl: string | null;
   customSocialLinks: { name: string; url: string }[] | null;
 };
-export type BlogSettings = { title: string; description: string } & SocialMediaSettings;
-export type SliderAudience = 'homepage' | 'dashboard';
+export type BlogSettings = {
+  title: string;
+  description: string;
+} & SocialMediaSettings;
+export type SliderAudience = "homepage" | "dashboard";
 export type SliderPhoto = {
-  id: string; photoId: number | null;
-  legacyPostId: number | null; createdAt: string;
-  photoUrl: string; photoTitle: string; photoDescription: string;
-  cropX: number; cropY: number; rotation: number;
+  id: string;
+  photoId: number | null;
+  legacyPostId: number | null;
+  createdAt: string;
+  photoUrl: string;
+  photoTitle: string;
+  photoDescription: string;
+  cropX: number;
+  cropY: number;
+  rotation: number;
 };
 export type Resource = {
-  id: number; name: string; type: string; quantity: number; unit: string | null;
-  status: 'available' | 'in_use' | 'maintenance' | 'new' | 'excellent' | 'good' | 'faded_worn' | 'damaged_needs_repair' | 'retired_end_of_life'; location: string | null; color: string | null; date: string | null;
-  costPerDay: number; purchaseAmount: number; notes: string | null;
+  id: number;
+  name: string;
+  type: string;
+  quantity: number;
+  unit: string | null;
+  status:
+    | "available"
+    | "in_use"
+    | "maintenance"
+    | "new"
+    | "excellent"
+    | "good"
+    | "faded_worn"
+    | "damaged_needs_repair"
+    | "retired_end_of_life";
+  location: string | null;
+  color: string | null;
+  date: string | null;
+  costPerDay: number;
+  purchaseAmount: number;
+  notes: string | null;
   createdById?: number | null;
 };
-export type ResourceLocation = { name: string; ownerId: number | null; ownerName: string | null };
+export type ResourceLocation = {
+  name: string;
+  ownerId: number | null;
+  ownerName: string | null;
+};
 export type Tour = {
-  id: number; name: string; destination: string; startDate: string; endDate: string; price: number;
-  capacity: number; status: 'planned' | 'ongoing' | 'completed' | 'cancelled'; description: string | null;
-  resources: Resource[]; createdById?: number | null;
+  id: number;
+  name: string;
+  destination: string;
+  startDate: string;
+  endDate: string;
+  price: number;
+  capacity: number;
+  status: "planned" | "ongoing" | "completed" | "cancelled";
+  description: string | null;
+  resources: Resource[];
+  createdById?: number | null;
 };
 export type VisitedPlace = {
   id: number;
@@ -88,33 +140,60 @@ export type VisitedPlace = {
   longitude: number | null;
   description: string | null;
   visitedDate: string | null;
-  visitedDatePrecision: 'day' | 'month' | 'year' | null;
+  visitedDatePrecision: "day" | "month" | "year" | null;
   linkedPlaces: { id: number; name: string }[];
   linkedFrom: { id: number; name: string }[];
 };
 export type Transaction = {
-  id: number; type: 'income' | 'expense'; category: string; amount: number; description: string | null;
-  date: string; tourId: number | null; tour: Tour | null; createdBy: string; createdById?: number | null;
+  id: number;
+  type: "income" | "expense";
+  category: string;
+  amount: number;
+  description: string | null;
+  date: string;
+  tourId: number | null;
+  tour: Tour | null;
+  createdBy: string;
+  createdById?: number | null;
 };
 export type SavingsGoal = {
-  id: number; name: string; targetAmount: number | null; currentAmount: number;
-  bankName: string | null; accountNumber: string | null; accountStatus: 'open' | 'closed';
-  targetDate: string | null; description: string | null; createdBy: string;
-  createdById?: number | null; createdAt: string; logoMimeType?: string | null;
-  logoFit?: SavingsLogoFit; logoScale?: SavingsLogoScale;
+  id: number;
+  name: string;
+  targetAmount: number | null;
+  currentAmount: number;
+  bankName: string | null;
+  accountNumber: string | null;
+  accountStatus: "open" | "closed";
+  targetDate: string | null;
+  description: string | null;
+  createdBy: string;
+  createdById?: number | null;
+  createdAt: string;
+  logoMimeType?: string | null;
+  logoFit?: SavingsLogoFit;
+  logoScale?: SavingsLogoScale;
 };
-export type SavingsLogoFit = 'contain' | 'cover';
-export type SavingsLogoScale = 'small' | 'normal' | 'large';
-export type SavingsDatePrecision = 'day' | 'month' | 'year';
+export type SavingsLogoFit = "contain" | "cover";
+export type SavingsLogoScale = "small" | "normal" | "large";
+export type SavingsDatePrecision = "day" | "month" | "year";
 export type SavingsContributionMonth = {
-  accountId: number; month: string; datePrecision: SavingsDatePrecision; amount: number;
+  accountId: number;
+  month: string;
+  datePrecision: SavingsDatePrecision;
+  amount: number;
 };
 export type OtherSaving = {
-  id: number; name: string; amount: number; description: string | null;
-  date: string | null; datePrecision: SavingsDatePrecision | null;
-  createdBy: string; createdById?: number | null; createdAt: string;
+  id: number;
+  name: string;
+  amount: number;
+  description: string | null;
+  date: string | null;
+  datePrecision: SavingsDatePrecision | null;
+  createdBy: string;
+  createdById?: number | null;
+  createdAt: string;
 };
-export type DebtDirection = 'borrowed' | 'lent';
+export type DebtDirection = "borrowed" | "lent";
 export type DebtPayment = {
   id: number;
   debtId: number;
@@ -142,14 +221,26 @@ export type Debt = {
   payments: DebtPayment[];
 };
 export type Summary = {
-  income: number; expense: number; balance: number;
+  income: number;
+  expense: number;
+  balance: number;
   monthly: { month: string; income: number; expense: number }[];
   incomeByCategory: { category: string; total: number }[];
 };
 export type ExpenseSummary = {
-  today: number; month: number; dailyCount: number; monthCount: number;
+  today: number;
+  month: number;
+  dailyCount: number;
+  monthCount: number;
 };
-export type User = { id: number; email: string; name: string; role: Role; active: boolean; createdAt: string };
+export type User = {
+  id: number;
+  email: string;
+  name: string;
+  role: Role;
+  active: boolean;
+  createdAt: string;
+};
 export type SecuritySettings = {
   id: number;
   inactivityTimeoutMinutes: number;

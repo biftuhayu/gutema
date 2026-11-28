@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { PHONE_BOOK_GROUPS, type PhoneBookContact, type PhoneBookGroup } from '@app/types';
 import { ActionForm } from '@/components/common/ActionForm';
 import { DeleteButton, EditButton, StatusSelect } from '@/components/common/Buttons';
+import { PhoneBookExportButtons } from './PhoneBookExportButtons';
 import {
   createPhoneBookEntry,
   deletePhoneBookEntry,
@@ -87,6 +88,7 @@ export function PhoneBookTable({
   const [groupFilter, setGroupFilter] = useState<PhoneBookGroup | 'all'>('all');
   const [missingRemarksOnly, setMissingRemarksOnly] = useState(false);
   const [pendingContactId, setPendingContactId] = useState<number | null>(null);
+  const [isMaximized, setIsMaximized] = useState(false);
   const normalizedQuery = query.trim().toLowerCase();
   const reviewFilterActive = missingRemarksOnly && withoutRemarks > 0;
   const firstMissingContact = contacts.find((contact) => !contact.remark?.trim());
@@ -111,6 +113,20 @@ export function PhoneBookTable({
       setPendingContactId(null);
     }
   }, [pendingContactId, visibleContacts]);
+
+  useEffect(() => {
+    if (!isMaximized) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsMaximized(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isMaximized]);
 
   function navigateToPage(nextPage: number) {
     setPage(nextPage);
@@ -156,7 +172,7 @@ export function PhoneBookTable({
         </aside>
       )}
       <section
-        className="panel scroll phone-book-table-wrap"
+        className={`panel scroll phone-book-table-wrap${isMaximized ? ' is-maximized' : ''}`}
         id="phone-book-table"
         aria-label="Phone book contacts"
       >
@@ -220,6 +236,7 @@ export function PhoneBookTable({
             ))}
           </select>
         </label>
+        <PhoneBookExportButtons contacts={filteredContacts} />
         {canManage && (
           <EditButton
             title="Register a contact"
@@ -237,70 +254,93 @@ export function PhoneBookTable({
             </ActionForm>
           </EditButton>
         )}
+        <div className="phone-book-table-view-controls" role="group" aria-label="Table display controls">
+          <button
+            type="button"
+            className="btn btn-secondary phone-book-table-icon-button"
+            aria-label={isMaximized ? 'Restore table size' : 'Maximize table'}
+            title={isMaximized ? 'Restore table size' : 'Maximize table'}
+            aria-pressed={isMaximized}
+            onClick={() => {
+              setIsMaximized(!isMaximized);
+            }}
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              {isMaximized ? (
+                <path d="M9 4v5H4M15 4v5h5M4 15h5v5M20 15h-5v5" />
+              ) : (
+                <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3M21 16v3a2 2 0 0 1-2 2h-3" />
+              )}
+            </svg>
+          </button>
+        </div>
       </div>
-      {filteredContacts.length > 0 ? (
-        <table className="phone-book-table">
-          <thead>
-            <tr>
-              <th scope="col">Name</th>
-              <th scope="col">Phone</th>
-              <th scope="col">Remark</th>
-              <th scope="col">Group</th>
-              {canManage && <th scope="col" className="phone-book-actions-heading">Actions</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {visibleContacts.map((contact) => (
-              <tr id={`phone-book-contact-${contact.id}`} key={contact.id}>
-                <td>{contact.name}</td>
-                <td><a href={`tel:${contact.phone}`}>{contact.phone}</a></td>
-                <td>{contact.remark?.trim() || '—'}</td>
-                <td className="phone-book-group-cell">
-                  {canManage ? (
-                    <StatusSelect
-                      action={updatePhoneBookGroup.bind(null, contact.id)}
-                      name="group"
-                      value={contact.group}
-                      options={PHONE_BOOK_GROUPS.map(({ value, label }) => ({ value, label }))}
-                      ariaLabel={`Group for ${contact.name}`}
-                    />
-                  ) : getGroupLabel(contact.group)}
-                </td>
-                {canManage && (
-                  <td className="phone-book-actions-cell">
-                    <div className="phone-book-actions" role="group" aria-label={`${contact.name} actions`}>
-                      <EditButton title="Edit contact">
-                        <ActionForm
-                          action={updatePhoneBookEntry.bind(null, contact.id)}
-                          submit="Save changes"
-                          className="stack phone-book-edit-form"
-                        >
-                          <ContactFields
-                            name={contact.name}
-                            phone={contact.phone}
-                            group={contact.group}
-                            remark={contact.remark ?? ''}
+      <div id="phone-book-table-data" className="phone-book-table-data">
+        <div className="scroll phone-book-table-scroll">
+          {filteredContacts.length > 0 ? (
+            <table className="phone-book-table">
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Phone</th>
+                  <th scope="col">Remark</th>
+                  <th scope="col">Group</th>
+                  {canManage && <th scope="col" className="phone-book-actions-heading">Actions</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {visibleContacts.map((contact) => (
+                  <tr id={`phone-book-contact-${contact.id}`} key={contact.id}>
+                    <td>{contact.name}</td>
+                    <td><a href={`tel:${contact.phone}`}>{contact.phone}</a></td>
+                    <td>{contact.remark?.trim() || '—'}</td>
+                    <td className="phone-book-group-cell">
+                      {canManage ? (
+                        <StatusSelect
+                          action={updatePhoneBookGroup.bind(null, contact.id)}
+                          name="group"
+                          value={contact.group}
+                          options={PHONE_BOOK_GROUPS.map(({ value, label }) => ({ value, label }))}
+                          ariaLabel={`Group for ${contact.name}`}
+                        />
+                      ) : getGroupLabel(contact.group)}
+                    </td>
+                    {canManage && (
+                      <td className="phone-book-actions-cell">
+                        <div className="phone-book-actions" role="group" aria-label={`${contact.name} actions`}>
+                          <EditButton title="Edit contact">
+                            <ActionForm
+                              action={updatePhoneBookEntry.bind(null, contact.id)}
+                              submit="Save changes"
+                              className="stack phone-book-edit-form"
+                            >
+                              <ContactFields
+                                name={contact.name}
+                                phone={contact.phone}
+                                group={contact.group}
+                                remark={contact.remark ?? ''}
+                              />
+                            </ActionForm>
+                          </EditButton>
+                          <DeleteButton
+                            action={deletePhoneBookEntry.bind(null, contact.id)}
+                            what={contact.name}
                           />
-                        </ActionForm>
-                      </EditButton>
-                      <DeleteButton
-                        action={deletePhoneBookEntry.bind(null, contact.id)}
-                        what="contact"
-                      />
-                    </div>
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ) : contacts.length > 0 ? (
-        <p className="phone-book-empty" role="status">No contacts match “{query.trim()}”.</p>
-      ) : (
-        <p className="phone-book-empty">No contacts have been added yet.</p>
-      )}
-      {filteredContacts.length > 0 && (
-        <nav className="phone-book-pagination" aria-label="Phone book table pagination">
+                        </div>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : contacts.length > 0 ? (
+            <p className="phone-book-empty" role="status">No contacts match “{query.trim()}”.</p>
+          ) : (
+            <p className="phone-book-empty">No contacts have been added yet.</p>
+          )}
+        </div>
+        {filteredContacts.length > 0 && (
+          <nav className="phone-book-pagination" aria-label="Phone book table pagination">
           <p aria-live="polite">Total records: {filteredContacts.length}</p>
           <div className="phone-book-pagination-pages">
             <button
@@ -373,8 +413,9 @@ export function PhoneBookTable({
               <button type="submit">Go</button>
             </form>
           </div>
-        </nav>
-      )}
+          </nav>
+        )}
+      </div>
       </section>
     </>
   );
