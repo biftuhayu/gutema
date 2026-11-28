@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Nov 27, 2026 at 02:28 PM
+-- Generation Time: Nov 28, 2026 at 03:50 PM
 -- Server version: 10.11.16-MariaDB
 -- PHP Version: 8.5.12
 
@@ -207,6 +207,401 @@ INSERT INTO `other_savings` (`id`, `name`, `amount`, `description`, `createdById
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `phone_book`
+--
+
+CREATE TABLE `phone_book` (
+  `id` int(11) NOT NULL,
+  `phone` varchar(40) NOT NULL,
+  `name` varchar(255) NOT NULL,
+  `remark` text DEFAULT NULL,
+  `contact_group` varchar(32) NOT NULL DEFAULT 'other'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `phone_book`
+--
+
+INSERT INTO `phone_book` (`id`, `phone`, `name`, `remark`, `contact_group`) VALUES
+(1, '0911525968', 'Gutema Wendimu', 'Post paid', 'other'),
+(2, '0910754194', 'Yohanis Wagari', 'We have been together at preparatory', 'other'),
+(3, '0910328213', 'Ababayo Marga', NULL, 'other'),
+(4, '0915925275', 'Abbaa Aganyuu', 'Temesgen Teferi', 'other'),
+(5, '0922252528', 'Abbaya Banjawu', 'my nepheW)', 'other'),
+(6, '0910033029', 'Abdisa Tirfessa', 'He was my chemistry teacher', 'other'),
+(7, '0917290260', 'Abdisa Tirfessa.', 'may be Chaltu', 'other'),
+(8, '0930074598', 'Abdo Robaa', 'at call center', 'other'),
+(9, '0917761356', 'Abdu Seid', 'Jimmaa Aggaroo', 'other'),
+(10, '0917141096', 'Abel Hambisa', 'neighbour', 'other'),
+(11, '0960125398', 'Abera', 'Juice bet', 'other'),
+(12, '0917917806', 'Abera Wakuma', 'VIP friend at JU', 'other'),
+(13, '0917290261', 'Aboma Gubana Sadi', 'Idoosii', 'other'),
+(14, '0938061405', 'Galitu Tokon', 'adadaa', 'other'),
+(15, '0910677556', 'Adamu Bayisa', 'brother group', 'other'),
+(16, '0913040500', 'Addis', 'Huawei group', 'other'),
+(17, '0917298584', 'Adisuwa Adamu', 'Keamed', 'other'),
+(18, '0925363153', 'Alemayehu Feyisa', 'Air conditioner', 'other'),
+(19, '0911525883', 'Alamayehu Debele', 'friends at JU', 'other'),
+(20, '0912627773', 'Alene', 'Electro mechanical', 'other'),
+(21, '0924987920', 'Amatii Henock', 'Asosa', 'other'),
+(22, '0909762532', 'ammee Ayyantuu', 'Nekemte', 'other'),
+(23, '0910170312', 'Ammee Ayyantuu', 'Nekemte(llfinesh Kelbessa)', 'other'),
+(24, '0920114767', 'Ammee Gammee', 'Atsadee', 'other'),
+(25, '0911525944', 'Anteney Seyoum', 'collageous', 'other'),
+(26, '0947635641', 'Asanti', 'internet', 'other'),
+(27, '0930011697', 'Asefa', 'IS', 'other'),
+(28, '0943877289', 'Asegedech', 'old', 'other'),
+(29, '0911520116', 'Asha', 'call center', 'other'),
+(30, '0924047072', 'Asres', 'Addis Ababa restaurant', 'other'),
+(31, '0930000383', 'Aster Abraham', 'call center', 'other'),
+(32, '0930074733', 'Awnar Mohammed Gebi', 'COMPOSA', 'other'),
+(33, '0910609458', 'Ayalech Tadase', 'obbolettii Asantii', 'other'),
+(34, '0920533407', 'Ayana Bulti', 'Wanjo', 'other'),
+(35, '0915996742', 'Ayana Shumi', 'Wanjo', 'other'),
+(36, '0947891438', 'Dr. Ayana Shumi', 'Wanjo', 'other'),
+(37, '0917581556', 'Ayantu Teferi', 'neighbour', 'other'),
+(38, '0941764662', 'Ayantu Teferi', 'neighbour', 'other'),
+(39, '0917355077', 'Awe e', 'at Enango', 'other'),
+(40, '0912488620', 'Baisa Yirda', 'COMPOSA', 'other'),
+(41, '0965205177', 'Banti Yadasa Keno', 'JU', 'other'),
+(42, '0917490614', 'Basha Buli', 'neighbour', 'other'),
+(43, '0911525871', 'Bayane Muleta', 'VIP friend', 'other'),
+(44, '0917002203', 'Bedasa Tiksa', 'JU--Gimbi', 'other'),
+(45, '0921199203', 'Bedhasa Ebantu', 'Wolega U', 'other'),
+(46, '0911505183', 'Bahiru Semu', 'staff', 'other'),
+(47, '0917349808', 'Bekena Bayisa', 'Korine', 'other'),
+(48, '0917848625', 'Bekena.wife', 'Korine', 'other'),
+(49, '0930108794', 'Belay Habtamu', 'staff', 'other'),
+(50, '0917094394', 'Benti Keno', 'JU', 'other'),
+(51, '0932973562', 'Bety', 'Cafe', 'other'),
+(52, '01115519994', 'Bill section', 'Ethio', 'other'),
+(53, '0930294200', 'Biniam', 'Air conditioner', 'other'),
+(54, '0930011811', 'Birhane Jiregna', 'call center coach', 'other'),
+(55, '0910124585', 'Birkinesh Eshete', 'call center', 'other'),
+(56, '0911527322', 'Birkinesh Eshete', 'call center', 'other'),
+(57, '0910754137', 'Borana Regesa', 'at High school', 'other'),
+(58, '0920421543', 'Chala Buli', 'friend', 'other'),
+(59, '0930004740', 'Cherinet Gemechu', 'call center', 'other'),
+(60, '0979608792', 'Chuchee', 'family', 'other'),
+(61, '0911520132', 'Bekele', 'NNOC', 'other'),
+(62, '0911226075', 'Dabi Tulu Megersa', 'former staff', 'other'),
+(63, '0912677707', 'Dandi', 'Dongoro\\r\\n', 'other'),
+(64, '0921191091', 'Debela Belcha', 'Imaddoo', 'other'),
+(65, '0949115617', 'Debela Belchat', 'Imaddoo', 'other'),
+(66, '0933150076', 'Debela Tesgera', 'Guliso', 'other'),
+(67, '0969419439', 'Debela Tesgera', 'Guliso', 'other'),
+(68, '0911632424', 'Debise Bayisa', 'sister group', 'other'),
+(69, '0912090868', 'Debise Bayisa', 'old', 'other'),
+(70, '0917350641', 'Degefa', 'family', 'other'),
+(71, '0911527310', 'Dejene.Teklu', 'CBE', 'other'),
+(72, '0916693586', 'Denbele Chaka', 'in laW)', 'other'),
+(73, '0949121816', 'Derera Matiyoos', 'Korine', 'other'),
+(74, '0923099984', 'Derese Abebe', 'COMPOSA', 'other'),
+(75, '0917518164', 'Deti.', 'Jimma Aggaroo', 'other'),
+(76, '0922228437', 'Chuchee', 'Zalalem', 'other'),
+(77, '0917356178', 'Dinka Merga', 'Enango', 'other'),
+(78, '0911527296', 'Dinkinesh Alemayehu', 'call center', 'other'),
+(79, '0911519736', 'Diriba Dulume', 'friend', 'other'),
+(80, '0910312209', 'Diriba Kenea Gure', 'friend', 'other'),
+(81, '0927518530', 'Diribe Ifa', 'Inango Kali', 'other'),
+(82, '0917001006', 'Dr. Bekem Dibisa', 'Ganji', 'other'),
+(83, '0911335193', 'Dr. Gudeta Abdisa', 'Nekemte', 'other'),
+(84, '0919118859', 'Dr. Obsa Biratu', 'Ganji', 'other'),
+(85, '0922208005', 'Dunge Tesgera', 'Guliso', 'other'),
+(86, '0932267824', 'Ebba', 'family', 'other'),
+(87, '2022655339', 'Edosa Baisa Regea', 'USA(+2022655339)', 'other'),
+(88, '0917357173', 'Eessumaa', 'Wakshuma', 'other'),
+(89, '0930072902', 'Elias Amanuel', 'EAAZ', 'other'),
+(90, '0911527713', 'Elsabeth Zelalem', 'Battery', 'other'),
+(91, '0938482955', 'Emabet', 'at Sarbet', 'other'),
+(92, '0947649299', 'Emmu Abbiyee', 'in law', 'other'),
+(93, '0925108834', 'Emu\"s sister', 'in law', 'other'),
+(94, '0911505038', 'Ermiyas', 'NAAZ', 'other'),
+(95, '0949528012', 'Ermiyas Bacha', 'neighbour', 'other'),
+(96, '0911527862', 'Eshetu Deresu', 'call center', 'other'),
+(97, '0930074748', 'Eshetu Muleta', 'Composa', 'other'),
+(98, '0911527307', 'Fahmi Mohammed', 'call center', 'other'),
+(99, '0915320566', 'Fanta Abebe', 'Jijiga', 'other'),
+(100, '0949121809', 'Father', 'family', 'other'),
+(101, '0913828079', 'Feysa Abera', 'Barko', 'other'),
+(102, '0911508221', 'Filmon Gidley', 'electro me', 'other'),
+(103, '0930000843', 'Gabisa Urgessa', 'call center', 'other'),
+(104, '0910762629', 'Gadisa Angasa', 'call center', 'other'),
+(105, '0930076276', 'Gadisa.DD', 'Power', 'other'),
+(106, '0945775999', 'Gadise', 'may be Arerse', 'other'),
+(107, '0913905983', 'Gadise', 'may be Latera', 'other'),
+(108, '0935992064', 'Gelena', 'Shambu', 'other'),
+(109, '0910117084', 'Galata Kebeda', 'Haru..JU', 'other'),
+(110, '0910672396', 'Gammee Baisa', 'brother group', 'other'),
+(111, '0917096195', 'Gamta Wabulcho', 'Enango', 'other'),
+(112, '0912024647', 'Gane Marga', 'Enango', 'other'),
+(113, '0922227952', 'Gane Marga', 'Enango', 'other'),
+(114, '0910157075', 'gashe Birhanu', 'AA Restaurant', 'other'),
+(115, '0925264858', 'gashe Habtamu', 'family', 'other'),
+(116, '0943838071', 'gashee Bayisa', 'family', 'other'),
+(117, '0910577916', 'Gedion Bobo', 'Qoyee', 'other'),
+(118, '0917128021', 'Gemechis Temesgen', 'Enango', 'other'),
+(119, '0924625215', 'Gemechu Asafa', 'Caggoo', 'other'),
+(120, '0911526012', 'Gemechu Beri', 'Kiltu Kera', 'other'),
+(121, '0911526014', 'Gemechu Ganfur', 'Bako', 'other'),
+(122, '0922179357', 'Gemechu Gilo', 'Wayyuu', 'other'),
+(123, '0911703159', 'Gemechu Terfasa', 'Gimbi', 'other'),
+(124, '0917350676', 'Gemechu Yeyis', 'Korine', 'other'),
+(125, '0921822645', 'Gemeda Teferi', 'Barko', 'other'),
+(126, '0961841128', 'Genet Abebe', 'Nekemte', 'other'),
+(127, '0921200476', 'Genet Abebe', 'Nekemte', 'other'),
+(128, '0911246595', 'Getachew Cherinet', 'former staff', 'other'),
+(129, '0920194149', 'Getahun Benti', 'neighbour', 'other'),
+(130, '0917439156', 'Getane Tokon', 'family', 'other'),
+(131, '0917056245', 'Abebe', 'Composa', 'other'),
+(132, '0921600938', 'Girmaye Baisa', 'Enango', 'other'),
+(133, '0911527750', 'Girum', 'Quality and Process', 'other'),
+(134, '0917233453', 'Gosa Abara', 'JU', 'other'),
+(135, '0923802688', 'Gosa Abera Mamo', 'JU', 'other'),
+(136, '0910001192', 'Guddoo Margaa', 'Enango', 'other'),
+(137, '0938070555', 'Gudeta Kenate', 'VIP', 'other'),
+(138, '0930071047', 'Gudeta', 'VIP', 'other'),
+(139, '0911520025', 'Gudeta Mokonnen', 'JU', 'other'),
+(140, '0911522488', 'Tesfaye', 'former staff', 'other'),
+(141, '0912645350', 'Habtamarium.', 'Daily wage', 'other'),
+(142, '0930015500', 'Habtamu Adisu', 'JU', 'other'),
+(143, '0913111514', 'Habtamu Asgedom', 'Jimma', 'other'),
+(144, '0911522533', 'Habtamu Debela', 'staff', 'other'),
+(145, '0917043624', 'Habtamu', 'pharmacy', 'other'),
+(146, '0911529560', 'Habure', 'staff', 'other'),
+(147, '0928656038', 'Isiyak Tefera', 'Damota Bak', 'other'),
+(148, '0917356927', 'Iyasu Bulcha', 'Jarso', 'other'),
+(149, '0920411639', 'Jalata', 'bank..Fincha', 'other'),
+(150, '0934563056', 'Jamal', 'Jimma', 'other'),
+(151, '0911855851', 'James what', 'Sarbet', 'other'),
+(152, '0917653919', 'Jiregna Mulatu', 'Jarsa Lallisee', 'other'),
+(153, '0917793939', 'John Dasta', 'Composa', 'other'),
+(154, '0917048484', 'Kasech Asgedom', 'Jimma', 'other'),
+(155, '0917634573', 'Kasu Beza', 'Composa', 'other'),
+(156, '0930015079', 'Kasu Jambo', 'Composa', 'other'),
+(157, '0915925213', 'Kebene Jeleta', 'Enango', 'other'),
+(158, '0919512111', 'Kenesa Abule', 'family', 'other'),
+(159, '0905067659', 'Kenesa Abule', 'family', 'other'),
+(160, '0911527718', 'Ketema Gobu', 'call center', 'other'),
+(161, '0930004347', 'Kibrom Gebre', '6 kilo', 'other'),
+(162, '0917124290', 'Kifle Asgedom', 'Sarbet', 'other'),
+(163, '0911522573', 'Kifle Asgedom', 'call center', 'other'),
+(164, '0472110291', 'Kifle Asgedom', 'Agaro', 'other'),
+(165, '0912750341', 'Kim Poach', 'Gambela', 'other'),
+(166, '0923504557', 'Kokabe', 'Arsi', 'other'),
+(167, '0911525811', 'Kumessa Gonfa', 'call center', 'other'),
+(168, '0911124205', 'Lalii', 'Guddee', 'other'),
+(169, '0917816248', 'Lamessa Kebebu', 'brother group', 'other'),
+(170, '0930105150', 'Latera Hailu', 'VIP friends', 'other'),
+(171, '0930809668', 'Latera Hailu', 'VIP', 'other'),
+(172, '0911522498', 'Lemi Ratu', 'call center', 'other'),
+(173, '0911622917', 'Lemo Merga', 'Enango', 'other'),
+(174, '0913695367', 'Lencho Merga', 'Enango', 'other'),
+(175, '0926943790', 'Mammush Gonche', 'in law group', 'other'),
+(176, '0942080270', 'Mammush Tamiru', 'neighbour', 'other'),
+(177, '0911522499', 'Mamo Geleti', 'call center', 'other'),
+(178, '0915912004', 'Mamush Afata', 'nepheW)', 'other'),
+(179, '0930105250', 'Mangistu Etana', 'call center', 'other'),
+(180, '0911600594', 'Mangistu. Atsee', 'Askoo', 'other'),
+(181, '0917658538', 'Marge Tarfa', 'former zzzzz', 'other'),
+(182, '0921198271', 'Marge Yadasa', 'Taggosii', 'other'),
+(183, '0935094293', 'Martha Afata', 'nepheW)', 'other'),
+(184, '0939072019', 'Masresha', 'SSWR', 'other'),
+(185, '0932999845', 'Mebrate', 'call center', 'other'),
+(186, '0911508556', 'Mebratu Bogale', 'DC', 'other'),
+(187, '0910119591', 'Mekonnen Abera', 'friend', 'other'),
+(188, '0911509290', 'Melese', 'Air conditioner', 'other'),
+(189, '0911520173', 'Merga Abdisa', 'call center', 'other'),
+(190, '0910509230', 'Merid', 'composa', 'other'),
+(191, '0942158167', 'Meseret Deme', 'former zzzz', 'other'),
+(192, '0930072957', 'Meseret Deme', 'for zzz', 'other'),
+(193, '0930015199', 'Meseret Gobena', 'call center', 'other'),
+(194, '0936918596', 'Meseret Hundessa', 'former zzz', 'other'),
+(195, '0923760960', 'Meskerem Bayisa', 'sister group', 'other'),
+(196, '0930109300', 'Misoo.', 'Teklu', 'other'),
+(197, '0917711245', 'Mitiku Afata', 'nephew', 'other'),
+(198, '0965401448', 'Mitiku Etafa', 'Aallee', 'other'),
+(199, '0915158894', 'Mohammed Dire', 'composa', 'other'),
+(200, '0915812588', 'Mohammed Jimmaa', 'Borbarree', 'other'),
+(201, '0911525958', 'Moke', 'friend', 'other'),
+(202, '0911520159', 'Momina Teferi', 'Ghimbi', 'other'),
+(203, '0917570504', 'Mulatu manager', 'Nekemte', 'other'),
+(204, '0911509985', 'Mulgeta Negesa', 'Korinee', 'other'),
+(205, '0911500293', 'Mulugeta Wmariam', 'SERI)', 'other'),
+(206, '0911520092', 'Mulugeta Zerhun', 'composa', 'other'),
+(207, '0913637913', 'Mulugeta Zerhun', 'Composa', 'other'),
+(208, '0115317030', 'Gutema', 'Gutema office', 'other'),
+(209, '0911527594', 'Negera', 'composa', 'other'),
+(210, '01576611996', 'Power section', 'Nekemte t)', 'other'),
+(211, '0931641277', 'Obbo Habtamu', 'family', 'other'),
+(212, '0930015281', 'Obsa Tufa', 'call center', 'other'),
+(213, '0922250854', 'Abebe', 'Nabboo', 'other'),
+(214, '0928627649', 'Obse Gurara', 'former zzz', 'other'),
+(215, '0961776840', 'Obse Gurara', 'former zzz', 'other'),
+(216, '0911522239', 'Redietu Lemma', 'call center', 'other'),
+(217, '0911525443', 'Roba Eyi Gemeda', 'call center', 'other'),
+(218, '0930003893', 'Roba Kebeba', 'Composa', 'other'),
+(219, '0910206004', 'Robera Mosisa', 'Enango', 'other'),
+(220, '0911041976', 'Robera Mosisa', 'Enango', 'other'),
+(221, '0942419609', 'Rome Wakshuma', 'nephew', 'other'),
+(222, '0932077483', 'Rorisa Tadase', 'in law', 'other'),
+(223, '0929007274', 'Rorisa Tadese', 'in laW)', 'other'),
+(224, '0960288661', 'Ruut Bayisa', 'sister group', 'other'),
+(225, '0983303425', 'Salam.Rorisa', 'Sarbet', 'other'),
+(226, '0914310166', 'Samuel Assefa', 'supervisor', 'other'),
+(227, '0911522489', 'Sawunet Asefa Raje', 'call center', 'other'),
+(228, '0913006562', 'Seada', 'Silte', 'other'),
+(229, '0911525809', 'Seble Tefera', 'staff', 'other'),
+(230, '0916280268', 'Shanbal Tadase', 'in law', 'other'),
+(231, '0930108788', 'Shankute', 'infra structure', 'other'),
+(232, '0930105185', 'Shibiru Sori', 'call center', 'other'),
+(233, '0911505197', 'Shimalis Desalegn', 'Infrastructure', 'other'),
+(234, '0930011503', 'Shimelis Asrat', 'composa', 'other'),
+(235, '0930015461', 'Sileshi Ejeta', 'composa', 'other'),
+(236, '0910271174', 'Simegn Gzber', 'staff', 'other'),
+(237, '0923060781', 'Simrash', 'call center', 'other'),
+(238, '0915937156', 'Solane', 'neighbour', 'other'),
+(239, '0917702408', 'Solomon Tamiru', 'neighbour', 'other'),
+(240, '0942418647', 'Sonan', 'Guliso', 'other'),
+(241, '0928603831', 'Sony', 'Guliso', 'other'),
+(242, '0935992123', 'Sori Ayale', 'Nekemte', 'other'),
+(243, '0913542664', 'Sport bet', 'karate', 'other'),
+(244, '0911525872', 'Sultan Demma', 'friends', 'other'),
+(245, '0911526018', 'Tadale Getane', 'Dinii Huwaa', 'other'),
+(246, '0949506873', 'Lata Wendimu', 'family', 'other'),
+(247, '0911527311', 'Taklu Tolina', 'friends', 'other'),
+(248, '0917091618', 'Talku Tolina', 'friend', 'other'),
+(249, '0930004746', 'Tamam Awelu', 'friend', 'other'),
+(250, '0929078787', 'Tamana', 'Sales', 'other'),
+(251, '0930070446', 'Tammanaa', 'sales', 'other'),
+(252, '0911525926', 'Tariku Adam', 'composa', 'other'),
+(253, '0921172180', 'Tariku Adam', 'composa', 'other'),
+(254, '0911502051', 'Tariku', 'manager', 'other'),
+(255, '0911522577', 'Tefera Jemma', 'call center', 'other'),
+(256, '0911500496', 'Teferi', 'battery', 'other'),
+(257, '0917041724', 'Temesgen Tesgera', 'Guliso', 'other'),
+(258, '0929929595', 'Tesfaye Grufael', 'staff', 'other'),
+(259, '0917088977', 'Tigist Ebisa', 'Enango', 'other'),
+(260, '0965357313', 'Tigist Ebisa', 'Enango', 'other'),
+(261, '0930015209', 'Tigist Girma', 'staff', 'other'),
+(262, '0936634853', 'Tigist Tadase', 'in law', 'other'),
+(263, '0910798775', 'Tizita Shemsu', 'juice', 'other'),
+(264, '0925799279', 'Tola Abebe', 'Nabboo', 'other'),
+(265, '0917570239', 'Tolosa', 'bill', 'other'),
+(266, '0911519224', 'Tolosa', 'Fitche', 'other'),
+(267, '0911760314', 'Tsagaye Benti', 'Guliso', 'other'),
+(268, '0910120126', 'Wakwaya Chali', 'Nolee', 'other'),
+(269, '0917793938', 'Wase Balayi', 'friend', 'other'),
+(270, '0917025486', 'Wendimu Miressa', 'former friend', 'other'),
+(271, '0912706073', 'Wendimu Negesa', 'Korine', 'other'),
+(272, '0911505827', 'Wondale', 'battery )', 'other'),
+(273, '0930004756', 'Wondalem Mebrate', 'friend', 'other'),
+(274, '0911525957', 'Wondimu Miresa', 'Composa', 'other'),
+(275, '0911518373', 'Workinesh Tufa', 'call center', 'other'),
+(276, '0917355404', 'Xiqqoo', 'Enango', 'other'),
+(277, '0911519363', 'Yadani HR', 'Najjoo', 'other'),
+(278, '0924964276', 'Yadata Lencho', 'Caggoo', 'other'),
+(279, '0911235892', 'Yebgeshat', 'Air conditioner', 'other'),
+(280, '0917570541', 'Zegeye', 'Asosa', 'other'),
+(281, '0921183921', 'Zelalem Ebisa', 'friend', 'other'),
+(282, '0911225569', 'Zelalem G Yesus', 'former supervisor', 'other'),
+(283, '0911667242', 'Zelalem G Yesus', 'former supervisor', 'other'),
+(284, '0979641405', 'Zelalem Teferi', 'Imaddoo', 'other'),
+(285, '0917355049', 'Zelalem', 'Imaddoo', 'other'),
+(286, '0915320181', 'Kebede', 'ER', 'other'),
+(287, '0910016449', 'Zenabech Merga', 'Enango', 'other'),
+(288, '0911504653', 'Zerhun Shimelis', 'call center', 'other'),
+(289, '0920424048', 'Zerhun Tesfaye', 'friend', 'other'),
+(290, '0913789574', 'Zerhun', 'Eessuma Asantii', 'other'),
+(291, '0118537996', 'Gutema/Asanti', 'Home(wireless)', 'other'),
+(292, '0940135061', 'Gadise Mamo', 'former Latera\"s wife', 'other'),
+(293, '0911002734', 'Abeba', 'fira Atsade', 'other'),
+(294, '0946417183', 'Engida', 'SWAAZ', 'other'),
+(295, '0911857760', 'Fiqadu Getachew', 'shufer', 'other'),
+(296, '0911506709', 'Finance', 'HQ', 'other'),
+(297, '0917855018', 'Gadise father', 'through Latera', 'other'),
+(298, '0911529366', 'Gemechu Amensisa', 'call center', 'other'),
+(299, '0911053765', 'lsqeel', 'neighbour', 'other'),
+(300, '0938509545', 'Mimi Habtamu', 'Ayantu', 'other'),
+(301, '01113203195', 'INNOC power', 'NetEco', 'other'),
+(302, '0925750185', 'Tesfaye', 'cafe', 'other'),
+(303, '0922181141', 'Yadata', 'Waragoo', 'other'),
+(304, '0911226602', 'Yemengist', 'stationary', 'other'),
+(305, '0906571721', 'Zalalem Ebisa', 'Enango', 'other'),
+(306, '0930279262', 'Asegedech', 'Sodo', 'other'),
+(307, '01115549887', 'Beyene', 'Beyene office', 'other'),
+(308, '0911005980', 'Amir Mohammed', 'EAAZ', 'other'),
+(309, '0911525914', 'Andualem', 'HQ', 'other'),
+(310, '0917813513', 'Asegedech', 'Galma Aadaa Oromoo', 'other'),
+(311, '0911503507', 'Awake', 'fleet', 'other'),
+(312, '0913864157', 'Ayinadis', 'staff', 'other'),
+(313, '0930015483', 'Bizunesh', 'IS', 'other'),
+(314, '0911502420', 'Damtew', 'staff', 'other'),
+(315, '0917702493', 'Daniel Wagari', 'Enango', 'other'),
+(316, '0911952703', 'bed', 'DB', 'other'),
+(317, '0915753473', 'bed', 'Dire', 'other'),
+(318, '0112738663', 'EEU', 'for Zenebework', 'other'),
+(319, '0912345667', 'Electric south', '0114404051', 'other'),
+(320, '0913699645', 'Elias', 'EAAZ', 'other'),
+(321, '0911516422', 'Engineering survey', 'microwave', 'other'),
+(322, '0923146276', 'Fitsum Abebe', 'shufer', 'other'),
+(323, '0911527899', 'Fufa', 'Finchea', 'other'),
+(324, '0911255180', 'G/tinsae', 'staff', 'other'),
+(325, '0917355063', 'Gammee Tamrat', 'Enango', 'other'),
+(326, '0942421657', 'gashe Tesgera', 'Guliso', 'other'),
+(327, '0912345666', 'gashee Tilahun', 'Zenebework', 'other'),
+(328, '0905067496', 'Gemechis Afata', 'Allee', 'other'),
+(329, '0930015081', 'Hameha', 'coach', 'other'),
+(330, '0930594276', 'Indale D.G.', 'staff', 'other'),
+(331, '0930105221', 'Jemal', 'Dirree', 'other'),
+(332, '0930015468', 'Kafani', 'IS', 'other'),
+(333, '0930070447', 'Ketema Tesema', 'HQ', 'other'),
+(334, '0911519589', 'Kinise', 'IS', 'other'),
+(335, '0932955775', 'LaliseDaba', 'neighbour', 'other'),
+(336, '0118321394', 'Latera', 'wireless', 'other'),
+(337, '0911227846', 'Malisew Adera', 'staff', 'other'),
+(338, '0911074213', 'Manindaras', 'Dirre', 'other'),
+(339, '0973997980', 'Masi Tilahun', 'Zenebework', 'other'),
+(340, '0921157558', 'Meharu', 'Jijiga', 'other'),
+(341, '0911230578', 'Minte', 'shufer', 'other'),
+(342, '0909251665', 'Ruut Bayisa', 'Askoo', 'other'),
+(343, '0911510331', 'Mubrak', 'Fleet', 'other'),
+(344, '0911503399', 'Muse', 'staff', 'other'),
+(345, '0926251002', 'Niguse', 'Jiddaa', 'other'),
+(346, '0977728607', 'Samuel Assefa', 'Supervisor', 'other'),
+(347, '0115317042', 'Samuel Assefa', 'office', 'other'),
+(348, '0912183621', 'Sanni', 'Zenebework', 'other'),
+(349, '0921663931', 'Sarke', 'gorobet', 'other'),
+(350, '0911237970', 'Dawwit', 'shufer', 'other'),
+(351, '0113203172', 'NNOC IP', 'Old airport', 'other'),
+(352, '0113203169', 'NNOC Transmissionl', 'RTN', 'other'),
+(353, '0113203189', 'NNOC Transmission2', 'Old airport', 'other'),
+(354, '0911742845', 'Tefera', 'neighbour', 'other'),
+(355, '0978790855', 'Addis', 'Huawei', 'other'),
+(356, '0911528148', 'Tashome', 'security', 'other'),
+(357, '0929137693', 'Asanti', 'for outside', 'other'),
+(358, '12403927102', 'Henock Bayisa', 'USA(+12403927102)', 'other'),
+(359, '0924481224', 'Eshetu Habtamu', 'brother group', 'other'),
+(360, '0955237497', 'Margaa', 'Enango', 'other'),
+(361, '0955347661', 'Sar kef', 'Neighbour', 'other'),
+(362, '0953439072', 'Tawabech', 'Tesfaye', 'other'),
+(363, '0946263350', 'Asosa JU', 'Student president', 'other'),
+(364, '0919975645', 'Charcoal', 'Zenebework', 'other'),
+(365, '0113203220', 'NNOC RAN', 'BBW)', 'other'),
+(366, '0911504419', 'Afework Tibabu', 'staff driver', 'other'),
+(367, '0582206665', 'Bahir Dar Tele', 'Network office', 'other'),
+(368, '0911517168', 'Tadeset', 'Bahir Dar power staff', 'other'),
+(369, '0918340195', 'Abbaree', 'Bahir Dar power staff', 'other'),
+(370, '0967944220', 'Samuel Assefa', 'staff', 'other'),
+(371, '0917733018', 'Takile', 'family', 'other'),
+(372, '0913970757', 'Asrat Negash', 'INSA', 'other'),
+(373, '0911519227', 'Tsaga', 'Gondar-Fitche', 'other'),
+(374, '0916761766', 'Tashome', 'in law', 'other'),
+(375, '0911250260', 'mulugeta Goitom', 'staff\');', 'other');
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `posts`
 --
 
@@ -273,7 +668,7 @@ CREATE TABLE `resources-asanti` (
   `type` enum('vehicle','equipment','staff','room','other') NOT NULL DEFAULT 'other',
   `quantity` decimal(15,3) NOT NULL DEFAULT 1.000,
   `unit` varchar(40) DEFAULT NULL,
-  `status` enum('available','in_use','maintenance') NOT NULL DEFAULT 'available',
+  `status` enum('available','in_use','maintenance','new','excellent','good','faded_worn','damaged_needs_repair','retired_end_of_life') NOT NULL DEFAULT 'available',
   `location` varchar(255) DEFAULT NULL,
   `costPerDay` decimal(12,2) NOT NULL DEFAULT 0.00,
   `notes` text DEFAULT NULL,
@@ -335,7 +730,11 @@ INSERT INTO `resources-asanti` (`id`, `name`, `type`, `quantity`, `unit`, `statu
 (44, 'Trousers', 'other', 2.000, 'PCS', 'available', 'Asanti', 0.00, 'from Gobbaa', 5, '2026-11-22 20:13:28.407127', 'black', '2026-06-10', 700.00),
 (47, 'Clothes', 'other', 1.000, 'PCS', 'available', 'Asanti', 0.00, 'from Gobbaa', 5, '2026-11-22 20:29:17.022626', 'black', '2026-05-18', 500.00),
 (48, 'Clothes', 'other', 3.000, 'PCS', 'available', 'Asanti', 0.00, 'from Gobbaa', 5, '2026-11-22 20:30:02.862736', 'different', '2026-07-06', 2100.00),
-(49, 'Clothes', 'other', 4.000, 'PCS', 'available', 'Asanti', 0.00, 'from Gobbaa', 5, '2026-11-22 20:30:43.677843', 'different', '2026-08-12', 2300.00);
+(49, 'Clothes', 'other', 4.000, 'PCS', 'available', 'Asanti', 0.00, 'from Gobbaa', 5, '2026-11-22 20:30:43.677843', 'different', '2026-08-12', 2300.00),
+(70, 'Adidas training wear', 'other', 1.000, 'pcs', 'available', 'Asanti', 0.00, 'from Tagwacale', 2, '2026-11-27 17:30:57.391000', 'black', '2018-05-23', 400.00),
+(98, 'Sweaters', 'other', 1.000, 'pcs', 'available', 'Asanti', 0.00, 'from Bule Hora', 2, '2026-11-27 20:39:42.562000', 'black', '2023-06-19', 600.00),
+(108, 'T.shirt', 'other', 1.000, 'pcs', 'available', 'Asanti', 0.00, 'from Shenzhen', 2, '2026-11-27 21:05:30.404000', 'black', '2024-10-06', 500.00),
+(124, 'Sweaters', 'other', 1.000, 'pcs', 'available', 'Asanti', 0.00, 'from Shenzhen', 2, '2026-11-27 21:28:13.469000', 'purple', '2024-10-14', 500.00);
 
 -- --------------------------------------------------------
 
@@ -349,7 +748,7 @@ CREATE TABLE `resources-biftu` (
   `type` enum('vehicle','equipment','staff','room','other') NOT NULL DEFAULT 'other',
   `quantity` decimal(15,3) NOT NULL DEFAULT 1.000,
   `unit` varchar(40) DEFAULT NULL,
-  `status` enum('available','in_use','maintenance') NOT NULL DEFAULT 'available',
+  `status` enum('available','in_use','maintenance','new','excellent','good','faded_worn','damaged_needs_repair','retired_end_of_life') NOT NULL DEFAULT 'available',
   `location` varchar(255) DEFAULT NULL,
   `costPerDay` decimal(12,2) NOT NULL DEFAULT 0.00,
   `notes` text DEFAULT NULL,
@@ -367,12 +766,25 @@ CREATE TABLE `resources-biftu` (
 INSERT INTO `resources-biftu` (`id`, `name`, `type`, `quantity`, `unit`, `status`, `location`, `costPerDay`, `notes`, `createdById`, `createdAt`, `color`, `date`, `purchaseAmount`) VALUES
 (50, 'Blanket', 'other', 1.000, 'PCS', 'available', 'Biftu', 0.00, 'Hiriyootakoo(Roba,Taklu,Wonde,Beyene,Moke,Tamam) bitameef', 2, '2026-11-25 20:52:31.389802', 'water', '2017-05-14', 350.00),
 (51, 'Bathroom drying cloth', 'other', 1.000, 'PCS', 'available', 'Biftu', 0.00, 'foxaa shawoorii', 2, '2026-11-25 20:53:49.981000', 'pink', '2018-07-23', 70.00),
-(52, 'jacket', 'other', 400.000, NULL, 'maintenance', 'Biftu', 0.00, 'from Wolayita Sodo', 2, '2026-11-25 21:15:45.178966', 'pink', '2018-09-24', 0.00),
+(52, 'jacket', 'other', 400.000, NULL, 'available', 'Biftu', 0.00, 'from Wolayita Sodo', 2, '2026-11-25 21:15:45.178966', 'pink', '2018-09-24', 0.00),
 (53, 'Kids toy', 'other', 1.000, 'PCS', 'available', 'Biftu', 0.00, 'Asantiituu bite', 3, '2026-11-27 08:33:07.231365', 'red', '2019-09-18', 300.00),
-(54, 'Coat', 'other', 1.000, 'PCS', 'available', 'Biftu', 0.00, 'from Yaa\'a Baal\'oo', 3, '2026-11-27 09:09:08.544526', 'gray', '2025-10-05', 100.00),
-(55, 'Clothes', 'other', 5.000, 'pcs', 'available', 'Biftu', 0.00, 'from Gamboo Moyale', 3, '2026-11-27 15:47:27.488562', 'different', '2026-10-05', 400.00),
+(54, 'Coat', 'other', 1.000, 'PCS', 'good', 'Biftu', 0.00, 'from Yaa\'a Baal\'oo', 3, '2026-11-27 09:09:08.544526', 'gray', '2025-10-05', 100.00),
+(55, 'Clothes', 'other', 5.000, 'pcs', 'available', 'Biftu', 0.00, 'from Gamboo Moyale', 3, '2026-11-27 15:47:27.488562', 'different', '2025-10-04', 400.00),
 (56, 'Shoes', 'other', 1.000, 'pcs', 'available', 'Biftu', 0.00, 'from Moyale', 3, '2026-11-27 16:17:37.356078', 'white', '2025-10-03', 250.00),
-(57, 'T.shirt', 'other', 1.000, 'pcs', 'available', 'Biftu', 0.00, 'from Gobbaa', 3, '2026-11-27 16:19:27.575055', 'brown', '2025-09-09', 200.00);
+(57, 'T.shirt', 'other', 1.000, 'pcs', 'available', 'Biftu', 0.00, 'from Gobbaa', 3, '2026-11-27 16:19:27.575055', 'brown', '2025-09-09', 200.00),
+(58, 'Shoes', 'other', 2.000, 'pcs', 'available', 'Biftu', 0.00, 'from Moyale', 3, '2026-11-27 16:34:09.261796', 'white', '2025-09-04', 500.00),
+(59, 'Clothes', 'other', 3.000, 'pcs', 'available', 'Biftu', 0.00, 'from Bale Goba', 3, '2026-11-27 16:38:08.720431', 'different', '2025-06-07', 800.00),
+(60, 'Shurrabii', 'other', 1.000, 'pcs', 'available', 'Biftu', 0.00, 'from Bale Robe', 3, '2026-11-27 16:39:38.168356', 'brown', '2025-06-03', 70.00),
+(61, 'Shoes', 'other', 1.000, 'pcs', 'available', 'Biftu', 0.00, 'from Bale Robe', 3, '2026-11-27 16:41:05.230591', 'green', '2025-04-12', 300.00),
+(62, 'Hair machine', 'other', 1.000, 'pcs', 'available', 'Biftu', 0.00, 'from Shenzhen', 3, '2026-11-27 16:42:15.170266', 'pink', '2024-10-09', 1840.00),
+(63, 'Clothes', 'other', 4.000, 'pcs', 'available', 'Biftu', 0.00, 'from Shenzhen', 3, '2026-11-27 16:43:13.804984', 'different', '2024-10-16', 3460.00),
+(64, 'Jacket', 'other', 1.000, 'pcs', 'available', 'Biftu', 0.00, 'from Hosana', 3, '2026-11-27 16:44:16.330359', 'pink', '2025-08-21', 900.00),
+(65, 'Sweater', 'other', 1.000, 'pcs', 'available', 'Biftu', 0.00, 'from Hosana', 3, '2026-11-27 16:45:11.138906', 'blue', '2024-08-20', 200.00),
+(66, 'Shoes', 'other', 2.000, 'pcs', 'available', 'Biftu', 0.00, 'from Konso', 3, '2026-11-27 17:05:15.318113', 'different', '2024-08-14', 900.00),
+(67, 'Clothes', 'other', 2.000, 'pcs', 'available', 'Biftu', 0.00, 'from Hawasa', 3, '2026-11-27 17:06:51.032651', 'different', '2023-06-06', 900.00),
+(123, 'T.shirt', 'other', 1.000, 'pcs', 'available', 'Biftu', 0.00, 'from Shenzhen', 2, '2026-11-27 21:25:51.666000', 'black', '2024-10-16', 400.00),
+(125, 'Bag', 'other', 1.000, 'pcs', 'available', 'Biftu', 0.00, 'gift by Gudeta from China', 2, '2026-11-27 21:31:15.591776', 'white', '2025-01-03', 2500.00),
+(126, 'Socks', 'other', 1.000, 'pcs', 'available', 'Biftu', 0.00, 'from Adama', 2, '2026-11-27 21:32:09.171506', 'grey', '2025-01-16', 200.00);
 
 -- --------------------------------------------------------
 
@@ -408,7 +820,7 @@ CREATE TABLE `resources-gutema` (
   `type` enum('vehicle','equipment','staff','room','other') NOT NULL DEFAULT 'other',
   `quantity` decimal(15,3) NOT NULL DEFAULT 1.000,
   `unit` varchar(40) DEFAULT NULL,
-  `status` enum('available','in_use','maintenance') NOT NULL DEFAULT 'available',
+  `status` enum('available','in_use','maintenance','new','excellent','good','faded_worn','damaged_needs_repair','retired_end_of_life') NOT NULL DEFAULT 'available',
   `location` varchar(255) DEFAULT NULL,
   `costPerDay` decimal(12,2) NOT NULL DEFAULT 0.00,
   `notes` text DEFAULT NULL,
@@ -418,6 +830,100 @@ CREATE TABLE `resources-gutema` (
   `date` date DEFAULT NULL,
   `purchaseAmount` decimal(12,2) NOT NULL DEFAULT 0.00
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `resources-gutema`
+--
+
+INSERT INTO `resources-gutema` (`id`, `name`, `type`, `quantity`, `unit`, `status`, `location`, `costPerDay`, `notes`, `createdById`, `createdAt`, `color`, `date`, `purchaseAmount`) VALUES
+(68, 'Suit', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Dire Dawa', 2, '2026-11-27 17:19:17.969425', 'gray', '2018-07-28', 2050.00),
+(69, 'Undershirt', 'other', 3.000, 'pcs', 'available', 'Gutema', 0.00, 'from Jijiga', 2, '2026-11-27 17:24:02.381000', 'different', '2018-05-01', 160.00),
+(71, 'Uffaata aadaa', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Burayu', 2, '2026-11-27 17:37:23.526683', 'white', '2018-06-27', 750.00),
+(72, 'Shirt', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Merkato', 2, '2026-11-27 18:00:35.389048', 'brown', '2019-07-05', 450.00),
+(73, 'Jacket', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Ayer Tena', 2, '2026-11-27 18:02:22.224674', 'grey', '2019-11-29', 800.00),
+(74, 'T.shirt', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'adidas from Sodo', 2, '2026-11-27 18:04:55.258737', 'white', '2019-12-10', 100.00),
+(75, 'Belt', 'other', 1.000, 'pcs', 'faded_worn', 'Gutema', 0.00, 'for suit trousers', 2, '2026-11-27 18:15:48.908614', 'black', '2020-03-14', 250.00),
+(76, 'Belt', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Jimma', 2, '2026-11-27 18:17:29.728122', 'brown', '2020-05-20', 115.00),
+(78, 'Socks &Panties', 'other', 3.000, 'pcs', 'available', 'Gutema', 0.00, 'from Ayer Tena', 2, '2026-11-27 18:29:00.203641', 'different', '2020-08-22', 790.00),
+(79, 'Pants', 'other', 4.000, 'pcs', 'available', 'Gutema', 0.00, 'from Hawasa', 2, '2026-11-27 18:30:08.965741', 'different', '2020-12-12', 640.00),
+(80, 'Shirt', 'other', 4.000, 'pcs', 'available', 'Gutema', 0.00, 'from Hawasa and Ayertena', 2, '2026-11-27 18:33:03.420862', 'different', '2020-12-18', 3600.00),
+(81, 'Trousers', 'other', 4.000, 'pcs', 'available', 'Gutema', 0.00, 'from Hawasa and Ayertena', 2, '2026-11-27 18:34:32.121707', 'different', '2020-12-18', 3300.00),
+(82, 'Tuta', 'other', 2.000, 'pcs', 'available', 'Gutema', 0.00, 'from Hawasa and Ayertena', 2, '2026-11-27 18:38:02.720511', 'different', '2020-12-18', 1600.00),
+(83, 'Jacket', 'other', 1.000, 'pcs', 'faded_worn', 'Gutema', 0.00, 'Leather jacket from Oromo culture center exhibition', 2, '2026-11-27 18:39:44.973933', 'black tan', '2020-12-30', 2080.00),
+(84, 'Bag', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Tagwocale', 2, '2026-11-27 18:41:57.943885', 'grey', '2021-02-04', 350.00),
+(85, 'Trousers', 'other', 1.000, 'pcs', 'faded_worn', 'Gutema', 0.00, 'from Dire Dawa', 2, '2026-11-27 18:43:35.459878', 'kaki', '2021-02-06', 650.00),
+(86, 'Trousers', 'other', 1.000, 'pcs', 'faded_worn', 'Gutema', 0.00, 'from Dire Dawa', 2, '2026-11-27 18:45:05.653595', 'black', '2021-02-06', 850.00),
+(87, 'Undershirt', 'other', 3.000, 'pcs', 'available', 'Gutema', 0.00, 'from Dire Dawa', 2, '2026-11-27 20:05:38.035550', 'white', '2021-02-06', 330.00),
+(88, 'Sleeping bag', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Dire Dawa', 2, '2026-11-27 20:06:51.596856', 'purple', '2021-02-06', 500.00),
+(89, 'Jacket', 'other', 1.000, 'pcs', 'faded_worn', 'Gutema', 0.00, 'from Sodo', 2, '2026-11-27 20:08:10.682818', 'blue', '2022-04-14', 1900.00),
+(90, 'Shirt', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Sodo', 2, '2026-11-27 20:09:32.738062', 'blue', '2022-05-11', 800.00),
+(91, 'Shoes', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Hawasa', 2, '2026-11-27 20:11:28.937210', 'blue', '2022-08-15', 800.00),
+(92, 'Trousers', 'other', 3.000, 'pcs', 'available', 'Gutema', 0.00, 'from Bella', 2, '2026-11-27 20:14:04.266141', 'blue', '2022-08-23', 1400.00),
+(93, 'Shirt', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Burayu', 2, '2026-11-27 20:17:17.126355', 'white', '2022-11-13', 1000.00),
+(94, 'Belt', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Jimma', 2, '2026-11-27 20:19:28.512061', 'brown', '2023-02-10', 200.00),
+(95, 'Umbrella', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Shola', 2, '2026-11-27 20:22:15.017374', 'back', '2023-03-17', 520.00),
+(96, 'Jacket', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Dilla', 2, '2026-11-27 20:30:47.381243', 'red', '2023-06-08', 1100.00),
+(97, 'Tuta', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Dilla', 2, '2026-11-27 20:37:15.054389', 'grey', '2023-06-08', 500.00),
+(99, 'Trousers', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Wolayta Sodo', 2, '2026-11-27 20:44:01.589526', 'black', '2023-10-04', 2050.00),
+(100, 'Gaon', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Sodo', 2, '2026-11-27 20:45:23.371007', 'blue', '2023-10-07', 3000.00),
+(101, 'Socks &Panties', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Wolayta Soddo', 2, '2026-11-27 20:47:29.093140', 'different', '2023-10-07', 500.00),
+(102, 'Shoes', 'other', 2.000, 'pcs', 'available', 'Gutema', 0.00, 'from Konso', 2, '2026-11-27 20:49:14.354226', 'different', '2023-10-15', 1600.00),
+(103, 'Socks', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Adama', 2, '2026-11-27 20:54:36.656378', 'black', '2023-12-01', 200.00),
+(104, 'Belt', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Jimma', 2, '2026-11-27 20:57:13.761183', 'black', '2024-03-29', 300.00),
+(105, 'Shirt', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Kaliti', 2, '2026-11-27 20:59:42.851032', 'blue', '2024-04-16', 700.00),
+(106, 'Cell Phone', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'Redmi', 2, '2026-11-27 21:02:55.042101', 'black', '2024-06-20', 22100.00),
+(107, 'Socks', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Sodo', 2, '2026-11-27 21:04:10.906943', 'black', '2024-08-08', 100.00),
+(109, 'Socks', 'other', 1.000, 'pcs', 'excellent', 'Gutema', 0.00, 'from Shenzhen', 2, '2026-11-27 21:07:17.270824', 'different', '2024-10-18', 880.00),
+(110, 'Trousers', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Shenzhen', 2, '2026-11-27 21:08:17.199071', 'blue', '2024-10-07', 1700.00),
+(111, 'Trousers', 'other', 1.000, 'pcs', 'excellent', 'Gutema', 0.00, 'from Shenzhen', 2, '2026-11-27 21:09:57.972437', 'blue', '2024-10-10', 2340.00),
+(112, 'Bag', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Shenzhen', 2, '2026-11-27 21:11:07.556050', 'brown', '2024-10-09', 1000.00),
+(113, 'Jacket', 'other', 1.000, 'pcs', 'excellent', 'Gutema', 0.00, 'from Shenzhen', 2, '2026-11-27 21:13:13.569693', 'brown', '2024-10-11', 4140.00),
+(114, 'Jacket', 'other', 1.000, 'pcs', 'excellent', 'Gutema', 0.00, 'from Shenzhen', 2, '2026-11-27 21:14:48.269788', 'blue', '2024-10-14', 3000.00),
+(115, 'Jacket', 'other', 1.000, 'pcs', 'excellent', 'Gutema', 0.00, 'from Shenzhen', 2, '2026-11-27 21:15:48.303629', 'black', '2024-10-15', 1800.00),
+(116, 'T.shirt', 'other', 1.000, 'pcs', 'excellent', 'Gutema', 0.00, 'from Shenzhen', 2, '2026-11-27 21:17:16.906348', 'different', '2024-10-15', 3200.00),
+(117, 'Pants', 'other', 1.000, 'pcs', 'excellent', 'Gutema', 0.00, 'from Shenzhen', 2, '2026-11-27 21:18:33.291543', 'different', '2024-10-18', 1500.00),
+(118, 'Power bank', 'other', 1.000, 'pcs', 'excellent', 'Gutema', 0.00, 'from Shenzhen', 2, '2026-11-27 21:19:44.764631', 'white', '2024-10-18', 2280.00),
+(119, 'Shoes', 'other', 1.000, 'pcs', 'excellent', 'Gutema', 0.00, 'from Shenzhen', 2, '2026-11-27 21:20:57.349796', 'black', '2024-10-17', 4000.00),
+(120, 'Shoes', 'other', 1.000, 'pcs', 'excellent', 'Gutema', 0.00, 'from Shenzhen', 2, '2026-11-27 21:21:56.312610', 'white', '2024-10-17', 3400.00),
+(121, 'Shoes', 'other', 1.000, 'pcs', 'excellent', 'Gutema', 0.00, 'for suit ..from Shenzhen', 2, '2026-11-27 21:23:49.439198', 'black', '2024-10-18', 3400.00),
+(122, 'Shirt', 'other', 2.000, 'pcs', 'available', 'Gutema', 0.00, 'from Shenzhen', 2, '2026-11-27 21:24:43.050245', 'different', '2024-10-16', 2600.00),
+(127, 'Jacket', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Bale Robe', 2, '2026-11-27 21:33:29.526711', 'grey', '2025-04-04', 600.00),
+(128, 'Shirt', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Bale robe', 2, '2026-11-27 21:34:35.181814', 'black', '2025-04-03', 500.00),
+(129, 'Jacket', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Bale Robe', 2, '2026-11-27 21:35:50.201398', 'brown', '2025-04-05', 1200.00),
+(130, 'Tuta', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Bale Robe', 2, '2026-11-27 21:36:32.430744', 'black', '2025-04-06', 1000.00),
+(131, 'Shirt', 'other', 2.000, 'pcs', 'available', 'Gutema', 0.00, 'from Bale Robe', 2, '2026-11-27 21:37:24.694807', 'different', '2025-04-08', 1000.00),
+(132, 'T.shirt', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Bale Robe', 2, '2026-11-27 21:39:31.144411', 'black', '2025-04-11', 150.00),
+(133, 'Shirt', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Bale Robe', 2, '2026-11-27 21:43:05.619677', 'black', '2025-04-12', 500.00),
+(134, 'Swe', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Bale Robe', 2, '2026-11-27 21:44:31.850005', 'black', '2025-04-14', 600.00),
+(135, 'Sandals', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Bale Robe', 2, '2026-11-27 21:45:25.916060', 'black', '2025-06-04', 400.00),
+(136, 'Shirt', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Goba', 2, '2026-11-27 21:46:49.805189', 'black', '2025-06-08', 300.00),
+(137, 'Tuta', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Gobbaa', 2, '2026-11-27 21:48:33.028731', 'white', '2025-09-19', 600.00),
+(138, 'Shirt', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Bale Robe', 2, '2026-11-27 21:50:04.965011', 'red', '2025-09-22', 350.00),
+(139, 'Shirt', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Bale Robe', 2, '2026-11-27 21:50:48.763742', 'blue', '2025-09-21', 350.00),
+(140, 'Shirt', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Bale Robe', 2, '2026-11-27 21:51:44.130050', 'red', '2025-09-22', 400.00),
+(141, 'Shoes', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Bale Robe', 2, '2026-11-27 21:53:37.070587', 'brown', '2025-09-24', 2509.00),
+(142, 'Shoes', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Gamboo Kenya', 2, '2026-11-27 21:54:28.721347', 'black', '2025-10-03', 1300.00),
+(143, 'Shoes', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Moyale', 2, '2026-11-27 21:55:15.681498', 'black', '2025-10-04', 1409.00),
+(144, 'Shoes', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Moyale', 2, '2026-11-27 21:55:58.151659', 'white', '2025-10-05', 500.00),
+(145, 'Shoes', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Moyale', 2, '2026-11-27 21:57:00.400682', 'black', '2025-10-06', 1000.00),
+(146, 'Shirt', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Goba', 2, '2026-11-27 22:01:18.783703', 'red', '2026-05-19', 500.00),
+(147, 'Shirt', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Goba', 2, '2026-11-27 22:01:58.384738', 'white', '2026-05-19', 300.00),
+(148, 'Shirt', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Goba', 2, '2026-11-27 22:02:55.791436', 'white', '2026-05-19', 300.00),
+(149, 'T.shirt', 'other', 4.000, 'pcs', 'available', 'Gutema', 0.00, 'from Goba', 2, '2026-11-27 22:04:12.646885', 'black', '2026-05-19', 800.00),
+(177, 'Speaker', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Shenzhen', 2, '2026-11-27 23:19:34.362903', 'green', '2024-10-08', 700.00),
+(178, 'Bag', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Shenzhen', 2, '2026-11-27 23:21:01.005720', 'silver', '2024-10-07', 2200.00),
+(179, 'Sheet', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Shenzhen', 2, '2026-11-27 23:22:09.333090', 'white', '2024-10-07', 1000.00),
+(180, 'Axe', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Hosana', 2, '2026-11-27 23:23:11.503527', 'metal', '2024-09-07', 600.00),
+(181, 'Blanket cover', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Hawasa', 2, '2026-11-27 23:24:45.135210', 'white', '2024-09-03', 1400.00),
+(182, 'Washing machine', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, NULL, 2, '2026-11-27 23:26:14.707284', 'white', '2024-08-26', 35100.00),
+(183, 'Gemmii', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, NULL, 2, '2026-11-27 23:27:29.632494', 'metal', '2024-05-27', 600.00),
+(184, 'Coffee stove', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, NULL, 2, '2026-11-27 23:28:42.943349', 'metal', '2024-05-25', 1500.00),
+(185, 'Chips mation', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'potato, chicken, etc', 2, '2026-11-27 23:29:46.650004', 'metal', '2024-05-25', 5000.00),
+(186, 'Pillow clothes', 'other', 2.000, 'pcs', 'available', 'Gutema', 0.00, NULL, 2, '2026-11-27 23:31:16.322437', 'black', '2024-04-27', 600.00),
+(187, 'Battoo Jabanaa', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Jimma', 2, '2026-11-27 23:32:35.948703', 'wooden', '2024-04-02', 150.00),
+(188, 'Jabana', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'ceramics', 2, '2026-11-27 23:33:51.430524', 'black', '2024-01-13', 500.00),
+(189, 'Juice machine', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, NULL, 2, '2026-11-27 23:34:52.456740', 'metal', '2024-01-16', 3000.00),
+(290, 'Water cup', 'other', 1.000, 'pcs', 'available', 'Gutema', 0.00, 'from Koye', 2, '2026-11-28 14:08:45.118962', 'purple', '2026-07-12', 950.00);
 
 -- --------------------------------------------------------
 
@@ -431,7 +937,7 @@ CREATE TABLE `resources-hayu` (
   `type` enum('vehicle','equipment','staff','room','other') NOT NULL DEFAULT 'other',
   `quantity` decimal(15,3) NOT NULL DEFAULT 1.000,
   `unit` varchar(40) DEFAULT NULL,
-  `status` enum('available','in_use','maintenance') NOT NULL DEFAULT 'available',
+  `status` enum('available','in_use','maintenance','new','excellent','good','faded_worn','damaged_needs_repair','retired_end_of_life') NOT NULL DEFAULT 'available',
   `location` varchar(255) DEFAULT NULL,
   `costPerDay` decimal(12,2) NOT NULL DEFAULT 0.00,
   `notes` text DEFAULT NULL,
@@ -447,7 +953,8 @@ CREATE TABLE `resources-hayu` (
 --
 
 INSERT INTO `resources-hayu` (`id`, `name`, `type`, `quantity`, `unit`, `status`, `location`, `costPerDay`, `notes`, `createdById`, `createdAt`, `color`, `date`, `purchaseAmount`) VALUES
-(45, 'estimation', 'other', 10.000, NULL, 'in_use', 'Hayu', 0.00, 'estimation', 4, '2026-11-22 20:25:54.143001', 'different', '2026-11-21', 0.00);
+(45, 'estimation', 'other', 10.000, NULL, 'in_use', 'Hayu', 0.00, 'estimation', 4, '2026-11-22 20:25:54.143001', 'different', '2026-11-21', 0.00),
+(158, 'Blanket', 'other', 1.000, 'pcs', 'available', 'Hayu', 0.00, 'from Jijiga', 2, '2026-11-27 22:45:10.504210', 'gold', '2025-05-06', 3100.00);
 
 -- --------------------------------------------------------
 
@@ -461,7 +968,7 @@ CREATE TABLE `resources-home` (
   `type` enum('vehicle','equipment','staff','room','other') NOT NULL DEFAULT 'other',
   `quantity` decimal(15,3) NOT NULL DEFAULT 1.000,
   `unit` varchar(40) DEFAULT NULL,
-  `status` enum('available','in_use','maintenance') NOT NULL DEFAULT 'available',
+  `status` enum('available','in_use','maintenance','new','excellent','good','faded_worn','damaged_needs_repair','retired_end_of_life') NOT NULL DEFAULT 'available',
   `location` varchar(255) DEFAULT NULL,
   `costPerDay` decimal(12,2) NOT NULL DEFAULT 0.00,
   `notes` text DEFAULT NULL,
@@ -471,6 +978,139 @@ CREATE TABLE `resources-home` (
   `date` date DEFAULT NULL,
   `purchaseAmount` decimal(12,2) NOT NULL DEFAULT 0.00
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `resources-home`
+--
+
+INSERT INTO `resources-home` (`id`, `name`, `type`, `quantity`, `unit`, `status`, `location`, `costPerDay`, `notes`, `createdById`, `createdAt`, `color`, `date`, `purchaseAmount`) VALUES
+(77, 'Knife', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'royal from Shawa Supermarket Tor hayloch', 2, '2026-11-27 18:19:27.516416', 'brown', '2020-06-13', 266.00),
+(150, 'Sini', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'updated', 2, '2026-11-27 22:29:32.304628', 'white', '2026-01-14', 1300.00),
+(151, 'Comfort', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Yaa\'a Baal\'oo', 2, '2026-11-27 22:32:06.371319', 'white', '2025-10-07', 1500.00),
+(152, 'Curtain', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Koye', 2, '2026-11-27 22:34:45.176934', 'white', '2025-07-18', 9100.00),
+(153, 'Barmela', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Koye', 2, '2026-11-27 22:36:20.747795', 'black', '2025-06-30', 600.00),
+(154, 'flower', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'pulm', 2, '2026-11-27 22:38:12.619849', 'green', '2025-05-19', 650.00),
+(155, 'Fixed phone', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'upgrade wireless CDMA', 2, '2026-11-27 22:40:47.319602', 'black', '2025-05-10', 1580.00),
+(156, 'Mattress', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'Kangaro 1.5m', 2, '2026-11-27 22:42:09.547304', 'flower', '2025-05-06', 11749.00),
+(157, 'Dishes', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Stadium', 2, '2026-11-27 22:44:00.363204', 'purple', '2025-05-06', 16000.00),
+(159, 'Toel', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Stadium', 2, '2026-11-27 22:48:07.585470', 'blue', '2025-05-02', 581.00),
+(160, 'Flower', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'artificial', 2, '2026-11-27 22:49:39.339735', 'green', '2025-04-18', 2200.00),
+(161, 'Mattress clothes', 'other', 2.000, 'pcs', 'available', 'Home', 0.00, 'from Bale', 2, '2026-11-27 22:51:34.450141', 'white', '2025-04-12', 1000.00),
+(162, 'Cothing shelf', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'flexible for indoor', 2, '2026-11-27 22:53:21.634892', 'white', '2025-03-02', 5222.00),
+(163, 'Glass shelf', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Koye', 2, '2026-11-27 22:55:05.420697', 'glass', '2025-02-21', 1300.00),
+(164, 'Cilfaa', 'other', 2.000, 'pcs', 'available', 'Home', 0.00, 'from Koye', 2, '2026-11-27 22:56:13.736867', 'white', '2025-02-05', 600.00),
+(165, 'Lemon crips', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'metal', 2, '2026-11-27 22:58:38.209431', 'white', '2025-01-21', 500.00),
+(166, 'Big tree', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Koye', 2, '2026-11-27 22:59:52.246237', 'white', '2025-01-21', 500.00),
+(167, 'Glass cup', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'plastic glass cup for children', 2, '2026-11-27 23:01:23.678181', 'green', '2025-01-21', 200.00),
+(168, 'Clothes hook', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'wooden clothing hooks', 2, '2026-11-27 23:02:41.234208', 'wooden', '2025-01-08', 1456.00),
+(169, 'Eelee sibilaa fi gemmii isaa', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'kan irraatti garbuu akaawwaan', 2, '2026-11-27 23:03:58.371679', 'metal', '2025-01-02', 1759.00),
+(170, 'Cylinder gas', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'size:12(big) for oven', 2, '2026-11-27 23:05:17.665083', 'blue', '2024-12-30', 13000.00),
+(171, 'Office chair', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'used', 2, '2026-11-27 23:06:42.506927', 'grey', '2024-12-27', 4809.00),
+(172, 'Pipe', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'pipe extension for water fetching', 2, '2026-11-27 23:08:08.772941', 'white', '2024-12-14', 680.00),
+(173, 'Gypaz', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'long', 2, '2026-11-27 23:12:09.724943', 'black', '2024-11-15', 8000.00),
+(174, 'Oven', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'National Turkey two electrical and two', 2, '2026-11-27 23:13:29.126420', 'black', '2024-11-15', 54000.00),
+(175, 'Mosob dantel', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'hand made', 2, '2026-11-27 23:16:07.968609', 'white', '2024-11-09', 1000.00),
+(176, 'Wifi router', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'copper to fiber upgraded', 2, '2026-11-27 23:17:52.660238', 'white', '2024-11-09', 3450.00),
+(190, 'Bag', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Shenzhen', 2, '2026-11-28 09:20:01.894466', 'silver', '2024-10-17', 2200.00),
+(191, 'Sheets', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Shenzhen', 2, '2026-11-28 09:21:11.304892', 'white', '2024-10-07', 1000.00),
+(192, 'Axe', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Hosana', 2, '2026-11-28 09:29:08.716927', 'metal', '2024-09-07', 600.00),
+(193, 'Blanket cover', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Hawasa', 2, '2026-11-28 09:30:07.395966', 'white', '2024-09-03', 1400.00),
+(194, 'Washing machine', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'Media brand', 2, '2026-11-28 09:31:26.231114', 'white', '2024-08-26', 35100.00),
+(195, 'Gemmii', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'kan kasalaa', 2, '2026-11-28 09:33:08.502708', 'metal', '2024-05-27', 600.00),
+(196, 'Coffee stove', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, NULL, 2, '2026-11-28 09:35:11.681163', 'metal', '2024-05-25', 1500.00),
+(197, 'Chips machine', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'potato, chicken, etc', 2, '2026-11-28 09:36:16.735011', 'white', '2024-05-25', 5000.00),
+(198, 'Carqii tirasii', 'other', 2.000, 'pcs', 'available', 'Home', 0.00, NULL, 2, '2026-11-28 09:37:41.886712', 'black', '2024-05-27', 600.00),
+(199, 'Battoo jabanaa', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Jimma', 2, '2026-11-28 09:58:48.214945', 'wooden', '2024-04-02', 150.00),
+(200, 'Jabanaa', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, NULL, 2, '2026-11-28 10:28:27.857939', 'black', '2024-01-13', 500.00),
+(201, 'Juice machine', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Megenegna', 2, '2026-11-28 10:29:45.367677', 'white', '2024-01-16', 3000.00),
+(202, 'Power stabilizer', 'other', 1.000, 'pcs', 'maintenance', 'Home', 0.00, 'Edison from Adama', 2, '2026-11-28 10:31:16.307144', 'black', '2023-12-01', 4500.00),
+(203, 'Sini Shayee', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'Replaced', 2, '2026-11-28 10:32:53.199721', 'glass', '2023-11-27', 700.00),
+(204, 'Stove', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'Updated', 2, '2026-11-28 10:34:36.021944', 'black', '2023-11-20', 1400.00),
+(205, 'Comfort', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Konso', 2, '2026-11-28 10:36:41.746280', 'black', '2023-10-15', 900.00),
+(206, 'Bed', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, '1.5 meter', 2, '2026-11-28 10:37:56.138947', 'grey', '2023-09-09', 27800.00),
+(207, 'Dinning Table', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'wooden', 2, '2026-11-28 10:40:09.743995', 'wooden', '2023-09-09', 11000.00),
+(208, 'Fullee', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'From Koye', 2, '2026-11-28 11:01:42.410923', 'glass', '2023-07-01', 1200.00),
+(209, 'Bobboca', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Jimma', 2, '2026-11-28 11:03:41.906366', 'wooden', '2023-02-15', 550.00),
+(210, 'Jarkanii', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'for Koye water', 2, '2026-11-28 11:07:10.542006', 'yellow', '2023-01-22', 560.00),
+(211, 'Sheet', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, NULL, 2, '2026-11-28 11:12:54.723870', 'purple', '2022-09-10', 800.00),
+(212, 'Stove', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, NULL, 2, '2026-11-28 11:14:22.540321', 'black', '2022-09-08', 330.00),
+(213, 'Sanii', 'other', 1.000, 'SET', 'available', 'Home', 0.00, NULL, 2, '2026-11-28 11:15:50.373255', 'white', '2022-08-26', 1500.00),
+(214, 'Water distiller', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, NULL, 2, '2026-11-28 11:17:34.274816', 'white', '2022-08-18', 2000.00),
+(215, 'Carqii Sofaa', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'kan Turkey', 2, '2026-11-28 11:20:06.816247', 'red', '2022-05-25', 7750.00),
+(216, 'Mattress', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'Royal with two pillows', 2, '2026-11-28 11:21:38.753367', NULL, '2022-01-21', 6150.00),
+(217, 'Bag', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Jijiga', 2, '2026-11-28 12:24:23.994047', 'blue', '2022-01-02', 600.00),
+(218, 'Blankets', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Jijiga', 2, '2026-11-28 12:25:35.960210', 'golden', '2022-01-01', 1250.00),
+(219, 'Curtain', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Jijiga', 2, '2026-11-28 12:51:18.087514', 'brown', '2022-01-01', 2700.00),
+(220, 'Sheets', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Jijiga', 2, '2026-11-28 12:52:21.403388', 'purple', '2022-01-01', 500.00),
+(221, 'Barmeela', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'abbaa litira 165', 2, '2026-11-28 12:53:19.708666', 'blue', '2021-10-29', 600.00),
+(222, 'Divider(PDU)', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, NULL, 2, '2026-11-28 12:54:21.662918', 'white', '2021-10-14', 300.00),
+(223, 'Sofaa', 'other', 1.000, 'SET', 'available', 'Home', 0.00, 'from Burayu', 2, '2026-11-28 12:55:25.942687', 'purple', '2021-09-30', 20750.00),
+(224, 'Spoon', 'other', 1.000, 'SET', 'available', 'Home', 0.00, 'from Burayu', 2, '2026-11-28 12:56:49.227080', 'purple', '2021-07-25', 600.00),
+(225, 'Reading lamp', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Burayu', 2, '2026-11-28 12:57:51.005085', 'black', '2021-07-01', 655.00),
+(226, 'Haftuu jabanaa', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Burayu', 2, '2026-11-28 12:58:58.783041', 'green', '2020-06-29', 400.00),
+(227, 'Minxafii', 'other', 1.000, 'pcs', 'available', NULL, 0.00, 'from Burayu', 2, '2026-11-28 13:00:14.407525', 'brown', '2021-06-21', 2650.00),
+(228, 'eelee', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Burayu', 2, '2026-11-28 13:01:11.686474', 'metal', '2021-06-20', 2700.00),
+(229, 'Minxaafii', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Mercato', 2, '2026-11-28 13:02:34.403035', 'brown', '2021-06-20', 3730.00),
+(230, 'Minxafii', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'plastic from Burayu', 2, '2026-11-28 13:04:36.126828', 'brown', '2021-06-19', 1470.00),
+(231, 'TV stand', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Mercato', 2, '2026-11-28 13:06:10.240265', 'white', '2021-06-19', 7800.00),
+(232, 'Rokobot', 'other', 1.000, 'pcs', 'available', NULL, 0.00, 'from Zenebework', 2, '2026-11-28 13:07:17.389806', 'glass', '2021-03-02', 920.00),
+(233, 'Coffee machine', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Mercato', 2, '2026-11-28 13:10:17.224754', 'brown', '2021-03-15', 650.00),
+(234, 'Toel', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Dire Dawa', 2, '2026-11-28 13:11:01.610224', 'brown', '2021-02-06', 500.00),
+(235, 'Comfort', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Tagwocale', 2, '2026-11-28 13:11:58.863957', 'blue', '2021-02-04', 1950.00),
+(236, 'Distii', 'other', 3.000, 'pcs', 'available', 'Home', 0.00, 'from Zenebework', 2, '2026-11-28 13:13:22.436129', 'different', '2021-09-05', 1490.00),
+(237, 'Reciever', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Ayer Tena', 2, '2026-11-28 13:14:19.870185', 'black', '2020-07-26', 1000.00),
+(238, 'Minxafii', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Ayer Tena', 2, '2026-11-28 13:15:11.806876', 'brown', '2020-06-11', 1180.00),
+(239, 'Bobboca', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'waliyaa	from Jimma', 2, '2026-11-28 13:16:24.013406', 'wooden', '2020-06-09', 200.00),
+(240, 'Bojjitoo', 'other', 1.000, 'SET', 'available', 'Home', 0.00, 'from Jimma', 2, '2026-11-28 13:18:26.536576', 'wooden', '2020-06-09', 50.00),
+(241, 'Maktafiyaa', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'pizza tabl from Jimma', 2, '2026-11-28 13:19:26.624125', 'wooden', '2020-06-09', 280.00),
+(242, 'Battuu Sukkaraa', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Jimma', 2, '2026-11-28 13:20:12.503214', 'wooden', '2020-06-09', 250.00),
+(243, 'Baftuu Bunaa', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Jimma', 2, '2026-11-28 13:20:50.784843', 'wooden', '2020-06-09', 50.00),
+(244, 'Caffee table', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Jimma', 2, '2026-11-28 13:21:36.127317', 'wooden', '2020-06-09', 1400.00),
+(245, 'Arkoo', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Jimma', 2, '2026-11-28 13:22:16.251606', 'wooden', '2020-05-28', 120.00),
+(246, 'Monyee Urgooftuu', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Jimma', 2, '2026-11-28 13:23:05.381807', 'wooden', '2020-05-25', 120.00),
+(247, 'Battoo ababoo', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from JImma', 2, '2026-11-28 13:24:05.236694', 'wooden', '2020-05-25', 180.00),
+(248, 'Tessuma', 'other', 2.000, 'pcs', 'available', 'Home', 0.00, 'from Jimma', 2, '2026-11-28 13:24:47.216184', 'wooden', '2020-05-23', 800.00),
+(249, 'TV', 'other', 1.000, 'pcs', 'damaged_needs_repair', 'Home', 0.00, 'Sumsung 49\"', 2, '2026-11-28 13:25:50.435020', 'black', '2020-05-31', 27550.00),
+(250, 'Gumbii', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'kan xaafii', 2, '2026-11-28 13:27:25.802357', 'wooden', '2020-03-22', 240.00),
+(251, 'Power stabilizer', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Ayer Tena', 2, '2026-11-28 13:28:38.173092', 'white', '2019-09-13', 1200.00),
+(252, 'Comfort', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'kan danteelii', 2, '2026-11-28 13:30:13.286375', 'purple', '2019-07-08', 750.00),
+(253, 'Wancaa', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Gondar', 2, '2026-11-28 13:31:09.239587', 'grey', '2019-06-23', 200.00),
+(254, 'Boiler', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Zenebework', 2, '2026-11-28 13:31:57.928597', 'metal', '0019-06-23', 330.00),
+(255, 'Sheets', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Bahir Dar', 2, '2026-11-28 13:32:54.846143', 'white', '2019-05-30', 556.00),
+(256, 'Knife', 'other', 1.000, 'SET', 'available', 'Home', 0.00, 'from Mercato', 2, '2026-11-28 13:34:04.277026', 'wooden', '2019-01-01', 420.00),
+(257, 'Qabee aadaa', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'kan Arsii', 2, '2026-11-28 13:34:49.906576', 'purple', '2018-12-21', 350.00),
+(258, 'Curtain', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Kera', 2, '2026-11-28 13:35:38.310113', 'green', '2018-10-24', 500.00),
+(259, 'Curtain', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Kera', 2, '2026-11-28 13:36:19.771220', 'green', '2018-10-23', 280.00),
+(260, 'Permusii', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Zenebework', 2, '2026-11-28 13:37:08.129182', 'metal', '2018-10-19', 300.00),
+(261, 'Pillow', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, NULL, 2, '2026-11-28 13:38:01.552154', 'white', '2018-10-18', 160.00),
+(262, 'Laptop', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'Dell Vistro', 2, '2026-11-28 13:39:00.093153', 'black', '2018-10-14', 15900.00),
+(263, 'Cilfaa', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'kan maxibashaa', 2, '2026-11-28 13:40:07.703934', NULL, '2018-09-13', 200.00),
+(264, 'Buffee', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Zenebework', 2, '2026-11-28 13:41:14.072225', 'wooden', '2018-09-04', 6800.00),
+(265, 'Pillow', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, NULL, 2, '2026-11-28 13:41:53.685236', 'white', '2018-08-24', 130.00),
+(266, 'Danteelii Mosobii', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'at Zenebework', 2, '2026-11-28 13:42:59.875322', 'purple', '2018-07-20', 300.00),
+(267, 'Onion Machine', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'manual', 2, '2026-11-28 13:44:54.056148', 'white', '2018-07-10', 320.00),
+(268, 'Mosobii', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Cogaa Fitche', 2, '2026-11-28 13:45:38.152251', 'grass', '2018-07-05', 600.00),
+(269, 'Blanket', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Tagwajale', 2, '2026-11-28 13:46:34.284980', 'golden', '2018-05-25', 870.00),
+(270, 'Sheets', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Jijiga', 2, '2026-11-28 13:47:23.130151', 'white', '2018-05-24', 310.00),
+(271, 'Bag', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Jijiga', 2, '2026-11-28 13:48:04.383876', 'black', '2018-05-22', 300.00),
+(272, 'Monyee', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Zenebework', 2, '2026-11-28 13:49:03.109516', 'metal', '2017-06-27', 200.00),
+(273, 'Moroda', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, NULL, 2, '2026-11-28 13:50:13.846067', 'metal', '2017-05-26', 85.00),
+(274, 'Billaa', 'other', 1.000, 'SET', 'available', 'Home', 0.00, NULL, 2, '2026-11-28 13:51:03.712232', 'metal', '2017-06-27', 100.00),
+(275, 'Moqorqoraa', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, NULL, 2, '2026-11-28 13:52:29.821668', 'metal', '2016-06-21', 80.00),
+(276, 'Misakaa', 'other', 1.000, 'SET', 'available', 'Home', 0.00, NULL, 2, '2026-11-28 13:53:28.272630', 'different', '2017-09-26', 245.00),
+(277, 'Distii', 'other', 3.000, 'pcs', 'available', 'Home', 0.00, 'from Merkato', 2, '2026-11-28 13:54:45.661351', 'metal', '2014-07-29', 450.00),
+(278, 'Kuraa', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Zenebework', 2, '2026-11-28 13:55:50.948473', 'white', '2016-08-29', 150.00),
+(279, 'Buffee', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Lideta', 2, '2026-11-28 13:56:33.461114', 'wooden', '2016-07-29', 1000.00),
+(280, 'Kewayyaa', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Shawa Supermarket', 2, '2026-11-28 13:57:22.698394', 'metal', '2016-12-28', 723.00),
+(281, 'Cupboard', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Kirkos', 2, '2026-11-28 13:58:13.778394', 'wooden', '2015-03-29', 2200.00),
+(282, 'Curtain', 'other', 2.000, 'pcs', 'available', 'Home', 0.00, 'from Kera', 2, '2026-11-28 13:59:40.699499', 'different', '2016-06-16', 1300.00),
+(283, 'Tessuma', 'other', 2.000, 'pcs', 'available', 'Home', 0.00, 'isa pilastika ol dheraa  from Sarbet', 2, '2026-11-28 14:00:56.352001', 'different', '2014-10-16', 240.00),
+(284, 'Refrigerator', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Mercato', 2, '2026-11-28 14:01:51.465808', 'white', '2017-08-11', 7400.00),
+(285, 'Comfort', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'kan Abashaa from Kera', 2, '2026-11-28 14:03:06.703275', 'white', '2017-09-15', 450.00),
+(286, 'Comfort', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Kera', 2, '2026-11-28 14:03:51.386889', 'blue', '2014-12-26', 340.00),
+(287, 'Mattress', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Stadium', 2, '2026-11-28 14:04:51.575650', 'brown', '2014-11-25', 2300.00),
+(288, 'Bed', 'other', 1.000, 'pcs', 'available', 'Home', 0.00, 'from Tewodros Adebebayi', 2, '2026-11-28 14:05:50.646081', 'wooden', '2015-09-10', 4700.00),
+(289, 'Burcuqqoo', 'other', 1.000, 'SET', 'available', 'Home', 0.00, 'from Koye', 2, '2026-11-28 14:07:40.758392', 'glass', '2026-08-21', 1650.00);
 
 -- --------------------------------------------------------
 
@@ -875,7 +1515,9 @@ CREATE TABLE `resource_disposals` (
 --
 
 INSERT INTO `resource_disposals` (`resourceTable`, `resourceId`, `markedById`, `createdAt`) VALUES
-('resources-biftu', 52, 2, '2026-11-25 21:16:24.483780');
+('resources-biftu', 52, 2, '2026-11-25 21:16:24.483780'),
+('resources-gutema', 78, 2, '2026-11-27 18:35:26.834187'),
+('resources-gutema', 81, 2, '2026-11-27 18:35:06.031856');
 
 -- --------------------------------------------------------
 
@@ -1017,11 +1659,7 @@ CREATE TABLE `security_sessions` (
 --
 
 INSERT INTO `security_sessions` (`id`, `userId`, `lastActivityAt`, `expiresAt`) VALUES
-('32aca647-12c4-42fd-8d38-7b860c77987b', 3, '2026-11-27 16:14:47', '2026-11-28 00:10:19'),
-('373fee87-2381-4a53-8a2c-4220dd3fdeb2', 5, '2026-11-27 16:22:54', '2026-11-28 00:22:11'),
-('3e4db62d-eded-4ec3-8345-45ad25d552c1', 4, '2026-11-27 16:22:48', '2026-11-28 00:22:44'),
-('8d668682-a416-416d-8c97-dda2792cb6a7', 2, '2026-11-27 16:16:20', '2026-11-28 00:02:26'),
-('a5bbf703-1dd9-4f02-a4e6-df22499f6380', 3, '2026-11-27 16:23:18', '2026-11-28 00:15:39');
+('cc58a1eb-c8b2-4a70-849e-116a9b14beba', 2, '2026-11-28 17:50:02', '2026-11-28 20:23:14');
 
 -- --------------------------------------------------------
 
@@ -1238,6 +1876,12 @@ ALTER TABLE `other_savings`
   ADD PRIMARY KEY (`id`);
 
 --
+-- Indexes for table `phone_book`
+--
+ALTER TABLE `phone_book`
+  ADD PRIMARY KEY (`id`);
+
+--
 -- Indexes for table `posts`
 --
 ALTER TABLE `posts`
@@ -1434,6 +2078,12 @@ ALTER TABLE `other_savings`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
+-- AUTO_INCREMENT for table `phone_book`
+--
+ALTER TABLE `phone_book`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=376;
+
+--
 -- AUTO_INCREMENT for table `posts`
 --
 ALTER TABLE `posts`
@@ -1449,13 +2099,13 @@ ALTER TABLE `resources`
 -- AUTO_INCREMENT for table `resources-asanti`
 --
 ALTER TABLE `resources-asanti`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=51;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=125;
 
 --
 -- AUTO_INCREMENT for table `resources-biftu`
 --
 ALTER TABLE `resources-biftu`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=58;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=127;
 
 --
 -- AUTO_INCREMENT for table `resources-disposal`
@@ -1467,19 +2117,19 @@ ALTER TABLE `resources-disposal`
 -- AUTO_INCREMENT for table `resources-gutema`
 --
 ALTER TABLE `resources-gutema`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=50;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=291;
 
 --
 -- AUTO_INCREMENT for table `resources-hayu`
 --
 ALTER TABLE `resources-hayu`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=52;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=159;
 
 --
 -- AUTO_INCREMENT for table `resources-home`
 --
 ALTER TABLE `resources-home`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=51;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=290;
 
 --
 -- AUTO_INCREMENT for table `resources_backup_asanti_20261125095438`

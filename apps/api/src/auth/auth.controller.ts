@@ -19,6 +19,10 @@ class UpdateProfileDto {
   @IsOptional() @IsString() @MinLength(8) password?: string;
 }
 
+class VerifyPasswordDto {
+  @IsString() @MinLength(1) password: string;
+}
+
 @Controller('auth')
 export class AuthController {
   constructor(
@@ -50,6 +54,12 @@ export class AuthController {
   @Post('session/activity')
   activity() {
     return { ok: true };
+  }
+
+  @Post('me/verify-password')
+  @HttpCode(200)
+  verifyPassword(@Req() req: any, @Body() dto: VerifyPasswordDto) {
+    return this.auth.verifyPassword(req.user.email, dto.password);
   }
 
   @Patch('me')

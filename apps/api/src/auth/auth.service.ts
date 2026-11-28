@@ -45,4 +45,12 @@ export class AuthService {
     await this.security.createSession(sessionId, user.id, new Date(tokenPayload.exp * 1000));
     return { accessToken, user: { id: user.id, email: user.email, name: user.name, role: user.role } };
   }
+
+  async verifyPassword(email: string, password: string) {
+    const user = await this.users.findByEmailWithHash(email);
+    if (!user || !user.active || !(await bcrypt.compare(password, user.passwordHash))) {
+      throw new UnauthorizedException('Incorrect password. Please try again.');
+    }
+    return { ok: true };
+  }
 }

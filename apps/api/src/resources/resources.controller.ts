@@ -155,7 +155,7 @@ export class ResourcesController {
   constructor(private svc: ResourcesService) {}
 
   @Get('home')
-  @Roles(Role.Admin)
+  @Roles(Role.Admin, Role.Operator)
   home() { return this.svc.listHome(); }
 
   @Get('disposal')

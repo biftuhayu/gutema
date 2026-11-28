@@ -1,5 +1,27 @@
 export type Role = 'admin' | 'operator';
 export type Me = { id: number; email: string; name: string; role: Role };
+export const PHONE_BOOK_GROUPS = [
+  { value: 'family', label: 'Family' },
+  { value: 'staff', label: 'Staff' },
+  { value: 'social', label: 'Social / Friends' },
+  { value: 'countryside', label: 'Countryside' },
+  { value: 'business', label: 'Business' },
+  { value: 'client', label: 'Client / Customer' },
+  { value: 'service_provider', label: 'Service Provider' },
+  { value: 'community', label: 'Community' },
+  { value: 'education', label: 'Education' },
+  { value: 'government', label: 'Government' },
+  { value: 'healthcare', label: 'Healthcare' },
+  { value: 'other', label: 'Other' },
+] as const;
+export type PhoneBookGroup = (typeof PHONE_BOOK_GROUPS)[number]['value'];
+export type PhoneBookContact = {
+  id: number;
+  phone: string;
+  name: string;
+  group: PhoneBookGroup;
+  remark: string | null;
+};
 
 export type Post = {
   id: number; title: string; slug: string; excerpt: string; content: string;
@@ -48,7 +70,7 @@ export type SliderPhoto = {
 };
 export type Resource = {
   id: number; name: string; type: string; quantity: number; unit: string | null;
-  status: 'available' | 'in_use' | 'maintenance'; location: string | null; color: string | null; date: string | null;
+  status: 'available' | 'in_use' | 'maintenance' | 'new' | 'excellent' | 'good' | 'faded_worn' | 'damaged_needs_repair' | 'retired_end_of_life'; location: string | null; color: string | null; date: string | null;
   costPerDay: number; purchaseAmount: number; notes: string | null;
   createdById?: number | null;
 };

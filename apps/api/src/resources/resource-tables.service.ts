@@ -118,6 +118,48 @@ export class ResourceTablesService implements OnModuleInit {
             `ALTER TABLE ${this.quote(table)} MODIFY COLUMN \`quantity\` DECIMAL(15, 3) NOT NULL DEFAULT 1`,
           );
         }
+
+        const statusColumns: {
+          dataType: string;
+          columnType: string;
+          isNullable: string;
+          columnDefault: string | null;
+        }[] = await runner.query(
+          `SELECT DATA_TYPE AS dataType, COLUMN_TYPE AS columnType,
+                  IS_NULLABLE AS isNullable, COLUMN_DEFAULT AS columnDefault
+           FROM information_schema.columns
+           WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?`,
+          [table, 'status'],
+        );
+        const statusColumn = statusColumns[0];
+        if (!statusColumn) {
+          throw new InternalServerErrorException(`Resource table "${table}" is missing its status column.`);
+        }
+        if (statusColumn.dataType.toLowerCase() === 'enum') {
+          const enumValues = statusColumn.columnType.match(/'(?:\\.|[^'\\])*'/g);
+          if (!enumValues?.length) {
+            throw new InternalServerErrorException(`Resource table "${table}" has an invalid status enum.`);
+          }
+          const hadIdleStatus = enumValues.some((value) => value.toLowerCase() === "'idle'");
+          const retainedEnumValues = enumValues.filter((value) => value.toLowerCase() !== "'idle'");
+          if (hadIdleStatus) {
+            await runner.query(
+              `UPDATE ${this.quote(table)} SET \`status\` = ? WHERE \`status\` = ?`,
+              [ResourceStatus.Available, 'idle'],
+            );
+          }
+          const missingStatusValues = Object.values(ResourceStatus).filter((status) =>
+            !retainedEnumValues.some((value) => value.toLowerCase() === `'${status}'`),
+          );
+          if (hadIdleStatus || missingStatusValues.length > 0) {
+            const defaultClause = statusColumn.columnDefault === null
+              ? statusColumn.isNullable === 'YES' ? 'DEFAULT NULL' : ''
+              : `DEFAULT '${statusColumn.columnDefault.replace(/^'(.*)'$/, '$1').replace(/'/g, "''")}'`;
+            await runner.query(
+              `ALTER TABLE ${this.quote(table)} MODIFY COLUMN \`status\` ENUM(${[...retainedEnumValues, ...missingStatusValues.map((status) => `'${status}'`)].join(',')}) ${statusColumn.isNullable === 'YES' ? 'NULL' : 'NOT NULL'} ${defaultClause}`,
+            );
+          }
+        }
       }
     } finally {
       if (lockAcquired) await runner.query('SELECT RELEASE_LOCK(?)', [RESOURCE_SCHEMA_LOCK]);

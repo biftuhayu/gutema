@@ -39,6 +39,12 @@ type AnnualPurchaseSummary = {
   uniqueGoods: number;
 };
 type QuantityTotal = { unit: string; quantity: number };
+type AccountPriceRank = {
+  userId: number;
+  name: string;
+  totalPrice: number;
+  rank: number;
+};
 type ResourceAnalysisData = {
   quantityByUnit: QuantityTotal[];
   totalPrice: number;
@@ -74,6 +80,43 @@ function formatQuantityTotals(totals: QuantityTotal[]): string {
     .join(" · ") || "0";
 }
 
+function buildAccountPriceRanking(
+  users: User[],
+  resources: Resource[],
+  locations: ResourceLocation[],
+): AccountPriceRank[] {
+  const totals = new Map(users.map((user) => [user.id, 0]));
+  const ownerByLocation = new Map(
+    locations.map((location) => [
+      location.name.trim().toLowerCase(),
+      location.ownerId,
+    ]),
+  );
+
+  for (const resource of resources) {
+    const ownerId = resource.location
+      ? ownerByLocation.get(resource.location.trim().toLowerCase())
+      : undefined;
+    const accountId = ownerId ?? resource.createdById;
+    if (accountId != null && totals.has(accountId)) {
+      totals.set(accountId, (totals.get(accountId) ?? 0) + resource.purchaseAmount);
+    }
+  }
+
+  const rankedAccounts = users
+    .map((user) => ({
+      userId: user.id,
+      name: user.name,
+      totalPrice: totals.get(user.id) ?? 0,
+    }))
+    .sort((a, b) => b.totalPrice - a.totalPrice || a.name.localeCompare(b.name));
+
+  return rankedAccounts.map((account) => ({
+    ...account,
+    rank: 1 + rankedAccounts.filter((other) => other.totalPrice > account.totalPrice).length,
+  }));
+}
+
 function buildResourceAnalysis(resources: Resource[]): ResourceAnalysisData {
   const goodsGroups = new Map<string, AnalysisGroup>();
   const colorGroups = new Map<string, { label: string; unit: string; amount: number; entries: number }>();
@@ -92,6 +135,12 @@ function buildResourceAnalysis(resources: Resource[]): ResourceAnalysisData {
     available: 0,
     in_use: 0,
     maintenance: 0,
+    new: 0,
+    excellent: 0,
+    good: 0,
+    faded_worn: 0,
+    damaged_needs_repair: 0,
+    retired_end_of_life: 0,
   };
 
   for (const resource of resources) {
@@ -200,6 +249,12 @@ function buildResourceAnalysis(resources: Resource[]): ResourceAnalysisData {
     { status: "available", label: "Available", color: "var(--chart-category-3)" },
     { status: "in_use", label: "In use", color: "var(--chart-category-1)" },
     { status: "maintenance", label: "Maintenance", color: "var(--chart-category-2)" },
+    { status: "new", label: "New", color: "var(--chart-category-5)" },
+    { status: "excellent", label: "Excellent", color: "var(--chart-category-6)" },
+    { status: "good", label: "Good", color: "var(--chart-category-3)" },
+    { status: "faded_worn", label: "Faded / Worn", color: "var(--chart-category-2)" },
+    { status: "damaged_needs_repair", label: "Damaged / Needs Repair", color: "var(--chart-category-1)" },
+    { status: "retired_end_of_life", label: "Retired / End of Life", color: "var(--chart-category-4)" },
   ];
   const statusBars: ChartValue[] = statuses.map(({ status, label, color }) => {
     const entries = statusCounts[status];
@@ -284,9 +339,13 @@ function ResourceOverview({
 function ResourceAnalytics({
   headingId,
   analysis,
+  accountPriceRanking,
+  currentAccountId,
 }: {
   headingId: string;
   analysis: ResourceAnalysisData;
+  accountPriceRanking?: AccountPriceRank[];
+  currentAccountId?: number;
 }) {
   const { goods, colors, goodsBars, monthBars, statusBars, annualPurchases } = analysis;
   return (
@@ -326,6 +385,12 @@ function ResourceAnalytics({
           </div>
           <p className="meta">Registered entries · count and share</p>
           <ResourceBarChart values={statusBars} maxValue={100} />
+          {accountPriceRanking && currentAccountId != null && (
+            <AccountPriceRankCard
+              accounts={accountPriceRanking}
+              currentAccountId={currentAccountId}
+            />
+          )}
         </div>
         <div className="resource-analysis-chart" data-expandable-graph>
           <div className="graph-card-heading">
@@ -433,6 +498,42 @@ function ResourceAnalytics({
           </div>
         }
       />
+    </section>
+  );
+}
+
+function AccountPriceRankCard({
+  accounts,
+  currentAccountId,
+}: {
+  accounts: AccountPriceRank[];
+  currentAccountId: number;
+}) {
+  const currentAccount = accounts.find(({ userId }) => userId === currentAccountId);
+  if (!currentAccount) return null;
+
+  return (
+    <section className="resource-account-rank-card" aria-labelledby="resource-account-rank-heading">
+      <h4 id="resource-account-rank-heading">Account price ranking</h4>
+      <p className="resource-account-rank-summary">
+        <strong>#{currentAccount.rank} of {accounts.length}</strong>
+        <span>{etbFormatter.format(currentAccount.totalPrice)} total purchase price</span>
+      </p>
+      <ol className="resource-account-rank-list">
+        {accounts.map((account) => (
+          <li
+            className={account.userId === currentAccountId ? "is-current" : undefined}
+            key={account.userId}
+          >
+            <span className="resource-account-rank-position">#{account.rank}</span>
+            <span className="resource-account-rank-name">
+              {account.name}
+              {account.userId === currentAccountId && <small>Current account</small>}
+            </span>
+            <strong>{etbFormatter.format(account.totalPrice)}</strong>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }
@@ -726,7 +827,7 @@ export default async function ResourcesPage() {
   const me = await getMe();
   const [resources, homeResources, locations, users, disposalResources, moveLocations] = await Promise.all([
     api<Resource[]>("/resources"),
-    me.role === "admin" ? api<Resource[]>("/resources/home") : Promise.resolve([]),
+    api<Resource[]>("/resources/home"),
     api<ResourceLocation[]>(
       me.role === "admin"
         ? "/resource-locations/manage"
@@ -740,6 +841,12 @@ export default async function ResourcesPage() {
     locations.map((location) => location.name.trim().toLowerCase()),
   );
   const homeAnalysis = buildResourceAnalysis(homeResources);
+  const accountPriceRanking = me.role === "admin"
+    ? buildAccountPriceRanking(users, resources, locations)
+    : undefined;
+  const currentAccountLocationIndex = locations.findIndex(
+    (location) => location.ownerId === me.id,
+  );
   const resourcesByLocation = new Map<string, Resource[]>();
   const unassignedResources: Resource[] = [];
   for (const resource of resources) {
@@ -823,7 +930,7 @@ export default async function ResourcesPage() {
         <section className="panel scroll resource-home" id="resource-home">
           <header className="page-heading">
             <h2>Home</h2>
-            {(me.role === "admin" || locations.length > 0) && (
+            {me.role === "admin" && (
               <AsantiResourceDialog
                 location="Home"
                 locations={locations}
@@ -854,6 +961,7 @@ export default async function ResourcesPage() {
                 location="Home"
                 locations={locations}
                 moveLocations={moveLocations}
+                readOnly={me.role !== "admin"}
               />
             }
           />
@@ -891,6 +999,12 @@ export default async function ResourcesPage() {
                   <ResourceAnalytics
                     headingId={`${idPrefix}-analytics-heading`}
                     analysis={analysis}
+                    accountPriceRanking={
+                      me.role === "admin" && index === currentAccountLocationIndex
+                        ? accountPriceRanking
+                        : undefined
+                    }
+                    currentAccountId={me.id}
                   />
                 }
                 goods={

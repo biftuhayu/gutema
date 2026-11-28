@@ -14,6 +14,12 @@ const STATUS = [
   { value: 'available', label: 'Available' },
   { value: 'in_use', label: 'In use' },
   { value: 'maintenance', label: 'Maintenance' },
+  { value: 'new', label: 'New' },
+  { value: 'excellent', label: 'Excellent' },
+  { value: 'good', label: 'Good' },
+  { value: 'faded_worn', label: 'Faded / Worn' },
+  { value: 'damaged_needs_repair', label: 'Damaged / Needs Repair' },
+  { value: 'retired_end_of_life', label: 'Retired / End of Life' },
 ];
 const formatPrice = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -24,6 +30,7 @@ export function AsantiResourceTable({
   locations,
   moveLocations,
   disposalMode = false,
+  readOnly = false,
 }: {
   resources: Resource[];
   role: Role;
@@ -31,6 +38,7 @@ export function AsantiResourceTable({
   locations: ResourceLocation[];
   moveLocations: ResourceLocation[];
   disposalMode?: boolean;
+  readOnly?: boolean;
 }) {
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState('');
@@ -113,7 +121,7 @@ export function AsantiResourceTable({
                   <th scope="col" className="num">Price (ETB)</th>
                   <th scope="col">Color</th><th scope="col" aria-sort="descending">Date</th><th scope="col">Remark</th>
                   {disposalMode && <th scope="col">Location</th>}
-                  <th scope="col">Manage</th>
+                  <th scope="col">{readOnly ? 'Status' : 'Manage'}</th>
                 </tr>
               </thead>
               <tbody>{visibleResources.map((resource) => (
@@ -123,7 +131,12 @@ export function AsantiResourceTable({
                   <td className="num">{formatPrice.format(resource.purchaseAmount)}</td>
                   <td>{resource.color ?? '-'}</td><td>{resource.date?.slice(0, 10) ?? '-'}</td><td>{resource.notes ?? '-'}</td>
                   {disposalMode && <td>{resource.location?.trim() || 'Home'}</td>}
-                  <td className="resource-controls-cell">
+                  <td className={readOnly ? undefined : 'resource-controls-cell'}>
+                    {readOnly ? (
+                      <span className={`badge ${resource.status}`}>
+                        {STATUS.find(({ value }) => value === resource.status)?.label ?? resource.status}
+                      </span>
+                    ) : (
                     <div className="resource-row-controls">
                       <StatusSelect action={setResourceStatus.bind(null, resource.id)} name="status" value={resource.status} options={STATUS} />
                     <div className="asanti-row-actions">
@@ -206,6 +219,7 @@ export function AsantiResourceTable({
                       {role === 'admin' && <DeleteButton action={deleteResource.bind(null, resource.id)} what={resource.name} />}
                     </div>
                     </div>
+                    )}
                   </td>
                 </tr>
               ))}</tbody>

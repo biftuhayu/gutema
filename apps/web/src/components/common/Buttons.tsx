@@ -286,12 +286,13 @@ export function ResetButton({
 }
 
 export function StatusSelect({
-  action, name, value, options,
+  action, name, value, options, ariaLabel = 'Status',
 }: {
   action: (previousState: FormState, data: FormData) => Promise<FormState>;
   name: string;
   value: string;
   options: { value: string; label: string }[];
+  ariaLabel?: string;
 }) {
   const normalizedValue = options.some((option) => option.value === value) ? value : options[0]?.value ?? value;
   const [selectedValue, setSelectedValue] = useState(normalizedValue);
@@ -312,7 +313,7 @@ export function StatusSelect({
         <select
           name={name}
           value={selectedValue}
-          aria-label="Status"
+          aria-label={ariaLabel}
           disabled={pending}
           onChange={(event) => {
             const nextValue = event.currentTarget.value;

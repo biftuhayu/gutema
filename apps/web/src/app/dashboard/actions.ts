@@ -519,3 +519,31 @@ export async function updateProfile(_: FormState, f: FormData) {
   }
   return result;
 }
+
+export async function createPhoneBookEntry(_: FormState, f: FormData) {
+  return run('/phone-book', 'POST', {
+    name: str(f, 'name'),
+    phone: str(f, 'phone'),
+    group: str(f, 'group'),
+    remark: str(f, 'remark'),
+  }, '/dashboard/phone-book');
+}
+
+export async function updatePhoneBookEntry(id: number, _: FormState, f: FormData) {
+  return run(`/phone-book/${id}`, 'PATCH', {
+    name: str(f, 'name'),
+    phone: str(f, 'phone'),
+    group: str(f, 'group'),
+    remark: String(f.get('remark') ?? '').trim() || null,
+  }, '/dashboard/phone-book');
+}
+
+export async function updatePhoneBookGroup(id: number, _: FormState, f: FormData) {
+  return run(`/phone-book/${id}`, 'PATCH', {
+    group: str(f, 'group'),
+  }, '/dashboard/phone-book');
+}
+
+export async function deletePhoneBookEntry(id: number, _: FormState, f: FormData) {
+  return deleteWithPassword(`/phone-book/${id}`, f, '/dashboard/phone-book');
+}

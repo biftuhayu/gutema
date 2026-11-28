@@ -19,6 +19,7 @@ export function Nav({
   const moreMenuRef = useRef<HTMLDetailsElement>(null);
   const isActive = (href: string) => href === '/dashboard' ? path === href : path.startsWith(href);
   const moreActive = moreLinks.some((link) => isActive(link.href))
+    || isActive('/dashboard/phone-book')
     || isActive('/dashboard/profile')
     || isActive('/dashboard/settings');
 
@@ -53,6 +54,10 @@ export function Nav({
           <Link href="/dashboard/profile" onClick={closeMoreMenu} aria-current={isActive('/dashboard/profile') ? 'page' : undefined}>
             <NavigationIcon name="users" />
             Profile
+          </Link>
+          <Link href="/dashboard/phone-book" onClick={closeMoreMenu} aria-current={isActive('/dashboard/phone-book') ? 'page' : undefined}>
+            <NavigationIcon name="phone-book" />
+            Phone book
           </Link>
           <Link href="/dashboard/settings" onClick={closeMoreMenu} aria-current={isActive('/dashboard/settings') ? 'page' : undefined}>
             <NavigationIcon name="settings" />

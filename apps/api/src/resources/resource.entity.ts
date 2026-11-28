@@ -2,7 +2,17 @@ import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn } from 'typeor
 import { decimal } from '../common/crud.service';
 
 export enum ResourceType { Vehicle = 'vehicle', Equipment = 'equipment', Staff = 'staff', Room = 'room', Other = 'other' }
-export enum ResourceStatus { Available = 'available', InUse = 'in_use', Maintenance = 'maintenance' }
+export enum ResourceStatus {
+  Available = 'available',
+  InUse = 'in_use',
+  Maintenance = 'maintenance',
+  New = 'new',
+  Excellent = 'excellent',
+  Good = 'good',
+  FadedWorn = 'faded_worn',
+  DamagedNeedsRepair = 'damaged_needs_repair',
+  RetiredEndOfLife = 'retired_end_of_life',
+}
 
 @Entity({ name: 'resources-asanti', synchronize: false })
 export class Resource {
