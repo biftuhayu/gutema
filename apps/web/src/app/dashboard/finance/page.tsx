@@ -6,7 +6,11 @@ import {
   SavingsPeriodFields,
 } from "@/components/savings/AddSavingsForm";
 import { ActionForm } from "@/components/common/ActionForm";
-import { DeleteButton, EditButton, ResetButton } from "@/components/common/Buttons";
+import {
+  DeleteButton,
+  EditButton,
+  ResetButton,
+} from "@/components/common/Buttons";
 import { CurrentPasswordField } from "@/components/common/CurrentPasswordField";
 import { CurrencyInput } from "@/components/common/CurrencyInput";
 import { DebtManagementSection } from "@/components/finance/DebtManagementSection";
@@ -393,7 +397,14 @@ export default async function FinancePage({
     },
     {
       title: "Daily expenses",
-      columns: ["Date", "Category", "Amount", "Description", "Tour", "Recorded by"],
+      columns: [
+        "Date",
+        "Category",
+        "Amount",
+        "Description",
+        "Tour",
+        "Recorded by",
+      ],
       rows: dailyExpenses.map((expense) => [
         expense.date,
         expense.category,
@@ -405,7 +416,14 @@ export default async function FinancePage({
     },
     {
       title: "Monthly expenses",
-      columns: ["Date", "Category", "Amount", "Description", "Tour", "Recorded by"],
+      columns: [
+        "Date",
+        "Category",
+        "Amount",
+        "Description",
+        "Tour",
+        "Recorded by",
+      ],
       rows: monthlyExpenses.map((expense) => [
         expense.date,
         expense.category,
@@ -417,7 +435,14 @@ export default async function FinancePage({
     },
     {
       title: "Income transactions",
-      columns: ["Date", "Category", "Amount", "Description", "Tour", "Recorded by"],
+      columns: [
+        "Date",
+        "Category",
+        "Amount",
+        "Description",
+        "Tour",
+        "Recorded by",
+      ],
       rows: incomes.map((income) => [
         income.date,
         income.category,
@@ -430,7 +455,10 @@ export default async function FinancePage({
     {
       title: "Income by category",
       columns: ["Category", "Total"],
-      rows: summary.incomeByCategory.map(({ category, total }) => [category, total]),
+      rows: summary.incomeByCategory.map(({ category, total }) => [
+        category,
+        total,
+      ]),
     },
     {
       title: "Monthly cash flow",
@@ -444,7 +472,17 @@ export default async function FinancePage({
     },
     {
       title: "Savings accounts",
-      columns: ["Account", "Bank", "Account number", "Status", "Balance", "Target", "Target date", "Description", "Created by"],
+      columns: [
+        "Account",
+        "Bank",
+        "Account number",
+        "Status",
+        "Balance",
+        "Target",
+        "Target date",
+        "Description",
+        "Created by",
+      ],
       rows: savingsGoals.map((goal) => [
         goal.name,
         goal.bankName,
@@ -461,7 +499,8 @@ export default async function FinancePage({
       title: "Savings contributions",
       columns: ["Account", "Month", "Date precision", "Amount"],
       rows: savingsContributions.map((contribution) => [
-        savingsAccountNames.get(contribution.accountId) ?? `Account ${contribution.accountId}`,
+        savingsAccountNames.get(contribution.accountId) ??
+          `Account ${contribution.accountId}`,
         contribution.month,
         contribution.datePrecision,
         contribution.amount,
@@ -469,7 +508,14 @@ export default async function FinancePage({
     },
     {
       title: "Other savings",
-      columns: ["Name", "Amount", "Date", "Date precision", "Description", "Created by"],
+      columns: [
+        "Name",
+        "Amount",
+        "Date",
+        "Date precision",
+        "Description",
+        "Created by",
+      ],
       rows: otherSavings.map((saving) => [
         saving.name,
         saving.amount,
@@ -481,7 +527,18 @@ export default async function FinancePage({
     },
     {
       title: "Debts",
-      columns: ["Direction", "Title", "Counterparty", "Principal", "Balance", "Interest rate", "Start date", "Due date", "Description", "Created by"],
+      columns: [
+        "Direction",
+        "Title",
+        "Counterparty",
+        "Principal",
+        "Balance",
+        "Interest rate",
+        "Start date",
+        "Due date",
+        "Description",
+        "Created by",
+      ],
       rows: debts.map((debt) => [
         debt.direction,
         debt.title,
@@ -516,17 +573,15 @@ export default async function FinancePage({
       <div className="finance-page">
         <header className="page-heading" id="finance-overview">
           <div>
-            <p className="eyebrow">BUSINESS TRANSACTIONS</p>
-            <h1>Transactions</h1>
+            <p className="eyebrow">TRANSACTIONS SUMMARY</p>
+
             <p className="page-subtitle">
-              A clear view of your cash flow and day-to-day spending.
+              A clear view of cash flow, spending, savings, and investment
+              trends, financial data for further analysis.
             </p>
           </div>
           <div className="finance-page-heading-actions">
-            <DataExportMenu
-              title="Finance"
-              sections={financeExportSections}
-            />
+            <DataExportMenu title="Finance" sections={financeExportSections} />
             <span className="date-chip">{dateLabel(today)}</span>
           </div>
         </header>
@@ -1461,216 +1516,217 @@ export default async function FinancePage({
                       </span>
                     )}
                   </div>
-                    {savingsGoals.length === 0 ? (
-                      <div className="rounded-xl border border-dashed border-[var(--line)] px-5 py-10 text-center">
-                        <p className="mb-1 font-medium">No savings goals yet</p>
-                        <p className="text-sm text-[var(--muted)]">
-                          Create your first goal to start tracking your
-                          progress.
-                        </p>
-                      </div>
-                    ) : (
-                      <SavingsGoalSelector
-                        goals={savingsGoals.map((goal) => ({
-                          id: goal.id,
-                          name: goal.bankName || goal.name,
-                          logoMimeType: goal.logoMimeType,
-                          logoFit: goal.logoFit,
-                          logoScale: goal.logoScale,
-                        }))}
-                        cards={savingsGoals.map((goal) => {
-                          const saved = Number(goal.currentAmount);
-                          const target = Number(goal.targetAmount ?? 0);
-                          const displayName = goal.bankName || goal.name;
-                          const progress =
-                            target > 0
-                              ? Math.min(100, Math.round((saved / target) * 100))
-                              : 0;
-                          const complete = target > 0 && saved >= target;
-                          return (
-                            <div
-                              key={goal.id}
-                              className="rounded-xl border border-[var(--line)] p-4 sm:p-5"
-                            >
-                              <div className="flex flex-wrap items-start justify-between gap-3">
-                                <div className="flex items-center gap-3">
-                                  <SavingsAccountLogo
-                                    accountId={goal.id}
-                                    name={displayName}
-                                    hasLogo={Boolean(goal.logoMimeType)}
-                                    fit={goal.logoFit ?? "contain"}
-                                    scale={goal.logoScale ?? "normal"}
-                                    size="small"
-                                  />
-                                  <div>
-                                    <h4 className="font-semibold">{displayName}</h4>
-                                    {goal.description && (
-                                      <p className="mt-1 text-sm text-[var(--muted)]">
-                                        {goal.description}
-                                      </p>
-                                    )}
-                                  </div>
+                  {savingsGoals.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-[var(--line)] px-5 py-10 text-center">
+                      <p className="mb-1 font-medium">No savings goals yet</p>
+                      <p className="text-sm text-[var(--muted)]">
+                        Create your first goal to start tracking your progress.
+                      </p>
+                    </div>
+                  ) : (
+                    <SavingsGoalSelector
+                      goals={savingsGoals.map((goal) => ({
+                        id: goal.id,
+                        name: goal.bankName || goal.name,
+                        logoMimeType: goal.logoMimeType,
+                        logoFit: goal.logoFit,
+                        logoScale: goal.logoScale,
+                      }))}
+                      cards={savingsGoals.map((goal) => {
+                        const saved = Number(goal.currentAmount);
+                        const target = Number(goal.targetAmount ?? 0);
+                        const displayName = goal.bankName || goal.name;
+                        const progress =
+                          target > 0
+                            ? Math.min(100, Math.round((saved / target) * 100))
+                            : 0;
+                        const complete = target > 0 && saved >= target;
+                        return (
+                          <div
+                            key={goal.id}
+                            className="rounded-xl border border-[var(--line)] p-4 sm:p-5"
+                          >
+                            <div className="flex flex-wrap items-start justify-between gap-3">
+                              <div className="flex items-center gap-3">
+                                <SavingsAccountLogo
+                                  accountId={goal.id}
+                                  name={displayName}
+                                  hasLogo={Boolean(goal.logoMimeType)}
+                                  fit={goal.logoFit ?? "contain"}
+                                  scale={goal.logoScale ?? "normal"}
+                                  size="small"
+                                />
+                                <div>
+                                  <h4 className="font-semibold">
+                                    {displayName}
+                                  </h4>
+                                  {goal.description && (
+                                    <p className="mt-1 text-sm text-[var(--muted)]">
+                                      {goal.description}
+                                    </p>
+                                  )}
                                 </div>
-                                {complete ? (
-                                  <span className="rounded-full bg-[color-mix(in_srgb,var(--good)_12%,var(--surface))] px-3 py-1 text-xs font-semibold text-[var(--good)]">
-                                    Goal reached
-                                  </span>
-                                ) : target > 0 ? (
-                                  <span className="text-sm font-semibold text-[var(--primary)]">
-                                    {progress}%
-                                  </span>
-                                ) : (
-                                  <span className="text-sm font-medium text-[var(--muted)]">
-                                    Account
+                              </div>
+                              {complete ? (
+                                <span className="rounded-full bg-[color-mix(in_srgb,var(--good)_12%,var(--surface))] px-3 py-1 text-xs font-semibold text-[var(--good)]">
+                                  Goal reached
+                                </span>
+                              ) : target > 0 ? (
+                                <span className="text-sm font-semibold text-[var(--primary)]">
+                                  {progress}%
+                                </span>
+                              ) : (
+                                <span className="text-sm font-medium text-[var(--muted)]">
+                                  Account
+                                </span>
+                              )}
+                            </div>
+                            <div className="mt-4 flex justify-between gap-3 text-sm">
+                              <strong>{money(saved)} saved</strong>
+                              <span className="text-[var(--muted)]">
+                                {target > 0
+                                  ? `of ${money(target)}`
+                                  : "No target set"}
+                              </span>
+                            </div>
+                            <div
+                              className="mt-2 h-2.5 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--primary)_12%,var(--surface))]"
+                              role="progressbar"
+                              aria-label={`${displayName} savings progress`}
+                              aria-valuemin={0}
+                              aria-valuemax={100}
+                              aria-valuenow={progress}
+                            >
+                              <div
+                                className="h-full rounded-full bg-[var(--primary)] transition-[width]"
+                                style={{ width: `${progress}%` }}
+                              />
+                            </div>
+                            <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
+                              <div className="flex flex-wrap items-end gap-3">
+                                {!complete && (
+                                  <ActionForm
+                                    action={addSavingsContribution.bind(
+                                      null,
+                                      goal.id,
+                                    )}
+                                    submit="Add savings"
+                                  >
+                                    <label className="grid gap-1 text-xs font-medium">
+                                      Contribution
+                                      <CurrencyInput
+                                        wrapperClassName="px-2"
+                                        inputClassName="w-28 bg-transparent text-sm text-[var(--ink)] outline-none"
+                                        name="amount"
+                                        type="number"
+                                        min="0.01"
+                                        step="0.01"
+                                        placeholder="0.00"
+                                        required
+                                      />
+                                    </label>
+                                    <SavingsPeriodFields />
+                                  </ActionForm>
+                                )}
+                                {goal.targetDate && (
+                                  <span className="pb-2 text-xs text-[var(--muted)]">
+                                    Target:{" "}
+                                    {new Intl.DateTimeFormat("en", {
+                                      month: "short",
+                                      day: "numeric",
+                                      year: "numeric",
+                                    }).format(
+                                      new Date(`${goal.targetDate}T12:00:00`),
+                                    )}
                                   </span>
                                 )}
                               </div>
-                              <div className="mt-4 flex justify-between gap-3 text-sm">
-                                <strong>{money(saved)} saved</strong>
-                                <span className="text-[var(--muted)]">
-                                  {target > 0
-                                    ? `of ${money(target)}`
-                                    : "No target set"}
-                                </span>
-                              </div>
-                              <div
-                                className="mt-2 h-2.5 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--primary)_12%,var(--surface))]"
-                                role="progressbar"
-                                aria-label={`${displayName} savings progress`}
-                                aria-valuemin={0}
-                                aria-valuemax={100}
-                                aria-valuenow={progress}
-                              >
-                                <div
-                                  className="h-full rounded-full bg-[var(--primary)] transition-[width]"
-                                  style={{ width: `${progress}%` }}
-                                />
-                              </div>
-                              <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
-                                <div className="flex flex-wrap items-end gap-3">
-                                  {!complete && (
-                                    <ActionForm
-                                      action={addSavingsContribution.bind(
-                                        null,
-                                        goal.id,
-                                      )}
-                                      submit="Add savings"
-                                    >
-                                      <label className="grid gap-1 text-xs font-medium">
-                                        Contribution
-                                        <CurrencyInput
-                                          wrapperClassName="px-2"
-                                          inputClassName="w-28 bg-transparent text-sm text-[var(--ink)] outline-none"
-                                          name="amount"
-                                          type="number"
-                                          min="0.01"
-                                          step="0.01"
-                                          placeholder="0.00"
-                                          required
-                                        />
-                                      </label>
-                                      <SavingsPeriodFields />
-                                    </ActionForm>
-                                  )}
-                                  {goal.targetDate && (
-                                    <span className="pb-2 text-xs text-[var(--muted)]">
-                                      Target:{" "}
-                                      {new Intl.DateTimeFormat("en", {
-                                        month: "short",
-                                        day: "numeric",
-                                        year: "numeric",
-                                      }).format(
-                                        new Date(`${goal.targetDate}T12:00:00`),
-                                      )}
-                                    </span>
-                                  )}
-                                </div>
-                                <div className="flex flex-wrap items-center gap-3">
-                                  <EditButton
-                                    title={`Edit ${goal.name} savings goal`}
+                              <div className="flex flex-wrap items-center gap-3">
+                                <EditButton
+                                  title={`Edit ${goal.name} savings goal`}
+                                >
+                                  <ActionForm
+                                    action={updateSavingsGoal.bind(
+                                      null,
+                                      goal.id,
+                                    )}
+                                    submit="Save goal"
                                   >
-                                    <ActionForm
-                                      action={updateSavingsGoal.bind(
-                                        null,
-                                        goal.id,
-                                      )}
-                                      submit="Save goal"
-                                    >
-                                      <label className="grid gap-1.5 text-sm font-medium">
-                                        Goal name
-                                        <input
-                                          className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
-                                          name="name"
-                                          defaultValue={goal.name}
-                                          minLength={2}
-                                          required
-                                        />
-                                      </label>
-                                      <label className="grid gap-1.5 text-sm font-medium">
-                                        Target amount
-                                        <CurrencyInput
-                                          name="targetAmount"
-                                          type="number"
-                                          min="0"
-                                          step="0.01"
-                                          defaultValue={goal.targetAmount ?? ""}
-                                          required={goal.targetAmount != null}
-                                        />
-                                      </label>
-                                      <label className="grid gap-1.5 text-sm font-medium">
-                                        Saved amount
-                                        <CurrencyInput
-                                          name="currentAmount"
-                                          type="number"
-                                          min="0"
-                                          step="0.01"
-                                          defaultValue={saved}
-                                          required
-                                        />
-                                      </label>
-                                      <label className="grid gap-1.5 text-sm font-medium">
-                                        Target date{" "}
-                                        <span className="font-normal text-[var(--muted)]">
-                                          (optional)
-                                        </span>
-                                        <input
-                                          className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
-                                          name="targetDate"
-                                          type="date"
-                                          defaultValue={goal.targetDate ?? ""}
-                                        />
-                                      </label>
-                                      <label className="grid gap-1.5 text-sm font-medium">
-                                        Note{" "}
-                                        <span className="font-normal text-[var(--muted)]">
-                                          (optional)
-                                        </span>
-                                        <input
-                                          className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
-                                          name="description"
-                                          defaultValue={goal.description ?? ""}
-                                        />
-                                      </label>
-                                      <CurrentPasswordField />
-                                    </ActionForm>
-                                  </EditButton>
-                                  {me.role === "admin" && (
-                                    <ResetButton
-                                      action={resetSavingsGoal.bind(
-                                        null,
-                                        goal.id,
-                                      )}
-                                      what={goal.name}
-                                    />
-                                  )}
-                                </div>
+                                    <label className="grid gap-1.5 text-sm font-medium">
+                                      Goal name
+                                      <input
+                                        className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
+                                        name="name"
+                                        defaultValue={goal.name}
+                                        minLength={2}
+                                        required
+                                      />
+                                    </label>
+                                    <label className="grid gap-1.5 text-sm font-medium">
+                                      Target amount
+                                      <CurrencyInput
+                                        name="targetAmount"
+                                        type="number"
+                                        min="0"
+                                        step="0.01"
+                                        defaultValue={goal.targetAmount ?? ""}
+                                        required={goal.targetAmount != null}
+                                      />
+                                    </label>
+                                    <label className="grid gap-1.5 text-sm font-medium">
+                                      Saved amount
+                                      <CurrencyInput
+                                        name="currentAmount"
+                                        type="number"
+                                        min="0"
+                                        step="0.01"
+                                        defaultValue={saved}
+                                        required
+                                      />
+                                    </label>
+                                    <label className="grid gap-1.5 text-sm font-medium">
+                                      Target date{" "}
+                                      <span className="font-normal text-[var(--muted)]">
+                                        (optional)
+                                      </span>
+                                      <input
+                                        className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
+                                        name="targetDate"
+                                        type="date"
+                                        defaultValue={goal.targetDate ?? ""}
+                                      />
+                                    </label>
+                                    <label className="grid gap-1.5 text-sm font-medium">
+                                      Note{" "}
+                                      <span className="font-normal text-[var(--muted)]">
+                                        (optional)
+                                      </span>
+                                      <input
+                                        className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
+                                        name="description"
+                                        defaultValue={goal.description ?? ""}
+                                      />
+                                    </label>
+                                    <CurrentPasswordField />
+                                  </ActionForm>
+                                </EditButton>
+                                {me.role === "admin" && (
+                                  <ResetButton
+                                    action={resetSavingsGoal.bind(
+                                      null,
+                                      goal.id,
+                                    )}
+                                    what={goal.name}
+                                  />
+                                )}
                               </div>
                             </div>
-                          );
-                        })}
-                      />
-                    )}
-                  </div>
+                          </div>
+                        );
+                      })}
+                    />
+                  )}
+                </div>
               </div>
             }
             accounts={
@@ -1885,7 +1941,9 @@ export default async function FinancePage({
                                         hasLogo={Boolean(goal.logoMimeType)}
                                         label="Replace logo"
                                         initialFit={goal.logoFit ?? "contain"}
-                                        initialScale={goal.logoScale ?? "normal"}
+                                        initialScale={
+                                          goal.logoScale ?? "normal"
+                                        }
                                       />
                                       <label className="grid gap-1.5 text-sm font-medium">
                                         Account status

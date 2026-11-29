@@ -172,10 +172,8 @@ export class ResourceTablesService implements OnModuleInit {
     if (!user) return null;
 
     const accountName = user.name.trim().split(/\s+/)[0].toLowerCase();
-    const emailName = user.email.split('@')[0].toLowerCase();
-    const key = TABLE_KEYS.find((candidate) =>
-      candidate === accountName
-      || new RegExp(`(^|[^a-z])${candidate}([^a-z]|$)`).test(emailName),
+    const key = TABLE_KEYS.find(
+      (candidate) => candidate !== 'home' && candidate === accountName,
     );
     return key ? RESOURCE_TABLES[key] : null;
   }
@@ -208,16 +206,25 @@ export class ResourceTablesService implements OnModuleInit {
     return rows.flat();
   }
 
-  async listTourResources(userId: number, role: string, ownedNames: string[]): Promise<Resource[]> {
+  async listTourResources(userId: number, ownedNames: string[]): Promise<Resource[]> {
     const table = await this.tableForUser(userId);
-    const resources = role === 'admin'
-      ? await this.listBusinessTables()
-      : table && table !== RESOURCE_TABLES.home
-        ? await this.list(table)
-        : [];
-    if (role === 'admin') return resources;
+    const resources = table && table !== RESOURCE_TABLES.home
+      ? await this.list(table)
+      : [];
+    const homeNames = new Set(
+      (await this.list(RESOURCE_TABLES.home)).map((resource) => resource.name.trim().toLowerCase()),
+    );
     const owned = new Set(ownedNames.map((name) => name.trim().toLowerCase()));
-    return resources.filter((resource) => owned.has(resource.location?.trim().toLowerCase() ?? ''));
+    const seenNames = new Set<string>();
+    return resources.filter((resource) => {
+      const location = resource.location?.trim().toLowerCase();
+      const name = resource.name.trim().toLowerCase();
+      if (location === 'home' || !owned.has(location ?? '') || homeNames.has(name) || seenNames.has(name)) {
+        return false;
+      }
+      seenNames.add(name);
+      return true;
+    });
   }
 
   async findById(id: number, tables: ResourceTableName[]) {

@@ -86,9 +86,13 @@ export class ResourceLocationsService implements OnModuleInit {
     const activeUserIds = new Set(
       (await this.users.find({ where: { active: true } })).map((user) => user.id),
     );
-    return (await this.listAll()).filter(
+    const destinations = (await this.listAll()).filter(
       (location) => location.ownerId !== null && activeUserIds.has(location.ownerId),
     );
+    if (!destinations.some((location) => location.name.trim().toLowerCase() === 'home')) {
+      destinations.push({ name: 'Home', ownerId: null, ownerName: null });
+    }
+    return destinations;
   }
 
   async add(dto: CreateResourceLocationDto) {
@@ -171,6 +175,7 @@ export class ResourceLocationsService implements OnModuleInit {
   async assertCanMoveToLocation(location: string | null | undefined, role: string) {
     if (role === Role.Admin) return;
     if (!location) throw new BadRequestException('Choose a destination location.');
+    if (location.trim().toLowerCase() === 'home') return;
     const settings = await this.getSettings();
     const destination = settings.locations.find(
       (item) => item.name.toLowerCase() === location.trim().toLowerCase(),

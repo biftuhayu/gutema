@@ -63,9 +63,9 @@ export class ResourcesService {
     return { ok: true };
   }
 
-  async listTourOptions(userId: number, role: string) {
+  async listTourOptions(userId: number) {
     return this.withoutDisposal(
-      await this.tables.listTourResources(userId, role, await this.locations.ownedNames(userId)),
+      await this.tables.listTourResources(userId, await this.locations.ownedNames(userId)),
     );
   }
 
@@ -164,7 +164,7 @@ export class ResourcesController {
 
   @Get('tour-options')
   tourOptions(@Req() req: any) {
-    return this.svc.listTourOptions(req.user.id, req.user.role);
+    return this.svc.listTourOptions(req.user.id);
   }
 
   @Get()

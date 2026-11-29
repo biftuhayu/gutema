@@ -1,29 +1,35 @@
-import { ActionForm } from '@/components/common/ActionForm';
-import { CurrencyInput } from '@/components/common/CurrencyInput';
 import { DeleteButton, StatusSelect } from '@/components/common/Buttons';
 import { DataExportMenu } from '@/components/common/DataExportMenu';
-import { CollapsibleSideNav } from '@/components/common/CollapsibleSideNav';
-import { NavigationIcon } from '@/components/common/NavigationIcon';
+import { PlanTourDialog } from '@/components/tours/PlanTourDialog';
+import { ToursSectionNav } from '@/components/tours/ToursSectionNav';
 import { VisitedPlaces } from '@/components/tours/VisitedPlaces';
 import { api, getMe, money } from '@/lib/api';
 import type { Resource, Role, Tour, VisitedPlace } from '@app/types';
-import { createTour, deleteTour, setTourStatus } from '../actions';
+import { deleteTour, setTourStatus } from '../actions';
 
 const STATUS = ['planned', 'ongoing', 'completed', 'cancelled'].map((s) => ({ value: s, label: s[0].toUpperCase() + s.slice(1) }));
 
-function ToursTable({ entries, role }: { entries: { tour: Tour; profit: number }[]; role: Role }) {
+function ToursTable({
+  entries,
+  role,
+  showOwner = false,
+}: {
+  entries: { tour: Tour; profit: number }[];
+  role: Role;
+  showOwner?: boolean;
+}) {
   if (entries.length === 0) return <p className="empty">No tours in this section yet.</p>;
 
   return (
     <table>
-      <thead><tr><th>Tour</th><th>Destination</th><th>Dates</th><th className="num">Price</th><th className="num">Seats</th><th>Resources</th><th className="num">Profit</th><th>Status</th><th></th></tr></thead>
+      <thead><tr><th>Tour</th><th>Destination</th><th>Dates</th><th className="num">Price</th><th className="num">Seats</th><th>Resources</th><th className="num">Profit</th>{showOwner && <th>Owner</th>}<th>Status</th><th></th></tr></thead>
       <tbody>{entries.map(({ tour, profit }) => {
         return (
           <tr key={tour.id}>
             <td>{tour.name}</td><td>{tour.destination}</td><td>{tour.startDate} to {tour.endDate}</td>
             <td className="num">{money(tour.price)}</td><td className="num">{tour.capacity}</td>
             <td className="wrap">{tour.resources.map((resource) => resource.name).join(', ') || '-'}</td>
-            <td className={`num ${profit >= 0 ? 'good' : 'bad'}`}>{money(profit)}</td>
+            <td className={`num ${profit >= 0 ? 'good' : 'bad'}`}>{money(profit)}</td>{showOwner && <td>{tour.createdByName ?? 'Unknown'}</td>}
             <td><StatusSelect action={setTourStatus.bind(null, tour.id)} name="status" value={tour.status} options={STATUS} /></td>
             <td>{role === 'admin' && <DeleteButton action={deleteTour.bind(null, tour.id)} what={tour.name} />}</td>
           </tr>
@@ -63,12 +69,8 @@ export default async function ToursPage() {
 
   return (
     <div className="finance-layout">
-      <CollapsibleSideNav title="Business Ideas" ariaLabel="Business idea sections">
-        <a href="#tour-overview"><NavigationIcon name="overview" /><span className="finance-sidenav-label">Tour overview</span></a>
-        <a href="#plan-a-tour"><NavigationIcon name="tours" /><span className="finance-sidenav-label">Plan a tour</span></a>
-        <a href="#visited"><NavigationIcon name="overview" /><span className="finance-sidenav-label">Visited</span></a>
-      </CollapsibleSideNav>
-      <div className="finance-page">
+      <ToursSectionNav />
+      <div className="finance-page tours-page">
         <header className="page-heading">
           <h1>Business Ideas</h1>
           <DataExportMenu
@@ -101,39 +103,20 @@ export default async function ToursPage() {
             ]}
           />
         </header>
+        <PlanTourDialog resources={resources} />
         <section className="panel scroll" id="tour-overview">
-          <h2>Tour overview</h2>
+          <h2>Dashboard</h2>
           {overviewTours.length === 0 ? <p className="empty">No upcoming tours yet. Plan your first one below.</p> : (
             <ToursTable entries={overviewTours} role={me.role} />
           )}
         </section>
 
-        <section className="panel" id="plan-a-tour">
-          <h2>Plan a tour</h2>
-          <ActionForm action={createTour} submit="Create tour">
-            <div className="grid">
-              <label>Name<input name="name" required minLength={2} /></label>
-              <label>Destination<input name="destination" required minLength={2} /></label>
-              <label>Start date<input name="startDate" type="date" required /></label>
-              <label>End date<input name="endDate" type="date" required /></label>
-              <label>Price per person<CurrencyInput name="price" type="number" min={0} step="0.01" defaultValue={0} /></label>
-              <label>Capacity<input name="capacity" type="number" min={0} defaultValue={0} /></label>
-            </div>
-            <label>Description<input name="description" /></label>
-            {resources.length > 0 && (
-              <fieldset className="check" style={{ border: 0, padding: 0, margin: 0 }}>
-                <legend className="meta">Resources for this tour</legend>
-                {resources.map((resource) => (
-                  <label key={resource.id}><input type="checkbox" name="resourceIds" value={resource.id} />{resource.name}</label>
-                ))}
-              </fieldset>
-            )}
-          </ActionForm>
-        </section>
-
         <section className="panel scroll" id="visited">
-          <h2>Visited</h2>
-          <ToursTable entries={visitedTours} role={me.role} />
+          <div className="visited-section-heading">
+            <h2>Visited</h2>
+            <a className="btn btn-secondary" href="#plan-a-tour">Plan a tour</a>
+          </div>
+          <ToursTable entries={visitedTours} role={me.role} showOwner />
           <div className="visited-places-section">
             <h2>Visited places</h2>
             <VisitedPlaces places={visitedPlaces} role={me.role} />

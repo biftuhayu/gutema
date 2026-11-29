@@ -153,6 +153,7 @@ export type Tour = {
   description: string | null;
   resources: Resource[];
   createdById?: number | null;
+  createdByName?: string | null;
 };
 export type VisitedPlace = {
   id: number;

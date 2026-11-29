@@ -9,6 +9,7 @@ import { Resource } from '../resources/resource.entity';
 import { ResourceLocationsService } from '../resources/resource-locations.controller';
 import { ResourceTablesService, RESOURCE_TABLES, ResourceTableName } from '../resources/resource-tables.service';
 import { ResourcesModule } from '../resources/resources.module';
+import { User } from '../users/user.entity';
 import { Tour } from './tour.entity';
 import { TourResource } from './tour-resource.entity';
 import { CreateTourDto, UpdateTourDto } from './tours.dto';
@@ -28,6 +29,7 @@ export class ToursService extends CrudService<Tour> {
     @InjectRepository(Tour) repo: Repository<Tour>,
     @InjectRepository(Transaction) private tx: Repository<Transaction>,
     @InjectRepository(TourResource) private resourceLinks: Repository<TourResource>,
+    @InjectRepository(User) private users: Repository<User>,
     private readonly resources: ResourceTablesService,
     private readonly resourceLocations: ResourceLocationsService,
   ) {
@@ -36,10 +38,22 @@ export class ToursService extends CrudService<Tour> {
 
   async list(userId: number, role: string) {
     const tours = await this.repo.find({ order: { startDate: 'DESC' } });
+    if (tours.length === 0) return [];
     const hydrated = await this.attachResources(tours);
-    if (role === Role.Admin) return hydrated;
+    const creatorIds = [...new Set(tours
+      .map((tour) => tour.createdById)
+      .filter((id): id is number => id != null))];
+    const creators = creatorIds.length > 0
+      ? await this.users.find({ where: { id: In(creatorIds) }, select: { id: true, name: true } })
+      : [];
+    const creatorNames = new Map(creators.map((creator) => [creator.id, creator.name]));
+    const withCreatorNames = hydrated.map((tour) => ({
+      ...tour,
+      createdByName: tour.createdById == null ? null : creatorNames.get(tour.createdById) ?? null,
+    }));
+    if (role === Role.Admin) return withCreatorNames;
     const owned = new Set((await this.resourceLocations.ownedNames(userId)).map((name) => name.toLowerCase()));
-    return hydrated.map((tour) => ({
+    return withCreatorNames.map((tour) => ({
       ...tour,
       resources: tour.resources.filter((resource) => owned.has(resource.location?.trim().toLowerCase() ?? '')),
     }));
@@ -192,7 +206,7 @@ export class ToursController {
 }
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Tour, Transaction, TourResource, VisitedPlace]), ResourcesModule],
+  imports: [TypeOrmModule.forFeature([Tour, Transaction, TourResource, VisitedPlace, User]), ResourcesModule],
   controllers: [ToursController, VisitedPlacesController],
   providers: [ToursService, VisitedPlacesService],
 })
