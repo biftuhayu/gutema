@@ -1806,15 +1806,15 @@ CREATE TABLE `visited_places` (
   `latitude` decimal(10,7) DEFAULT NULL,
   `longitude` decimal(10,7) DEFAULT NULL,
   `description` text DEFAULT NULL,
-  `visitedDate` varchar(10) DEFAULT NULL,
-  `visitedDatePrecision` enum('day','month','year') DEFAULT NULL
+  `startDate` date DEFAULT NULL,
+  `endDate` date DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data for table `visited_places`
 --
 
-INSERT INTO `visited_places` (`id`, `name`, `location`, `latitude`, `longitude`, `description`, `visitedDate`, `visitedDatePrecision`) VALUES
+INSERT INTO `visited_places` (`id`, `name`, `location`, `latitude`, `longitude`, `description`, `startDate`, `endDate`) VALUES
 (1, 'Burayyuu', 'Burayu', 9.0000000, 38.7400000, 'DG working', NULL, NULL);
 
 -- --------------------------------------------------------

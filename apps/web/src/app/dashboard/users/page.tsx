@@ -97,8 +97,9 @@ export default async function UsersPage() {
 
   return (
     <>
-      <div className="dashboard-export-toolbar">
+      <div className="dashboard-export-toolbar users-export-toolbar">
         <DataExportMenu
+          className="users-page-export"
           title="User activity"
           sections={[{
             title: "Account activity",

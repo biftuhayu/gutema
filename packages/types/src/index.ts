@@ -164,8 +164,8 @@ export type VisitedPlace = {
   latitude: number | null;
   longitude: number | null;
   description: string | null;
-  visitedDate: string | null;
-  visitedDatePrecision: "day" | "month" | "year" | null;
+  startDate: string | null;
+  endDate: string | null;
   linkedPlaces: { id: number; name: string }[];
   linkedFrom: { id: number; name: string }[];
 };

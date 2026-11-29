@@ -581,7 +581,7 @@ export default async function FinancePage({
             </p>
           </div>
           <div className="finance-page-heading-actions">
-            <DataExportMenu title="Finance" sections={financeExportSections} />
+            <DataExportMenu className="finance-page-export" title="Finance" sections={financeExportSections} />
             <span className="date-chip">{dateLabel(today)}</span>
           </div>
         </header>

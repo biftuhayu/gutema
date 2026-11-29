@@ -11,8 +11,9 @@ export default async function SettingsPage() {
   ]);
   return (
     <>
-      <div className="dashboard-export-toolbar">
+      <div className="dashboard-export-toolbar settings-export-toolbar">
         <DataExportMenu
+          className="settings-page-export"
           title="Dashboard settings"
           sections={[
             {

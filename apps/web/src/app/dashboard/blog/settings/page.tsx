@@ -21,6 +21,7 @@ export default async function BlogSettingsPage() {
           <p className="page-subtitle">Change the title and description shown above published posts.</p>
         </div>
         <DataExportMenu
+          className="blog-settings-export"
           title="Blog settings"
           sections={[{
             title: "Blog details",

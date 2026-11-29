@@ -18,6 +18,7 @@ export default async function ManageUsersPage() {
           <h2>Manage accounts</h2>
         </div>
         <DataExportMenu
+          className="users-manage-export"
           title="User accounts"
           sections={[{
             title: "Accounts",

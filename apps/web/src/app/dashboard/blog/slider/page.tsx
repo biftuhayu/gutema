@@ -18,6 +18,7 @@ export default async function BlogSliderPage() {
           <p className="eyebrow">Update Slider Photos</p>
         </div>
         <DataExportMenu
+          className="slider-page-export"
           title="Homepage slider photos"
           sections={[{
             title: "Homepage slides",

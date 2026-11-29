@@ -4,7 +4,8 @@ import { CurrencyInput } from '@/components/common/CurrencyInput';
 import { DataExportMenu } from '@/components/common/DataExportMenu';
 import { GraphExpandButton } from '@/components/common/GraphExpandButton';
 import { PlanTourDialog } from '@/components/tours/PlanTourDialog';
-import { ToursSectionNav } from '@/components/tours/ToursSectionNav';
+import { ToursSectionTabs } from '@/components/tours/ToursSectionTabs';
+import { VisitedPlacesFootprint } from '@/components/tours/VisitedPlacesFootprint';
 import { VisitedPlaces } from '@/components/tours/VisitedPlaces';
 import { api, getMe, money } from '@/lib/api';
 import type { Resource, Role, Tour, VisitedPlace } from '@app/types';
@@ -130,63 +131,75 @@ export default async function ToursPage() {
     tour.status,
     tour.description ?? '',
   ]);
+  const exportMenu = (
+    <DataExportMenu
+      className="tours-page-export"
+      title="Business ideas"
+      sections={[
+        {
+          title: 'Active and planned tours',
+          columns: ['Tour', 'Departure', 'Destination', 'Start date', 'End date', 'Price', 'Resources', 'Profit', 'Status', 'Description'],
+          rows: exportTourRows(overviewTours),
+        },
+        {
+          title: 'Visited tours',
+          columns: ['Tour', 'Departure', 'Destination', 'Start date', 'End date', 'Price', 'Resources', 'Profit', 'Status', 'Description'],
+          rows: exportTourRows(visitedTours),
+        },
+        {
+          title: 'Visited places',
+          columns: ['Place', 'Location', 'Start date', 'End date', 'Latitude', 'Longitude', 'Connected places', 'Notes'],
+          rows: visitedPlaces.map((place) => [
+            place.name,
+            place.location ?? '',
+            place.startDate ?? '',
+            place.endDate ?? '',
+            place.latitude ?? '',
+            place.longitude ?? '',
+            [...place.linkedPlaces, ...place.linkedFrom].map(({ name }) => name).join(', '),
+            place.description ?? '',
+          ]),
+        },
+      ]}
+    />
+  );
 
   return (
-    <div className="finance-layout">
-      <ToursSectionNav />
+    <div className="finance-layout tours-layout">
       <div className="finance-page tours-page">
-        <header className="page-heading">
-          <h1>Business Ideas</h1>
-          <DataExportMenu
-            title="Business ideas"
-            sections={[
-              {
-                title: 'Active and planned tours',
-                columns: ['Tour', 'Departure', 'Destination', 'Start date', 'End date', 'Price', 'Resources', 'Profit', 'Status', 'Description'],
-                rows: exportTourRows(overviewTours),
-              },
-              {
-                title: 'Visited tours',
-                columns: ['Tour', 'Departure', 'Destination', 'Start date', 'End date', 'Price', 'Resources', 'Profit', 'Status', 'Description'],
-                rows: exportTourRows(visitedTours),
-              },
-              {
-                title: 'Visited places',
-                columns: ['Place', 'Location', 'Visited date', 'Date precision', 'Latitude', 'Longitude', 'Connected places', 'Notes'],
-                rows: visitedPlaces.map((place) => [
-                  place.name,
-                  place.location ?? '',
-                  place.visitedDate ?? '',
-                  place.visitedDatePrecision ?? '',
-                  place.latitude ?? '',
-                  place.longitude ?? '',
-                  [...place.linkedPlaces, ...place.linkedFrom].map(({ name }) => name).join(', '),
-                  place.description ?? '',
-                ]),
-              },
-            ]}
-          />
-        </header>
         {me.role === 'admin' && <PlanTourDialog resources={resources} />}
-        <section className="panel" id="tour-overview">
-          <h2>Dashboard</h2>
-          {overviewTours.length === 0 ? (
-            <p className="empty">{me.role === 'admin' ? 'No upcoming tours yet. Plan your first one below.' : 'No tours in your plan yet.'}</p>
-          ) : (
-            <ToursTable entries={overviewTours} role={me.role} />
-          )}
-        </section>
-
-        <section className="panel" id="visited">
-          <div className="visited-section-heading">
-            <h2>Visited</h2>
-            {me.role === 'admin' && <a className="btn btn-secondary" href="#plan-a-tour">Plan a tour</a>}
-          </div>
-          <ToursTable entries={visitedTours} role={me.role} showOwner />
-          <div className="visited-places-section">
-            <VisitedPlaces places={visitedPlaces} role={me.role} />
-          </div>
-        </section>
+        <ToursSectionTabs
+          exportMenu={exportMenu}
+          dashboard={
+            <section className="panel">
+              <h2>Dashboard</h2>
+              {overviewTours.length === 0 ? (
+                <p className="empty">{me.role === 'admin' ? 'No upcoming tours yet. Plan your first one below.' : 'No tours in your plan yet.'}</p>
+              ) : (
+                <ToursTable entries={overviewTours} role={me.role} />
+              )}
+            </section>
+          }
+          visitedTours={
+            <section className="panel">
+              <div className="visited-section-heading">
+                <h2>Visited tours</h2>
+                {me.role === 'admin' && <a className="btn btn-secondary" href="#plan-a-tour">Plan a tour</a>}
+              </div>
+              <ToursTable entries={visitedTours} role={me.role} showOwner />
+            </section>
+          }
+          visitedPlaces={
+            <section className="panel">
+              <VisitedPlaces places={visitedPlaces} role={me.role} />
+            </section>
+          }
+          footprint={
+            <section className="panel">
+              <VisitedPlacesFootprint places={visitedPlaces} />
+            </section>
+          }
+        />
       </div>
     </div>
   );

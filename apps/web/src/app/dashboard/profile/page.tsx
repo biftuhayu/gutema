@@ -17,6 +17,7 @@ export default async function ProfilePage() {
         </div>
         <div className="profile-page-actions">
           <DataExportMenu
+            className="profile-page-export"
             title="Profile"
             sections={[{
               title: "Account details",

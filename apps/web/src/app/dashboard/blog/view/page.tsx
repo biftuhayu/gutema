@@ -28,6 +28,7 @@ export default async function BlogViewPage() {
             <span>{posts.length === 1 ? "published story" : "published stories"}</span>
           </div>
           <DataExportMenu
+            className="blog-view-export"
             title="Published stories"
             sections={[{
               title: "Published stories",

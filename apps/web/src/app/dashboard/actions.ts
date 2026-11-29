@@ -332,8 +332,8 @@ export async function createVisitedPlace(_: FormState, f: FormData) {
     location: str(f, 'location') ?? null,
     latitude: num(f, 'latitude') ?? null,
     longitude: num(f, 'longitude') ?? null,
-    visitedDate: str(f, 'visitedDate') ?? null,
-    visitedDatePrecision: str(f, 'visitedDatePrecision') ?? null,
+    startDate: str(f, 'startDate') ?? null,
+    endDate: str(f, 'endDate') ?? null,
     description: str(f, 'description') ?? null,
     linkedPlaceIds: f.getAll('linkedPlaceIds').map(Number),
   }, '/dashboard/tours');
@@ -344,16 +344,10 @@ export async function updateVisitedPlace(id: number, _: FormState, f: FormData) 
     location: str(f, 'location') ?? null,
     latitude: num(f, 'latitude') ?? null,
     longitude: num(f, 'longitude') ?? null,
-    visitedDate: str(f, 'visitedDate') ?? null,
-    visitedDatePrecision: str(f, 'visitedDatePrecision') ?? null,
+    startDate: str(f, 'startDate') ?? null,
+    endDate: str(f, 'endDate') ?? null,
     description: str(f, 'description') ?? null,
     linkedPlaceIds: f.getAll('linkedPlaceIds').map(Number),
-  }, '/dashboard/tours');
-}
-export async function updateVisitedPlaceCoordinates(id: number, _: FormState, f: FormData) {
-  return run(`/visited-places/${id}`, 'PATCH', {
-    latitude: num(f, 'latitude') ?? null,
-    longitude: num(f, 'longitude') ?? null,
   }, '/dashboard/tours');
 }
 export async function deleteVisitedPlace(id: number, _: FormState, formData: FormData) {

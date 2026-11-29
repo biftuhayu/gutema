@@ -768,6 +768,7 @@ function AdminResourceDashboard({
           </p>
         </div>
         <DataExportMenu
+          className="resource-dashboard-export"
           title="Inventory dashboard"
           sections={[
             {

@@ -27,6 +27,7 @@ export default async function BlogPostsPage() {
           <p className="eyebrow">CONTENT MANAGEMENT</p>
         </div>
         <DataExportMenu
+          className="blog-posts-export"
           title="Blog posts"
           sections={[{
             title: "Post list",

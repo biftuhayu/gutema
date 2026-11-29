@@ -6,7 +6,11 @@ import { NavigationIcon } from '@/components/common/NavigationIcon';
 
 function getActiveSection(hash: string) {
   const section = hash.slice(1);
-  return section === 'visited' || section.startsWith('visited-place-') || section === 'plan-a-tour'
+  return section === 'visited'
+    || section === 'visited-places'
+    || section === 'my-footprint'
+    || section.startsWith('visited-place-')
+    || section === 'plan-a-tour'
     ? 'visited'
     : 'tour-overview';
 }

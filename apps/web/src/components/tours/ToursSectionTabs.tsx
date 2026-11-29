@@ -1,0 +1,116 @@
+'use client';
+
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+
+const tabs = [
+  { id: 'tour-overview', label: 'Dashboard' },
+  { id: 'visited', label: 'Visited tours' },
+  { id: 'visited-places', label: 'Visited places' },
+  { id: 'my-footprint', label: 'My foot print' },
+] as const;
+
+type ToursTab = (typeof tabs)[number]['id'];
+
+function getToursTab(hash: string): ToursTab {
+  const section = hash.slice(1);
+  if (section === 'my-footprint') return 'my-footprint';
+  if (section === 'visited-places' || section.startsWith('visited-place-')) return 'visited-places';
+  if (section === 'visited' || section === 'plan-a-tour') return 'visited';
+  return 'tour-overview';
+}
+
+export function ToursSectionTabs({
+  exportMenu,
+  dashboard,
+  visitedTours,
+  visitedPlaces,
+  footprint,
+}: {
+  exportMenu: ReactNode;
+  dashboard: ReactNode;
+  visitedTours: ReactNode;
+  visitedPlaces: ReactNode;
+  footprint: ReactNode;
+}) {
+  const [activeTab, setActiveTab] = useState<ToursTab>('tour-overview');
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const panels: Record<ToursTab, ReactNode> = {
+    'tour-overview': dashboard,
+    visited: visitedTours,
+    'visited-places': visitedPlaces,
+    'my-footprint': footprint,
+  };
+
+  useEffect(() => {
+    const syncTab = () => {
+      setActiveTab(getToursTab(window.location.hash));
+    };
+    syncTab();
+    window.addEventListener('hashchange', syncTab);
+    window.addEventListener('popstate', syncTab);
+    return () => {
+      window.removeEventListener('hashchange', syncTab);
+      window.removeEventListener('popstate', syncTab);
+    };
+  }, []);
+
+  function selectTab(id: ToursTab) {
+    setActiveTab(id);
+    window.location.hash = id;
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    let nextIndex: number | undefined;
+    if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
+    if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
+    if (event.key === 'Home') nextIndex = 0;
+    if (event.key === 'End') nextIndex = tabs.length - 1;
+    if (nextIndex === undefined) return;
+
+    event.preventDefault();
+    const nextTab = tabs[nextIndex];
+    selectTab(nextTab.id);
+    tabRefs.current[nextIndex]?.focus();
+  }
+
+  return (
+    <>
+      <div className="tours-section-bar">
+        <div className="tours-section-tabs" role="tablist" aria-label="Tour sections">
+          {tabs.map(({ id, label }, index) => (
+            <button
+              key={id}
+              ref={(element) => {
+                tabRefs.current[index] = element;
+              }}
+              id={`tours-tab-${id}`}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === id}
+              aria-controls={`tours-panel-${id}`}
+              tabIndex={activeTab === id ? 0 : -1}
+              onClick={() => selectTab(id)}
+              onKeyDown={(event) => handleKeyDown(event, index)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="tours-section-actions">{exportMenu}</div>
+      </div>
+      {tabs.map(({ id }) => (
+        <div
+          key={id}
+          id={`tours-panel-${id}`}
+          role="tabpanel"
+          aria-labelledby={`tours-tab-${id}`}
+          tabIndex={0}
+          hidden={activeTab !== id}
+          className="tours-section-panel"
+        >
+          {panels[id]}
+        </div>
+      ))}
+    </>
+  );
+}
