@@ -139,12 +139,12 @@ export class VisitedPlacesController {
     return this.service.list();
   }
 
-  @Post() @Roles(Role.Admin, Role.Operator)
+  @Post() @Roles(Role.Admin)
   create(@Body() dto: VisitedPlaceDto) {
     return this.service.create(dto);
   }
 
-  @Patch(':id') @Roles(Role.Admin, Role.Operator)
+  @Patch(':id') @Roles(Role.Admin)
   update(@Param('id', ParseIntPipe) id: number, @Body() dto: VisitedPlaceDto) {
     return this.service.update(id, dto);
   }

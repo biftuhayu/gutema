@@ -40,7 +40,7 @@ function ToursTable({
               <th className="tour-col-description">Description</th>
               {showOwner && <th className="tour-col-owner">Owner</th>}
               <th className="tour-col-status">Status</th>
-              <th className="tour-col-actions"><span className="sr-only">Actions</span></th>
+              {role === 'admin' && <th className="tour-col-actions"><span className="sr-only">Actions</span></th>}
             </tr>
           </thead>
           <tbody>
@@ -61,35 +61,39 @@ function ToursTable({
                 </td>
                 <td className="tour-description-cell">{tour.description || 'No description'}</td>
                 {showOwner && <td>{tour.createdByName ?? 'Unknown'}</td>}
-                <td><StatusSelect action={setTourStatus.bind(null, tour.id)} name="status" value={tour.status} options={STATUS} /></td>
-                <td className="tour-actions-cell">
-                  <div className="tour-row-actions">
-                    <EditButton title={`Edit tour to ${tour.destination}`} eyebrow="TOUR DETAILS" dialogClassName="plan-tour-dialog">
-                      <ActionForm action={updateTour.bind(null, tour.id)} submit="Save changes" className="stack plan-tour-form">
-                        <div className="grid">
-                          <label>Departure<input name="departure" required minLength={2} defaultValue={tour.departure} /></label>
-                          <label>Destination<input name="destination" required minLength={2} defaultValue={tour.destination} /></label>
-                          <label>Start date<input name="startDate" type="date" required defaultValue={tour.startDate.slice(0, 10)} /></label>
-                          <label>End date<input name="endDate" type="date" required defaultValue={tour.endDate.slice(0, 10)} /></label>
-                          <label>Estimation Expence<CurrencyInput name="price" type="number" min={0} step="0.01" defaultValue={tour.price} /></label>
-                          <label>
-                            Profit
-                            <CurrencyInput
-                              name="profitOverride"
-                              type="number"
-                              step="0.01"
-                              defaultValue={tour.profitOverride ?? ''}
-                              placeholder={profit.toFixed(2)}
-                            />
-                            <span className="meta">Calculated: {money(profit)}. Enter a value to override.</span>
-                          </label>
-                        </div>
-                        <label>Description<textarea name="description" rows={3} defaultValue={tour.description ?? ''} /></label>
-                      </ActionForm>
-                    </EditButton>
-                    {role === 'admin' && <DeleteButton action={deleteTour.bind(null, tour.id)} what={tour.name} />}
-                  </div>
+                <td>{role === 'admin'
+                  ? <StatusSelect action={setTourStatus.bind(null, tour.id)} name="status" value={tour.status} options={STATUS} />
+                  : tour.status[0].toUpperCase() + tour.status.slice(1)}
                 </td>
+                {role === 'admin' && (
+                  <td className="tour-actions-cell">
+                    <div className="tour-row-actions">
+                      <EditButton title={`Edit tour to ${tour.destination}`} eyebrow="TOUR DETAILS" dialogClassName="plan-tour-dialog">
+                        <ActionForm action={updateTour.bind(null, tour.id)} submit="Save changes" className="stack plan-tour-form">
+                          <div className="grid">
+                            <label>Departure<input name="departure" required minLength={2} defaultValue={tour.departure} /></label>
+                            <label>Destination<input name="destination" required minLength={2} defaultValue={tour.destination} /></label>
+                            <label>Start date<input name="startDate" type="date" required defaultValue={tour.startDate.slice(0, 10)} /></label>
+                            <label>End date<input name="endDate" type="date" required defaultValue={tour.endDate.slice(0, 10)} /></label>
+                            <label>Estimation Expence<CurrencyInput name="price" type="number" min={0} step="0.01" defaultValue={tour.price} /></label>
+                            <label>
+                              Profit
+                              <CurrencyInput
+                                name="profitOverride"
+                                type="number"
+                                step="0.01"
+                                defaultValue={tour.profitOverride ?? ''}
+                                placeholder={profit.toFixed(2)}
+                              />
+                            </label>
+                          </div>
+                          <label>Description<textarea name="description" rows={3} defaultValue={tour.description ?? ''} /></label>
+                        </ActionForm>
+                      </EditButton>
+                      <DeleteButton action={deleteTour.bind(null, tour.id)} what={tour.name} />
+                    </div>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
@@ -163,10 +167,12 @@ export default async function ToursPage() {
             ]}
           />
         </header>
-        <PlanTourDialog resources={resources} />
+        {me.role === 'admin' && <PlanTourDialog resources={resources} />}
         <section className="panel" id="tour-overview">
           <h2>Dashboard</h2>
-          {overviewTours.length === 0 ? <p className="empty">No upcoming tours yet. Plan your first one below.</p> : (
+          {overviewTours.length === 0 ? (
+            <p className="empty">{me.role === 'admin' ? 'No upcoming tours yet. Plan your first one below.' : 'No tours in your plan yet.'}</p>
+          ) : (
             <ToursTable entries={overviewTours} role={me.role} />
           )}
         </section>
@@ -174,11 +180,10 @@ export default async function ToursPage() {
         <section className="panel" id="visited">
           <div className="visited-section-heading">
             <h2>Visited</h2>
-            <a className="btn btn-secondary" href="#plan-a-tour">Plan a tour</a>
+            {me.role === 'admin' && <a className="btn btn-secondary" href="#plan-a-tour">Plan a tour</a>}
           </div>
           <ToursTable entries={visitedTours} role={me.role} showOwner />
           <div className="visited-places-section">
-            <h2>Visited places</h2>
             <VisitedPlaces places={visitedPlaces} role={me.role} />
           </div>
         </section>

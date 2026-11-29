@@ -350,6 +350,12 @@ export async function updateVisitedPlace(id: number, _: FormState, f: FormData) 
     linkedPlaceIds: f.getAll('linkedPlaceIds').map(Number),
   }, '/dashboard/tours');
 }
+export async function updateVisitedPlaceCoordinates(id: number, _: FormState, f: FormData) {
+  return run(`/visited-places/${id}`, 'PATCH', {
+    latitude: num(f, 'latitude') ?? null,
+    longitude: num(f, 'longitude') ?? null,
+  }, '/dashboard/tours');
+}
 export async function deleteVisitedPlace(id: number, _: FormState, formData: FormData) {
   return deleteWithPassword(`/visited-places/${id}`, formData, '/dashboard/tours');
 }

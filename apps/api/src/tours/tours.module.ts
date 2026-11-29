@@ -37,7 +37,9 @@ export class ToursService extends CrudService<Tour> {
   }
 
   async list(userId: number, role: string) {
-    const tours = await this.repo.find({ order: { startDate: 'DESC' } });
+    const tours = role === Role.Admin
+      ? await this.repo.find({ order: { startDate: 'DESC' } })
+      : await this.repo.find({ where: { createdById: userId }, order: { startDate: 'DESC' } });
     if (tours.length === 0) return [];
     const hydrated = await this.attachResources(tours);
     const creatorIds = [...new Set(tours
@@ -117,6 +119,7 @@ export class ToursService extends CrudService<Tour> {
   async oneForUser(id: number, userId: number, role: string) {
     const tour = await this.repo.findOneBy({ id });
     if (!tour) throw new NotFoundException();
+    if (role !== Role.Admin && tour.createdById !== userId) throw new NotFoundException();
     const [hydrated] = await this.attachResources([tour]);
     if (role === Role.Admin) return hydrated;
     const owned = new Set((await this.resourceLocations.ownedNames(userId)).map((name) => name.toLowerCase()));
@@ -146,8 +149,8 @@ export class ToursService extends CrudService<Tour> {
   }
 
   /** Money in, money out and profit for one tour. */
-  async money(id: number) {
-    await this.findOne(id);
+  async money(id: number, userId: number, role: string) {
+    await this.oneForUser(id, userId, role);
     const rows = await this.tx
       .createQueryBuilder('t')
       .select('t.type', 'type')
@@ -159,16 +162,20 @@ export class ToursService extends CrudService<Tour> {
     return { income: sum('income'), expense: sum('expense'), profit: sum('income') - sum('expense') };
   }
 
-  async moneySummary() {
-    const rows = await this.tx
+  async moneySummary(userId: number, role: string) {
+    const query = this.tx
       .createQueryBuilder('t')
       .select('t.tourId', 'tourId')
       .addSelect('t.type', 'type')
       .addSelect('SUM(t.amount)', 'total')
       .where('t.tourId IS NOT NULL')
       .groupBy('t.tourId')
-      .addGroupBy('t.type')
-      .getRawMany<{ tourId: number | string; type: string; total: string | null }>();
+      .addGroupBy('t.type');
+    if (role !== Role.Admin) {
+      query.innerJoin(Tour, 'tour', 'tour.id = t.tourId')
+        .andWhere('tour.createdById = :userId', { userId });
+    }
+    const rows = await query.getRawMany<{ tourId: number | string; type: string; total: string | null }>();
     const totals = new Map<number, { income: number; expense: number }>();
     for (const row of rows) {
       const tourId = Number(row.tourId);
@@ -189,16 +196,18 @@ export class ToursService extends CrudService<Tour> {
 export class ToursController {
   constructor(private svc: ToursService) {}
   @Get() list(@Req() req: any) { return this.svc.list(req.user.id, req.user.role); }
-  @Get('money-summary') moneySummary() { return this.svc.moneySummary(); }
+  @Get('money-summary') moneySummary(@Req() req: any) { return this.svc.moneySummary(req.user.id, req.user.role); }
   @Get(':id') one(@Param('id', ParseIntPipe) id: number, @Req() req: any) {
     return this.svc.oneForUser(id, req.user.id, req.user.role);
   }
-  @Get(':id/money') money(@Param('id', ParseIntPipe) id: number) { return this.svc.money(id); }
-  @Post() @Roles(Role.Admin, Role.Operator)
+  @Get(':id/money') money(@Param('id', ParseIntPipe) id: number, @Req() req: any) {
+    return this.svc.money(id, req.user.id, req.user.role);
+  }
+  @Post() @Roles(Role.Admin)
   create(@Body() dto: CreateTourDto, @Req() req: any) {
     return this.svc.createTour(dto, req.user.id, req.user.role);
   }
-  @Patch(':id') @Roles(Role.Admin, Role.Operator)
+  @Patch(':id') @Roles(Role.Admin)
   update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateTourDto, @Req() req: any) {
     return this.svc.updateTour(id, dto, req.user.id, req.user.role);
   }

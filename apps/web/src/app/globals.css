@@ -784,6 +784,7 @@ textarea { min-height: 7rem; resize: vertical; }
 .plan-tour-dialog::backdrop { background: rgb(22 36 43 / 52%); backdrop-filter: blur(3px); }
 .plan-tour-dialog .profile-dialog-heading { margin-bottom: .75rem; }
 .plan-tour-form { display: grid; gap: .8rem; }
+.plan-tour-form .grid { align-items: start; }
 .profile-dialog-heading, .profile-dialog-actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .profile-dialog-heading { margin-bottom: 1.25rem; }
 .profile-dialog-heading h2 { margin: 0; }
@@ -1209,10 +1210,8 @@ textarea { min-height: 7rem; resize: vertical; }
 .finance-page [id] { scroll-margin-top: 7rem; }
 .finance-page:has(#expense:target, #spending-snapshot:target, #monthly-activity:target, #expense-management:target) [id] { scroll-margin-top: 11rem; }
 .finance-page:has(#income:target) > :not(#income) { display: none; }
-.tours-page:not(:has(#visited:target, .visited-place-page:target, #plan-a-tour[open])) > :not(#tour-overview) { display: none; }
-.finance-page:has(#visited:target, .visited-place-page:target) > :not(#visited) { display: none; }
-.finance-page:has(#plan-a-tour[open]) > :not(#visited):not(#plan-a-tour) { display: none; }
-.finance-page:has(#tour-overview:target) > :not(#tour-overview) { display: none; }
+.finance-layout:has(.tours-sidenav a[href='#visited'][aria-current='location']) .tours-page > :not(#visited):not(#plan-a-tour) { display: none; }
+.finance-layout:has(.tours-sidenav a[href='#tour-overview'][aria-current='location']) .tours-page > :not(#tour-overview):not(#plan-a-tour) { display: none; }
 .finance-page:has(#expense:target) > :not(.expense-tabs):not(.finance-columns) { display: none; }
 .finance-page:has(#expense:target) .finance-columns { grid-template-columns: minmax(0, 1fr); }
 .finance-page:has(#expense:target) .finance-columns > :not(.expense-form-panel) { display: none; }
@@ -1531,12 +1530,16 @@ textarea { min-height: 7rem; resize: vertical; }
 }
 
 .visited-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
-.visited-section-heading h2 { margin: 0; }
+.visited-section-heading h2, .visited-place-section-heading h2 { margin: 0; }
 .visited-places-section { display: grid; gap: 1rem; margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+.visited-place-section-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
 .visited-places-manager { display: grid; gap: 1rem; }
-.visited-place-create { display: grid; gap: .75rem; padding: 1rem; border: 1px solid var(--line); border-radius: calc(var(--radius) * 2); background: color-mix(in srgb, var(--primary) 4%, var(--surface)); }
-.visited-place-create h3, .visited-place-page h3 { margin: 0; font-size: 1.1rem; }
-.visited-place-create > p { margin: 0; }
+.visited-place-page h3 { margin: 0; font-size: 1.1rem; }
+.visited-place-create-form { min-width: 0; }
+.visited-place-create-form > p { margin: 0; }
+.visited-place-dialog { width: min(calc(100% - 2rem), 48rem); max-width: none; max-height: min(90vh, 52rem); max-height: min(90dvh, 52rem); overflow: auto; }
+.visited-place-dialog .visited-gps-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.visited-place-dialog .visited-gps-fields .action-link { grid-column: 1 / -1; justify-self: start; }
 .visited-date-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: .75rem; }
 .visited-date-fields > label { min-width: 0; }
 .visited-gps-fields { display: grid; grid-template-columns: repeat(2, minmax(8rem, 1fr)) auto; align-items: end; gap: .75rem; }
@@ -1552,8 +1555,14 @@ textarea { min-height: 7rem; resize: vertical; }
 .visited-place-page[hidden] { display: none; }
 .visited-place-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
 .visited-place-heading p { margin: .25rem 0 0; }
+.visited-place-map-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
+.visited-place-map-layout.has-coordinate-editor { grid-template-columns: minmax(0, 2fr) minmax(14rem, 1fr); align-items: start; }
+.visited-place-map-editor { display: grid; align-content: start; gap: .75rem; min-width: 0; padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: color-mix(in srgb, var(--primary) 4%, var(--surface)); }
+.visited-place-map-editor h4 { margin: 0; font-size: 1rem; }
+.visited-place-map-editor .visited-gps-fields { grid-template-columns: minmax(0, 1fr); }
+.visited-place-map-editor .action-link { justify-self: start; }
 .visited-place-map { display: block; width: 100%; height: clamp(18rem, 42vw, 30rem); border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); }
-.visited-map-empty { display: grid; min-height: 8rem; place-items: center; margin: 0; padding: 1rem; border: 1px dashed var(--line); border-radius: var(--radius); color: var(--muted); text-align: center; }
+.visited-map-empty { display: grid; min-height: clamp(18rem, 42vw, 30rem); place-items: center; margin: 0; padding: 1rem; border: 1px dashed var(--line); border-radius: var(--radius); color: var(--muted); text-align: center; }
 .visited-place-description { margin: 0; white-space: pre-wrap; }
 .visited-place-connections { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .visited-place-connections h4 { width: 100%; margin: 0; font-size: .95rem; }
@@ -1564,7 +1573,8 @@ textarea { min-height: 7rem; resize: vertical; }
 @media (max-width: 560px) {
   .visited-date-fields { grid-template-columns: 1fr; }
   .visited-gps-fields { grid-template-columns: 1fr; }
+  .visited-place-map-layout.has-coordinate-editor { grid-template-columns: minmax(0, 1fr); }
   .visited-place-heading { align-items: flex-start; }
-  .visited-place-map { height: 20rem; }
+  .visited-place-map, .visited-map-empty { height: 20rem; min-height: 20rem; }
 }
 

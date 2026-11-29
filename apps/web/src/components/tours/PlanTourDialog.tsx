@@ -8,8 +8,20 @@ import { createTour } from '@/app/dashboard/actions';
 
 export function PlanTourDialog({ resources }: { resources: Resource[] }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const returnHash = useRef('#visited');
-  const closeDialog = useCallback(() => dialogRef.current?.close(), []);
+  const restoreVisitedSection = useCallback(() => {
+    if (window.location.pathname === '/dashboard/tours' && window.location.hash === '#visited') return;
+    const oldURL = window.location.href;
+    const visitedURL = `${window.location.origin}/dashboard/tours#visited`;
+    window.history.replaceState(null, '', visitedURL);
+    window.dispatchEvent(new HashChangeEvent('hashchange', {
+      oldURL,
+      newURL: window.location.href,
+    }));
+  }, []);
+  const closeDialog = useCallback(() => {
+    dialogRef.current?.close();
+    restoreVisitedSection();
+  }, [restoreVisitedSection]);
   const seenResourceNames = new Set<string>();
   const uniqueResources = resources.filter((resource) => {
     const name = resource.name.trim().toLowerCase();
@@ -22,10 +34,6 @@ export function PlanTourDialog({ resources }: { resources: Resource[] }) {
     const dialog = dialogRef.current;
     if (!dialog) return;
 
-    if (window.location.hash && window.location.hash !== '#plan-a-tour') {
-      returnHash.current = window.location.hash;
-    }
-
     const syncDialog = () => {
       const hash = window.location.hash;
       if (hash === '#plan-a-tour') {
@@ -33,23 +41,16 @@ export function PlanTourDialog({ resources }: { resources: Resource[] }) {
         return;
       }
 
-      returnHash.current = hash || '#visited';
       if (dialog.open) dialog.close();
     };
-    const restoreHash = () => {
-      if (window.location.hash === '#plan-a-tour') {
-        window.history.replaceState(null, '', returnHash.current);
-      }
-    };
-
     syncDialog();
     window.addEventListener('hashchange', syncDialog);
-    dialog.addEventListener('close', restoreHash);
+    dialog.addEventListener('close', restoreVisitedSection);
     return () => {
       window.removeEventListener('hashchange', syncDialog);
-      dialog.removeEventListener('close', restoreHash);
+      dialog.removeEventListener('close', restoreVisitedSection);
     };
-  }, []);
+  }, [restoreVisitedSection]);
 
   return (
     <dialog

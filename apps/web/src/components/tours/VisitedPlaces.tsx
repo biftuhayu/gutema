@@ -2,9 +2,9 @@
 
 import { useEffect, useState, useRef } from 'react';
 import { ActionForm } from '@/components/common/ActionForm';
-import { DeleteButton } from '@/components/common/Buttons';
+import { DeleteButton, EditButton } from '@/components/common/Buttons';
 import type { Role, VisitedPlace } from '@app/types';
-import { createVisitedPlace, deleteVisitedPlace, updateVisitedPlace } from '@/app/dashboard/actions';
+import { createVisitedPlace, deleteVisitedPlace, updateVisitedPlace, updateVisitedPlaceCoordinates } from '@/app/dashboard/actions';
 
 function GpsFields({ initialLatitude, initialLongitude }: { initialLatitude?: number | null; initialLongitude?: number | null }) {
   const latitude = useRef<HTMLInputElement>(null);
@@ -175,23 +175,34 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
 
   return (
     <div className="visited-places-manager">
-      <div className="visited-place-create">
-        <h3>Add a visited place</h3>
-        <p className="meta">Save a place with its GPS coordinates, then connect it to other places you have visited.</p>
-        <ActionForm action={createVisitedPlace} submit="Add place">
-          <div className="grid">
-            <label>Place name<input name="name" required minLength={2} maxLength={160} /></label>
-            <label>Location or address<input name="location" maxLength={255} placeholder="City, region, or address" /></label>
-          </div>
-          <VisitedDateFields />
-          <GpsFields />
-          <label>Notes<textarea name="description" rows={3} /></label>
-          <LinkedPlaceOptions places={places} />
-        </ActionForm>
+      <div className="visited-place-section-heading">
+        <h2>Visited places</h2>
+        {role === 'admin' && (
+          <EditButton
+            title="Add a visited place"
+            eyebrow="VISITED PLACE"
+            buttonLabel="Add a visited place"
+            buttonClassName="btn btn-secondary"
+            dialogClassName="visited-place-dialog"
+          >
+            <ActionForm action={createVisitedPlace} submit="Add place" className="stack visited-place-create-form">
+              <p className="meta">Save a place with its GPS coordinates, then connect it to other places you have visited.</p>
+              <div className="grid">
+                <label>Place name<input name="name" required minLength={2} maxLength={160} /></label>
+                <label>Location or address<input name="location" maxLength={255} placeholder="City, region, or address" /></label>
+              </div>
+              <VisitedDateFields />
+              <GpsFields />
+              <label>Notes<textarea name="description" rows={3} /></label>
+              <LinkedPlaceOptions places={places} />
+            </ActionForm>
+          </EditButton>
+        )}
       </div>
-
       {places.length === 0 ? (
-        <p className="empty">No visited places saved yet. Add one above to create your first map tab.</p>
+        <p className="empty">
+          No visited places saved yet.{role === 'admin' ? ' Use Add a visited place to create your first map tab.' : ''}
+        </p>
       ) : (
         <>
           <div className="visited-place-tabs" role="tablist" aria-label="Visited places">
@@ -237,9 +248,23 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
                   {role === 'admin' && <DeleteButton action={deleteVisitedPlace.bind(null, place.id)} what={place.name} />}
                 </div>
 
-                {mapUrl
-                  ? <iframe className="visited-place-map" title={`Map of ${place.name}`} src={mapUrl} loading="lazy" />
-                  : <p className="visited-map-empty">Add GPS coordinates below to show this place on the map.</p>}
+                <div className={`visited-place-map-layout${role === 'admin' ? ' has-coordinate-editor' : ''}`}>
+                  {mapUrl
+                    ? <iframe className="visited-place-map" title={`Map of ${place.name}`} src={mapUrl} loading="lazy" />
+                    : <p className="visited-map-empty">Add GPS coordinates below to show this place on the map.</p>}
+                  {role === 'admin' && (
+                    <div className="visited-place-map-editor">
+                      <h4>Map point coordinates</h4>
+                      <ActionForm
+                        action={updateVisitedPlaceCoordinates.bind(null, place.id)}
+                        submit="Update map point"
+                        resetOnSuccess={false}
+                      >
+                        <GpsFields initialLatitude={place.latitude} initialLongitude={place.longitude} />
+                      </ActionForm>
+                    </div>
+                  )}
+                </div>
 
                 {place.description && <p className="visited-place-description">{place.description}</p>}
 
@@ -262,26 +287,27 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
                     ))}
                 </div>
 
-                <details className="visited-place-edit">
-                  <summary>Edit place details and links</summary>
-                  <ActionForm action={updateVisitedPlace.bind(null, place.id)} submit="Save changes" resetOnSuccess={false}>
-                    <div className="grid">
-                      <label>Place name<input name="name" required minLength={2} maxLength={160} defaultValue={place.name} /></label>
-                      <label>Location or address<input name="location" maxLength={255} defaultValue={place.location ?? ''} /></label>
-                    </div>
-                    <VisitedDateFields
-                      initialDate={place.visitedDate}
-                      initialPrecision={place.visitedDatePrecision}
-                    />
-                    <GpsFields initialLatitude={place.latitude} initialLongitude={place.longitude} />
-                    <label>Notes<textarea name="description" rows={3} defaultValue={place.description ?? ''} /></label>
-                    <LinkedPlaceOptions
-                      places={places}
-                      currentId={place.id}
-                      selectedIds={linkedPlaces.map(({ id }) => id)}
-                    />
-                  </ActionForm>
-                </details>
+                {role === 'admin' && (
+                  <details className="visited-place-edit">
+                    <summary>Edit place details and links</summary>
+                    <ActionForm action={updateVisitedPlace.bind(null, place.id)} submit="Save changes" resetOnSuccess={false}>
+                      <div className="grid">
+                        <label>Place name<input name="name" required minLength={2} maxLength={160} defaultValue={place.name} /></label>
+                        <label>Location or address<input name="location" maxLength={255} defaultValue={place.location ?? ''} /></label>
+                      </div>
+                      <VisitedDateFields
+                        initialDate={place.visitedDate}
+                        initialPrecision={place.visitedDatePrecision}
+                      />
+                      <label>Notes<textarea name="description" rows={3} defaultValue={place.description ?? ''} /></label>
+                      <LinkedPlaceOptions
+                        places={places}
+                        currentId={place.id}
+                        selectedIds={linkedPlaces.map(({ id }) => id)}
+                      />
+                    </ActionForm>
+                  </details>
+                )}
               </article>
             );
           })}
