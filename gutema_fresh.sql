@@ -1691,10 +1691,12 @@ INSERT INTO `security_settings` (`id`, `inactivityTimeoutMinutes`, `failedLoginL
 CREATE TABLE `tours` (
   `id` int(11) NOT NULL,
   `name` varchar(255) NOT NULL,
+  `departure` varchar(255) NOT NULL DEFAULT '',
   `destination` varchar(255) NOT NULL,
   `startDate` date NOT NULL,
   `endDate` date NOT NULL,
   `price` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `profitOverride` decimal(12,2) DEFAULT NULL,
   `capacity` int(11) NOT NULL DEFAULT 0,
   `status` enum('planned','ongoing','completed','cancelled') NOT NULL DEFAULT 'planned',
   `description` text DEFAULT NULL,

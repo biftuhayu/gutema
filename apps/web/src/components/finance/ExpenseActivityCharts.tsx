@@ -8,13 +8,13 @@ const chart = { width: 720, height: 240, left: 64, right: 16, top: 20, bottom: 3
 const formatMoney = (value: number) =>
   new Intl.NumberFormat("en-US", {
     style: "currency",
-    currency: "USD",
+    currency: "ETB",
     maximumFractionDigits: 2,
   }).format(value);
 const formatAxisAmount = (value: number) =>
   new Intl.NumberFormat("en-US", {
     style: "currency",
-    currency: "USD",
+    currency: "ETB",
     notation: "compact",
     maximumFractionDigits: 1,
   }).format(value);

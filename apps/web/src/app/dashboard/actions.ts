@@ -301,10 +301,22 @@ export async function deleteTransaction(id: number, _: FormState, formData: Form
 // ---- tours ----
 export async function createTour(_: FormState, f: FormData) {
   const resourceIds = f.getAll('resourceIds').map(Number);
+  const departure = str(f, 'departure');
+  const destination = str(f, 'destination');
   return run('/tours', 'POST', {
-    name: str(f, 'name'), destination: str(f, 'destination'), startDate: str(f, 'startDate'),
-    endDate: str(f, 'endDate'), price: num(f, 'price'), capacity: num(f, 'capacity'),
+    name: destination, departure, destination, startDate: str(f, 'startDate'),
+    endDate: str(f, 'endDate'), price: num(f, 'price'),
     description: str(f, 'description'), resourceIds,
+  }, '/dashboard/tours');
+}
+export async function updateTour(id: number, _: FormState, f: FormData) {
+  const departure = str(f, 'departure');
+  const destination = str(f, 'destination');
+  return run(`/tours/${id}`, 'PATCH', {
+    name: destination, departure, destination, startDate: str(f, 'startDate'),
+    endDate: str(f, 'endDate'), price: num(f, 'price'),
+    profitOverride: num(f, 'profitOverride') ?? null,
+    description: String(f.get('description') ?? '').trim() || null,
   }, '/dashboard/tours');
 }
 export async function setTourStatus(id: number, _: FormState, f: FormData) {

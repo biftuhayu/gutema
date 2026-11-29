@@ -251,7 +251,7 @@ export function ResetButton({
           </button>
         </div>
         <p id={`${dialogId}-description`}>
-          This sets the saved amount for {what} to $0. The goal and account
+          This sets the saved amount for {what} to ETB 0. The goal and account
           details will remain unchanged.
         </p>
         <form

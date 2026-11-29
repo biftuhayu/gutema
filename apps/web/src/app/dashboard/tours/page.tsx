@@ -1,11 +1,14 @@
-import { DeleteButton, StatusSelect } from '@/components/common/Buttons';
+import { DeleteButton, EditButton, StatusSelect } from '@/components/common/Buttons';
+import { ActionForm } from '@/components/common/ActionForm';
+import { CurrencyInput } from '@/components/common/CurrencyInput';
 import { DataExportMenu } from '@/components/common/DataExportMenu';
+import { GraphExpandButton } from '@/components/common/GraphExpandButton';
 import { PlanTourDialog } from '@/components/tours/PlanTourDialog';
 import { ToursSectionNav } from '@/components/tours/ToursSectionNav';
 import { VisitedPlaces } from '@/components/tours/VisitedPlaces';
 import { api, getMe, money } from '@/lib/api';
 import type { Resource, Role, Tour, VisitedPlace } from '@app/types';
-import { deleteTour, setTourStatus } from '../actions';
+import { deleteTour, setTourStatus, updateTour } from '../actions';
 
 const STATUS = ['planned', 'ongoing', 'completed', 'cancelled'].map((s) => ({ value: s, label: s[0].toUpperCase() + s.slice(1) }));
 
@@ -21,21 +24,78 @@ function ToursTable({
   if (entries.length === 0) return <p className="empty">No tours in this section yet.</p>;
 
   return (
-    <table>
-      <thead><tr><th>Tour</th><th>Destination</th><th>Dates</th><th className="num">Price</th><th className="num">Seats</th><th>Resources</th><th className="num">Profit</th>{showOwner && <th>Owner</th>}<th>Status</th><th></th></tr></thead>
-      <tbody>{entries.map(({ tour, profit }) => {
-        return (
-          <tr key={tour.id}>
-            <td>{tour.name}</td><td>{tour.destination}</td><td>{tour.startDate} to {tour.endDate}</td>
-            <td className="num">{money(tour.price)}</td><td className="num">{tour.capacity}</td>
-            <td className="wrap">{tour.resources.map((resource) => resource.name).join(', ') || '-'}</td>
-            <td className={`num ${profit >= 0 ? 'good' : 'bad'}`}>{money(profit)}</td>{showOwner && <td>{tour.createdByName ?? 'Unknown'}</td>}
-            <td><StatusSelect action={setTourStatus.bind(null, tour.id)} name="status" value={tour.status} options={STATUS} /></td>
-            <td>{role === 'admin' && <DeleteButton action={deleteTour.bind(null, tour.id)} what={tour.name} />}</td>
-          </tr>
-        );
-      })}</tbody>
-    </table>
+    <div className="tours-table-expandable" data-expandable-graph>
+      <div className="tours-table-toolbar">
+        <GraphExpandButton viewName="tour table" />
+      </div>
+      <div className="tours-table-scroll">
+        <table className={`tours-table${showOwner ? ' tours-table-with-owner' : ''}`}>
+          <thead>
+            <tr>
+              <th className="tour-col-departure">Departure</th>
+              <th className="tour-col-destination">Destination</th>
+              <th className="tour-col-dates">Dates</th>
+              <th className="tour-col-price num">Price</th>
+              <th className="tour-col-resources">Resources</th>
+              <th className="tour-col-description">Description</th>
+              {showOwner && <th className="tour-col-owner">Owner</th>}
+              <th className="tour-col-status">Status</th>
+              <th className="tour-col-actions"><span className="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {entries.map(({ tour, profit }) => (
+              <tr key={tour.id}>
+                <td>{tour.departure}</td>
+                <td>{tour.destination}</td>
+                <td>{tour.startDate} to {tour.endDate}</td>
+                <td className="num">{money(tour.price)}</td>
+                <td className="tour-resource-cell">
+                  {tour.resources.length > 0 ? (
+                    <ul className="tour-resource-list">
+                      {tour.resources.map((resource) => (
+                        <li key={resource.id}>{resource.name}</li>
+                      ))}
+                    </ul>
+                  ) : <span className="tour-no-resources">No resources</span>}
+                </td>
+                <td className="tour-description-cell">{tour.description || 'No description'}</td>
+                {showOwner && <td>{tour.createdByName ?? 'Unknown'}</td>}
+                <td><StatusSelect action={setTourStatus.bind(null, tour.id)} name="status" value={tour.status} options={STATUS} /></td>
+                <td className="tour-actions-cell">
+                  <div className="tour-row-actions">
+                    <EditButton title={`Edit tour to ${tour.destination}`} eyebrow="TOUR DETAILS" dialogClassName="plan-tour-dialog">
+                      <ActionForm action={updateTour.bind(null, tour.id)} submit="Save changes" className="stack plan-tour-form">
+                        <div className="grid">
+                          <label>Departure<input name="departure" required minLength={2} defaultValue={tour.departure} /></label>
+                          <label>Destination<input name="destination" required minLength={2} defaultValue={tour.destination} /></label>
+                          <label>Start date<input name="startDate" type="date" required defaultValue={tour.startDate.slice(0, 10)} /></label>
+                          <label>End date<input name="endDate" type="date" required defaultValue={tour.endDate.slice(0, 10)} /></label>
+                          <label>Estimation Expence<CurrencyInput name="price" type="number" min={0} step="0.01" defaultValue={tour.price} /></label>
+                          <label>
+                            Profit
+                            <CurrencyInput
+                              name="profitOverride"
+                              type="number"
+                              step="0.01"
+                              defaultValue={tour.profitOverride ?? ''}
+                              placeholder={profit.toFixed(2)}
+                            />
+                            <span className="meta">Calculated: {money(profit)}. Enter a value to override.</span>
+                          </label>
+                        </div>
+                        <label>Description<textarea name="description" rows={3} defaultValue={tour.description ?? ''} /></label>
+                      </ActionForm>
+                    </EditButton>
+                    {role === 'admin' && <DeleteButton action={deleteTour.bind(null, tour.id)} what={tour.name} />}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }
 
@@ -50,17 +110,17 @@ export default async function ToursPage() {
   const tourProfits = new Map(tourMoney.map(({ tourId, profit }) => [tourId, profit]));
   const entries = tours.map((tour) => ({
     tour,
-    profit: tourProfits.get(tour.id) ?? 0,
+    profit: tour.profitOverride ?? tourProfits.get(tour.id) ?? 0,
   }));
   const overviewTours = entries.filter(({ tour }) => tour.status !== 'completed');
   const visitedTours = entries.filter(({ tour }) => tour.status === 'completed');
   const exportTourRows = (records: typeof entries) => records.map(({ tour, profit }) => [
     tour.name,
+    tour.departure,
     tour.destination,
     tour.startDate,
     tour.endDate,
     tour.price,
-    tour.capacity,
     tour.resources.map((resource) => resource.name).join(', '),
     profit,
     tour.status,
@@ -78,12 +138,12 @@ export default async function ToursPage() {
             sections={[
               {
                 title: 'Active and planned tours',
-                columns: ['Tour', 'Destination', 'Start date', 'End date', 'Price', 'Seats', 'Resources', 'Profit', 'Status', 'Description'],
+                columns: ['Tour', 'Departure', 'Destination', 'Start date', 'End date', 'Price', 'Resources', 'Profit', 'Status', 'Description'],
                 rows: exportTourRows(overviewTours),
               },
               {
                 title: 'Visited tours',
-                columns: ['Tour', 'Destination', 'Start date', 'End date', 'Price', 'Seats', 'Resources', 'Profit', 'Status', 'Description'],
+                columns: ['Tour', 'Departure', 'Destination', 'Start date', 'End date', 'Price', 'Resources', 'Profit', 'Status', 'Description'],
                 rows: exportTourRows(visitedTours),
               },
               {
@@ -104,14 +164,14 @@ export default async function ToursPage() {
           />
         </header>
         <PlanTourDialog resources={resources} />
-        <section className="panel scroll" id="tour-overview">
+        <section className="panel" id="tour-overview">
           <h2>Dashboard</h2>
           {overviewTours.length === 0 ? <p className="empty">No upcoming tours yet. Plan your first one below.</p> : (
             <ToursTable entries={overviewTours} role={me.role} />
           )}
         </section>
 
-        <section className="panel scroll" id="visited">
+        <section className="panel" id="visited">
           <div className="visited-section-heading">
             <h2>Visited</h2>
             <a className="btn btn-secondary" href="#plan-a-tour">Plan a tour</a>

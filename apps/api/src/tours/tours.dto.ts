@@ -4,6 +4,7 @@ import { TourStatus } from './tour.entity';
 
 export class CreateTourDto {
   @IsString() @MinLength(2) name: string;
+  @IsString() @MinLength(2) departure: string;
   @IsString() @MinLength(2) destination: string;
   @IsDateString() startDate: string;
   @IsDateString() endDate: string;
@@ -13,4 +14,6 @@ export class CreateTourDto {
   @IsOptional() @IsString() description?: string;
   @IsOptional() @IsArray() @IsInt({ each: true }) resourceIds?: number[];
 }
-export class UpdateTourDto extends PartialType(CreateTourDto) {}
+export class UpdateTourDto extends PartialType(CreateTourDto) {
+  @IsOptional() @IsNumber() profitOverride?: number | null;
+}

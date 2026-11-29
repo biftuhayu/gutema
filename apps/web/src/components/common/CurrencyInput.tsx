@@ -16,7 +16,7 @@ export function CurrencyInput({
       className={`flex min-h-11 items-center rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 ${wrapperClassName ?? ""}`}
     >
       <span className="mr-2 text-[var(--muted)]" aria-hidden="true">
-        $
+        ETB
       </span>
       <input
         {...inputProps}

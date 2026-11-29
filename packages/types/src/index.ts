@@ -144,10 +144,12 @@ export type ResourceLocation = {
 export type Tour = {
   id: number;
   name: string;
+  departure: string;
   destination: string;
   startDate: string;
   endDate: string;
   price: number;
+  profitOverride: number | null;
   capacity: number;
   status: "planned" | "ongoing" | "completed" | "cancelled";
   description: string | null;

@@ -317,7 +317,7 @@ export default async function FinancePage({
   const formatChartAmount = (amount: number) =>
     new Intl.NumberFormat("en-US", {
       style: "currency",
-      currency: "USD",
+      currency: "ETB",
       notation: "compact",
       maximumFractionDigits: 1,
     }).format(amount);
