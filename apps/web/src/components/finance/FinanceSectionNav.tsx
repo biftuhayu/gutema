@@ -5,6 +5,7 @@ import { CollapsibleSideNav } from '@/components/common/CollapsibleSideNav';
 import { NavigationIcon } from '@/components/common/NavigationIcon';
 
 const sections = [
+  { id: 'finance-overview', label: 'Dashboard', icon: 'summary' },
   { id: 'income', label: 'Income', icon: 'income' },
   { id: 'expense', label: 'Expense', icon: 'expense' },
   { id: 'saving', label: 'Saving', icon: 'saving' },
