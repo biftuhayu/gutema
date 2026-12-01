@@ -18,6 +18,8 @@ import { ExpenseSectionTabs } from "@/components/finance/ExpenseSectionTabs";
 import { ExpenseActivityCharts } from "@/components/finance/ExpenseActivityCharts";
 import { ExpenseQuickEntryDialog } from "@/components/finance/ExpenseQuickEntryDialog";
 import { FinanceSectionNav } from "@/components/finance/FinanceSectionNav";
+import { IncomeEntryDialog } from "@/components/finance/IncomeEntryDialog";
+import { IncomeTabs } from "@/components/finance/IncomeTabs";
 import { GraphExpandButton } from "@/components/common/GraphExpandButton";
 import { DataExportMenu } from "@/components/common/DataExportMenu";
 import { InvestmentIdeasSection } from "@/components/tours/InvestmentIdeasSection";
@@ -38,7 +40,6 @@ import type {
 } from "@app/types";
 import {
   addSavingsContribution,
-  createTransaction,
   deleteSavingsGoal,
   deleteTransaction,
   resetSavingsGoal,
@@ -1054,406 +1055,355 @@ export default async function FinancePage({
         </section>
 
         <section className="panel income-panel" id="income">
-          <div className="income-record-grid">
-            <details>
-              <summary className="income-toggle">
-                Record income or another transaction
-              </summary>
-              <div className="income-content">
-                <ActionForm
-                  action={createTransaction}
-                  submit="Save transaction"
-                >
-                  <input type="hidden" name="type" value="income" />
-                  <div className="grid">
-                    <label>
-                      Category
-                      <select name="category" defaultValue="" required>
-                        <option value="" disabled>
-                          Select a category
-                        </option>
-                        <option value="Salaries">Salaries</option>
-                        <option value="Perdiem">Perdiem</option>
-                        <option value="Bonuses">Bonuses</option>
-                        <option value="Business">Business</option>
-                        <option value="Capital Gains">Capital Gains</option>
-                        <option value="Dividends">Dividends</option>
-                        <option value="Interest Income">Interest Income</option>
-                        <option value="Rental Income">Rental Income</option>
-                        <option value="Royalties">Royalties</option>
-                        <option value="Residual / Digital Revenue">
-                          Residual / Digital Revenue
-                        </option>
-                        <option value="Government Assistance">
-                          Government Assistance
-                        </option>
-                        <option value="Gifts">Gifts</option>
-                        <option value="Inheritances">Inheritances</option>
-                        <option value="Tips and Commissions">
-                          Tips and Commissions
-                        </option>
-                        <option value="Stocks">Stocks</option>
-                        <option value="Others">Others</option>
-                      </select>
-                    </label>
-                    <label>
-                      Amount
-                      <CurrencyInput
-                        name="amount"
-                        type="number"
-                        step="0.01"
-                        min="0.01"
-                        placeholder="0.00"
-                        required
-                      />
-                    </label>
-                    <label>
-                      Date
-                      <input
-                        name="date"
-                        type="date"
-                        defaultValue={today}
-                        required
-                      />
-                    </label>
-                  </div>
-                  <label>
-                    Description
-                    <input name="description" />
-                  </label>
-                </ActionForm>
-              </div>
-            </details>
-            <details className="income-manage">
-              <summary className="income-toggle">Manage income</summary>
-              <div className="income-content">
-                {incomes.length === 0 ? (
-                  <p className="empty">No income transactions to manage yet.</p>
-                ) : (
-                  <div className="income-groups">
-                    {Object.entries(incomesByCategory)
-                      .sort(([categoryA], [categoryB]) =>
-                        categoryA.localeCompare(categoryB),
-                      )
-                      .map(([category, categoryIncomes]) => (
-                        <details
-                          className="income-category-group"
-                          key={category}
-                        >
-                          <summary>
-                            <span>{category}</span>
-                            <span>
-                              {money(
-                                categoryIncomes.reduce(
-                                  (total, income) =>
-                                    total + Number(income.amount),
-                                  0,
-                                ),
-                              )}
-                            </span>
-                          </summary>
-                          <ul className="income-items">
-                            {categoryIncomes.map((income) => (
-                              <li className="income-item" key={income.id}>
-                                <div className="income-item-heading">
-                                  <span>{dateLabel(income.date)}</span>
-                                  <strong>{money(income.amount)}</strong>
-                                </div>
-                                {income.description && (
-                                  <p className="income-item-description">
-                                    {income.description}
-                                  </p>
-                                )}
-                                <div className="income-item-actions">
-                                  <EditButton title={`Edit ${income.category}`}>
-                                    <ActionForm
-                                      action={updateTransaction.bind(
-                                        null,
-                                        income.id,
-                                      )}
-                                      submit="Save changes"
-                                    >
-                                      <label>
-                                        Category
-                                        <input
-                                          name="category"
-                                          defaultValue={income.category}
-                                          minLength={2}
-                                          required
-                                        />
-                                      </label>
-                                      <div className="grid">
-                                        <label>
-                                          Amount
-                                          <CurrencyInput
-                                            name="amount"
-                                            type="number"
-                                            step="0.01"
-                                            min="0.01"
-                                            defaultValue={income.amount}
-                                            required
-                                          />
-                                        </label>
-                                        <label>
-                                          Date
-                                          <input
-                                            name="date"
-                                            type="date"
-                                            defaultValue={income.date}
-                                            required
-                                          />
-                                        </label>
-                                      </div>
-                                      <label>
-                                        Description
-                                        <input
-                                          name="description"
-                                          defaultValue={
-                                            income.description ?? ""
-                                          }
-                                        />
-                                      </label>
-                                      <CurrentPasswordField />
-                                    </ActionForm>
-                                  </EditButton>
-                                  {me.role === "admin" && (
-                                    <DeleteButton
-                                      action={deleteTransaction.bind(
-                                        null,
-                                        income.id,
-                                      )}
-                                      what={`income "${income.category}"`}
-                                    />
-                                  )}
-                                </div>
-                              </li>
-                            ))}
-                          </ul>
-                        </details>
-                      ))}
-                  </div>
-                )}
-              </div>
-            </details>
-          </div>
-          <div className="income-overview">
-            <div className="income-metrics">
-              <section className="income-total-card" aria-label="Total income">
-                <span>Total income</span>
-                <strong>{money(summary.income)}</strong>
-                <small>All recorded income</small>
-              </section>
-              <section
-                className="income-total-card"
-                aria-label="Average daily income"
-              >
-                <span>Daily average income</span>
-                <strong>{money(averageDailyIncome)}</strong>
-                <small>
-                  {incomeCalendarDays
-                    ? `Across ${incomeCalendarDays} calendar ${incomeCalendarDays === 1 ? "day" : "days"} since first income`
-                    : "No income recorded yet"}
-                </small>
-              </section>
-              <section
-                className="income-total-card"
-                aria-label="Average monthly income"
-              >
-                <span>Monthly average income</span>
-                <strong>{money(averageMonthlyIncome)}</strong>
-                <small>
-                  {incomeCalendarMonths
-                    ? `Across ${incomeCalendarMonths} calendar ${incomeCalendarMonths === 1 ? "month" : "months"} since first income`
-                    : "No income recorded yet"}
-                </small>
-              </section>
-              <section
-                className="income-total-card"
-                aria-label="Average annual income"
-              >
-                <span>Annual average income</span>
-                <strong>{money(averageAnnualIncome)}</strong>
-                <small>
-                  {incomeCalendarYears
-                    ? `Across ${incomeCalendarYears} calendar ${incomeCalendarYears === 1 ? "year" : "years"} since first income`
-                    : "No income recorded yet"}
-                </small>
-              </section>
-            </div>
-            <section
-              className="income-monthly-panel"
-              aria-labelledby="income-monthly-title"
-              data-expandable-graph
-            >
-              <div className="trend-heading graph-card-heading">
-                <div>
-                  <p className="eyebrow">INCOME TREND</p>
-                  <h2 id="income-monthly-title">Monthly income</h2>
+          <IncomeTabs
+            record={
+              <div className="income-sources-heading">
+                <p className="income-sources-label">All income sources</p>
+                <div className="income-sources-actions">
+                  <GraphExpandButton viewName="income overview" />
+                  <IncomeEntryDialog date={today} />
                 </div>
-                <GraphExpandButton />
               </div>
-              {incomePoints.length === 0 ? (
-                <p className="empty">No income has been recorded yet.</p>
-              ) : (
-                <div className="trend-chart-scroll">
-                  <svg
-                    className="trend-chart income-monthly-chart"
-                    viewBox={`0 0 ${incomeChart.width} ${incomeChart.height}`}
-                    role="img"
-                    aria-labelledby="income-monthly-title"
-                    aria-describedby="income-monthly-description"
-                  >
-                    <desc id="income-monthly-description">
-                      Monthly income totals for the most recent months with
-                      recorded transactions.
-                    </desc>
-                    {[0, 0.5, 1].map((fraction) => {
-                      const y =
-                        incomeChart.top + incomePlotHeight * (1 - fraction);
-                      return (
-                        <g key={fraction} className="trend-gridline">
-                          <line
-                            x1={incomeChart.left}
-                            x2={incomeChart.width - incomeChart.right}
-                            y1={y}
-                            y2={y}
-                          />
-                          <text
-                            x={incomeChart.left - 10}
-                            y={y + 4}
-                            textAnchor="end"
+            }
+            manage={
+              <>
+                <div className="income-manage-actions">
+                  <GraphExpandButton viewName="income records" />
+                </div>
+                <div className="income-content">
+                  {incomes.length === 0 ? (
+                    <p className="empty">
+                      No income transactions to manage yet.
+                    </p>
+                  ) : (
+                    <div className="income-groups">
+                      {Object.entries(incomesByCategory)
+                        .sort(([categoryA], [categoryB]) =>
+                          categoryA.localeCompare(categoryB),
+                        )
+                        .map(([category, categoryIncomes]) => (
+                          <details
+                            className="income-category-group"
+                            key={category}
                           >
-                            {formatChartAmount(incomeChartMax * fraction)}
-                          </text>
-                        </g>
-                      );
-                    })}
-                    {incomePoints.length > 1 && (
-                      <path className="income-line" d={incomeLine} />
-                    )}
-                    {incomePoints.map(({ month, income, x, y }) => (
-                      <g key={month}>
-                        <circle
-                          className="income-point"
-                          cx={x}
-                          cy={y}
-                          r="4"
-                          tabIndex={0}
-                          aria-label={`${month}: ${money(income)} income`}
-                        />
-                        <text
-                          className="trend-day"
-                          x={x}
-                          y={incomeChart.height - 12}
-                          textAnchor="middle"
-                        >
-                          {new Intl.DateTimeFormat("en", {
-                            month: "short",
-                          }).format(new Date(`${month}-01T12:00:00`))}
-                        </text>
-                      </g>
-                    ))}
-                  </svg>
+                            <summary>
+                              <span>{category}</span>
+                              <span>
+                                {money(
+                                  categoryIncomes.reduce(
+                                    (total, income) =>
+                                      total + Number(income.amount),
+                                    0,
+                                  ),
+                                )}
+                              </span>
+                            </summary>
+                            <ul className="income-items">
+                              {categoryIncomes.map((income) => (
+                                <li className="income-item" key={income.id}>
+                                  <div className="income-item-heading">
+                                    <span>{dateLabel(income.date)}</span>
+                                    <strong>{money(income.amount)}</strong>
+                                  </div>
+                                  {income.description && (
+                                    <p className="income-item-description">
+                                      {income.description}
+                                    </p>
+                                  )}
+                                  <div className="income-item-actions">
+                                    <EditButton
+                                      title={`Edit ${income.category}`}
+                                    >
+                                      <ActionForm
+                                        action={updateTransaction.bind(
+                                          null,
+                                          income.id,
+                                        )}
+                                        submit="Save changes"
+                                      >
+                                        <label>
+                                          Category
+                                          <input
+                                            name="category"
+                                            defaultValue={income.category}
+                                            minLength={2}
+                                            required
+                                          />
+                                        </label>
+                                        <div className="grid">
+                                          <label>
+                                            Amount
+                                            <CurrencyInput
+                                              name="amount"
+                                              type="number"
+                                              step="0.01"
+                                              min="0.01"
+                                              defaultValue={income.amount}
+                                              required
+                                            />
+                                          </label>
+                                          <label>
+                                            Date
+                                            <input
+                                              name="date"
+                                              type="date"
+                                              defaultValue={income.date}
+                                              required
+                                            />
+                                          </label>
+                                        </div>
+                                        <label>
+                                          Description
+                                          <input
+                                            name="description"
+                                            defaultValue={
+                                              income.description ?? ""
+                                            }
+                                          />
+                                        </label>
+                                        <CurrentPasswordField />
+                                      </ActionForm>
+                                    </EditButton>
+                                    {me.role === "admin" && (
+                                      <DeleteButton
+                                        action={deleteTransaction.bind(
+                                          null,
+                                          income.id,
+                                        )}
+                                        what={`income "${income.category}"`}
+                                      />
+                                    )}
+                                  </div>
+                                </li>
+                              ))}
+                            </ul>
+                          </details>
+                        ))}
+                    </div>
+                  )}
                 </div>
-              )}
-              <div className="income-source-share" data-expandable-graph>
-                <div className="graph-card-heading">
+              </>
+            }
+          >
+            <div className="income-overview">
+              <div className="income-metrics">
+                <section className="income-total-card" aria-label="Total income">
+                  <span>Total income</span>
+                  <strong>{money(summary.income)}</strong>
+                  <small>All recorded income</small>
+                </section>
+                <section
+                  className="income-total-card"
+                  aria-label="Average daily income"
+                >
+                  <span>Daily average income</span>
+                  <strong>{money(averageDailyIncome)}</strong>
+                  <small>
+                    {incomeCalendarDays
+                      ? `Across ${incomeCalendarDays} calendar ${incomeCalendarDays === 1 ? "day" : "days"} since first income`
+                      : "No income recorded yet"}
+                  </small>
+                </section>
+                <section
+                  className="income-total-card"
+                  aria-label="Average monthly income"
+                >
+                  <span>Monthly average income</span>
+                  <strong>{money(averageMonthlyIncome)}</strong>
+                  <small>
+                    {incomeCalendarMonths
+                      ? `Across ${incomeCalendarMonths} calendar ${incomeCalendarMonths === 1 ? "month" : "months"} since first income`
+                      : "No income recorded yet"}
+                  </small>
+                </section>
+                <section
+                  className="income-total-card"
+                  aria-label="Average annual income"
+                >
+                  <span>Annual average income</span>
+                  <strong>{money(averageAnnualIncome)}</strong>
+                  <small>
+                    {incomeCalendarYears
+                      ? `Across ${incomeCalendarYears} calendar ${incomeCalendarYears === 1 ? "year" : "years"} since first income`
+                      : "No income recorded yet"}
+                  </small>
+                </section>
+              </div>
+              <section
+                className="income-monthly-panel"
+                aria-labelledby="income-monthly-title"
+                data-expandable-graph
+              >
+                <div className="trend-heading graph-card-heading">
                   <div>
-                    <p className="eyebrow">INCOME MIX</p>
-                    <h3>Share by source</h3>
-                    {incomeCategorySlices.length > 0 && (
-                      <p className="income-source-insight">
-                        Top source:{" "}
-                        <strong>{incomeCategorySlices[0].category}</strong> (
-                        {incomeCategorySlices[0].share.toFixed(1)}% of income)
-                      </p>
-                    )}
+                    <p className="eyebrow">INCOME TREND</p>
+                    <h2 id="income-monthly-title">Monthly income</h2>
                   </div>
                   <GraphExpandButton />
                 </div>
-                {incomeCategorySlices.length === 0 ? (
-                  <p className="empty">No income sources to compare yet.</p>
+                {incomePoints.length === 0 ? (
+                  <p className="empty">No income has been recorded yet.</p>
                 ) : (
-                  <div className="income-source-chart">
-                    <div
-                      className="income-source-donut"
+                  <div className="trend-chart-scroll">
+                    <svg
+                      className="trend-chart income-monthly-chart"
+                      viewBox={`0 0 ${incomeChart.width} ${incomeChart.height}`}
                       role="img"
-                      aria-label={`Income by source: ${incomeCategorySlices
-                        .map(
-                          ({ category, share }) =>
-                            `${category} ${share.toFixed(1)}%`,
-                        )
-                        .join(", ")}`}
-                      style={{ background: incomeCategoryDonut }}
+                      aria-labelledby="income-monthly-title"
+                      aria-describedby="income-monthly-description"
                     >
-                      <span>
-                        <strong>{money(incomeCategoryTotal)}</strong>
-                        <small>Total</small>
-                      </span>
-                    </div>
-                    <ul className="income-source-legend">
-                      {incomeCategorySlices.map(
-                        ({ category, total, share, color }) => (
-                          <li key={category}>
-                            <span className="income-source-label">
-                              <span
-                                className="income-source-swatch"
-                                style={{ backgroundColor: color }}
-                                aria-hidden="true"
-                              />
-                              <span>{category}</span>
-                            </span>
-                            <strong>{money(total)}</strong>
-                            <span>{share.toFixed(1)}%</span>
-                          </li>
-                        ),
+                      <desc id="income-monthly-description">
+                        Monthly income totals for the most recent months with
+                        recorded transactions.
+                      </desc>
+                      {[0, 0.5, 1].map((fraction) => {
+                        const y =
+                          incomeChart.top + incomePlotHeight * (1 - fraction);
+                        return (
+                          <g key={fraction} className="trend-gridline">
+                            <line
+                              x1={incomeChart.left}
+                              x2={incomeChart.width - incomeChart.right}
+                              y1={y}
+                              y2={y}
+                            />
+                            <text
+                              x={incomeChart.left - 10}
+                              y={y + 4}
+                              textAnchor="end"
+                            >
+                              {formatChartAmount(incomeChartMax * fraction)}
+                            </text>
+                          </g>
+                        );
+                      })}
+                      {incomePoints.length > 1 && (
+                        <path className="income-line" d={incomeLine} />
                       )}
-                    </ul>
+                      {incomePoints.map(({ month, income, x, y }) => (
+                        <g key={month}>
+                          <circle
+                            className="income-point"
+                            cx={x}
+                            cy={y}
+                            r="4"
+                            tabIndex={0}
+                            aria-label={`${month}: ${money(income)} income`}
+                          />
+                          <text
+                            className="trend-day"
+                            x={x}
+                            y={incomeChart.height - 12}
+                            textAnchor="middle"
+                          >
+                            {new Intl.DateTimeFormat("en", {
+                              month: "short",
+                            }).format(new Date(`${month}-01T12:00:00`))}
+                          </text>
+                        </g>
+                      ))}
+                    </svg>
                   </div>
                 )}
-              </div>
-            </section>
-            <section
-              className="income-category-panel"
-              aria-labelledby="income-category-title"
-              data-expandable-graph
-            >
-              <div className="graph-card-heading">
-                <div>
-                  <p className="eyebrow">INCOME SOURCES</p>
-                  <h2 id="income-category-title">Income by category</h2>
-                </div>
-                <GraphExpandButton />
-              </div>
-              {summary.incomeByCategory.length === 0 ? (
-                <p className="empty">No income has been recorded yet.</p>
-              ) : (
-                <ol className="income-category-chart">
-                  {summary.incomeByCategory.map(({ category, total }) => (
-                    <li key={category} className="income-category-row">
-                      <span className="income-category-name">{category}</span>
-                      <span
-                        className="income-category-track"
-                        role="progressbar"
-                        aria-label={`${category} income`}
-                        aria-valuemin={0}
-                        aria-valuemax={incomeCategoryMax}
-                        aria-valuenow={total}
+                <div className="income-source-share" data-expandable-graph>
+                  <div className="graph-card-heading">
+                    <div>
+                      <p className="eyebrow">INCOME MIX</p>
+                      <h3>Share by source</h3>
+                      {incomeCategorySlices.length > 0 && (
+                        <p className="income-source-insight">
+                          Top source:{" "}
+                          <strong>{incomeCategorySlices[0].category}</strong> (
+                          {incomeCategorySlices[0].share.toFixed(1)}% of income)
+                        </p>
+                      )}
+                    </div>
+                    <GraphExpandButton />
+                  </div>
+                  {incomeCategorySlices.length === 0 ? (
+                    <p className="empty">No income sources to compare yet.</p>
+                  ) : (
+                    <div className="income-source-chart">
+                      <div
+                        className="income-source-donut"
+                        role="img"
+                        aria-label={`Income by source: ${incomeCategorySlices
+                          .map(
+                            ({ category, share }) =>
+                              `${category} ${share.toFixed(1)}%`,
+                          )
+                          .join(", ")}`}
+                        style={{ background: incomeCategoryDonut }}
                       >
+                        <span>
+                          <strong>{money(incomeCategoryTotal)}</strong>
+                          <small>Total</small>
+                        </span>
+                      </div>
+                      <ul className="income-source-legend">
+                        {incomeCategorySlices.map(
+                          ({ category, total, share, color }) => (
+                            <li key={category}>
+                              <span className="income-source-label">
+                                <span
+                                  className="income-source-swatch"
+                                  style={{ backgroundColor: color }}
+                                  aria-hidden="true"
+                                />
+                                <span>{category}</span>
+                              </span>
+                              <strong>{money(total)}</strong>
+                              <span>{share.toFixed(1)}%</span>
+                            </li>
+                          ),
+                        )}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              </section>
+              <section
+                className="income-category-panel"
+                aria-labelledby="income-category-title"
+                data-expandable-graph
+              >
+                <div className="graph-card-heading">
+                  <div>
+                    <p className="eyebrow">INCOME SOURCES</p>
+                    <h2 id="income-category-title">Income by category</h2>
+                  </div>
+                  <GraphExpandButton />
+                </div>
+                {summary.incomeByCategory.length === 0 ? (
+                  <p className="empty">No income has been recorded yet.</p>
+                ) : (
+                  <ol className="income-category-chart">
+                    {summary.incomeByCategory.map(({ category, total }) => (
+                      <li key={category} className="income-category-row">
+                        <span className="income-category-name">{category}</span>
                         <span
-                          className="income-category-fill"
-                          style={{
-                            width: `${(total / incomeCategoryMax) * 100}%`,
-                          }}
-                        />
-                      </span>
-                      <strong>{money(total)}</strong>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </section>
-          </div>
+                          className="income-category-track"
+                          role="progressbar"
+                          aria-label={`${category} income`}
+                          aria-valuemin={0}
+                          aria-valuemax={incomeCategoryMax}
+                          aria-valuenow={total}
+                        >
+                          <span
+                            className="income-category-fill"
+                            style={{
+                              width: `${(total / incomeCategoryMax) * 100}%`,
+                            }}
+                          />
+                        </span>
+                        <strong>{money(total)}</strong>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </section>
+            </div>
+          </IncomeTabs>
         </section>
         <section
           className="scroll-mt-8 rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-5 pb-5 pt-0 shadow-sm sm:px-7 sm:pb-7"

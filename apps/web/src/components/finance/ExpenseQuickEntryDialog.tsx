@@ -13,7 +13,7 @@ export function ExpenseQuickEntryDialog({ date }: { date: string }) {
   return (
     <>
       <button
-        className="btn expense-quick-entry-button"
+        className="btn plus-icon-button"
         type="button"
         aria-haspopup="dialog"
         aria-controls={dialogId}

@@ -490,9 +490,9 @@ textarea { min-height: 7rem; resize: vertical; }
 .check input, label.inline input { width: auto; }
 .btn { font: inherit; background: var(--button-bg); color: var(--primary-ink); border: 1px solid transparent; border-radius: .65rem; padding: .55rem 1rem; cursor: pointer; justify-self: start; box-shadow: 0 2px 6px color-mix(in srgb, var(--ink) 10%, transparent); transition: background .18s, box-shadow .18s, transform .18s; }
 .btn:hover:not(:disabled) { background: var(--button-hover); box-shadow: 0 4px 12px color-mix(in srgb, var(--ink) 14%, transparent); transform: translateY(-1px); }
-.btn.expense-quick-entry-button { display: grid; width: 4.5rem; height: 4.5rem; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 1.25rem; background: var(--surface); color: var(--ink); box-shadow: none; }
-.btn.expense-quick-entry-button:hover:not(:disabled) { background: var(--bg); box-shadow: none; transform: none; }
-.expense-quick-entry-button svg { width: 1.5rem; height: 1.5rem; }
+.btn.plus-icon-button { display: grid; width: 4.5rem; height: 4.5rem; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 1.25rem; background: var(--surface); color: var(--ink); box-shadow: none; }
+.btn.plus-icon-button:hover:not(:disabled) { background: var(--bg); box-shadow: none; transform: none; }
+.plus-icon-button svg { width: 1.5rem; height: 1.5rem; }
 .btn.btn-secondary { border-color: color-mix(in srgb, var(--button-bg) 28%, var(--line)); background: var(--surface); color: var(--button-bg); box-shadow: none; }
 .btn.btn-secondary:hover:not(:disabled) { background: color-mix(in srgb, var(--button-bg) 8%, var(--surface)); box-shadow: none; }
 .btn:disabled { opacity: .6; cursor: progress; }
@@ -1443,12 +1443,24 @@ textarea { min-height: 7rem; resize: vertical; }
 .expense-amount { color: var(--bad); font-weight: 600; }
 .muted-cell { color: var(--muted); }
 .income-panel summary { cursor: pointer; }
-.income-toggle { font-weight: 600; }
-.income-content { padding-top: 1.25rem; }
+.income-section-tabs { min-width: 0; }
+.income-tab-list { display: flex; gap: .35rem; overflow-x: auto; border-bottom: 1px solid var(--line); }
+.income-tab-list button { display: inline-flex; min-height: 2.8rem; flex: 0 0 auto; align-items: center; padding: .65rem 1rem; border: 1px solid transparent; border-bottom: 2px solid transparent; border-radius: .7rem .7rem 0 0; background: transparent; color: var(--muted); font: inherit; font-size: .9rem; font-weight: 650; white-space: nowrap; cursor: pointer; }
+.income-tab-list button:hover { background: color-mix(in srgb, var(--primary) 5%, var(--surface)); color: var(--ink); }
+.income-tab-list button[aria-selected="true"] { border-color: color-mix(in srgb, var(--primary) 16%, var(--line)); border-bottom-color: var(--primary); background: color-mix(in srgb, var(--primary) 5%, var(--surface)); color: var(--primary); }
+.income-tab-list button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.income-tab-panel { min-width: 0; margin-top: 1rem; padding: 1rem; border: 1px solid var(--line); border-radius: 1rem; background: color-mix(in srgb, var(--primary) 3%, var(--surface)); }
+.income-tab-panel[hidden] { display: none; }
+.income-tab-panel .income-content { padding-top: 0; }
+.income-sources-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.income-sources-actions { display: flex; flex: 0 0 auto; align-items: center; gap: .65rem; }
+.income-sources-label { margin: 0; color: var(--ink); font-weight: 600; }
 .income-content .stack { gap: 1rem; }
-.income-record-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-.income-record-grid > details, .income-manage { min-width: 0; padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: color-mix(in srgb, var(--primary) 3%, var(--surface)); }
-.income-manage > .income-content { max-height: 34rem; overflow-y: auto; }
+.income-manage-actions { display: flex; justify-content: flex-end; margin-bottom: .5rem; }
+.income-tab-panel-manage > .income-content { max-height: 34rem; overflow-y: auto; }
+.income-tab-panel-manage.graph-card-expanded > .income-content { max-height: none; overflow: visible; }
+.income-sources-heading .plus-icon-button { width: 2.5rem; height: 2.5rem; flex: 0 0 auto; border-radius: .65rem; }
+.income-sources-heading .plus-icon-button svg { width: 1.2rem; height: 1.2rem; }
 .income-groups { display: grid; gap: .65rem; }
 .income-category-group { overflow: hidden; border: 1px solid var(--line); border-radius: .6rem; background: var(--surface); }
 .income-category-group > summary { display: flex; justify-content: space-between; gap: .75rem; padding: .7rem .8rem; font-weight: 600; }
@@ -1468,13 +1480,16 @@ textarea { min-height: 7rem; resize: vertical; }
 .income-export-actions .btn { width: auto; font-size: .85rem; }
 .income-export-actions .btn-secondary { border: 1px solid color-mix(in srgb, var(--button-bg) 28%, var(--line)); background: var(--surface); color: var(--button-bg); }
 .income-export-actions .btn-secondary:hover:not(:disabled) { background: color-mix(in srgb, var(--button-bg) 8%, var(--surface)); }
-.income-overview { display: grid; grid-template-columns: minmax(14rem, .8fr) minmax(0, 2fr); align-items: stretch; gap: 1rem; margin-top: 1.5rem; }
-.income-metrics { display: grid; gap: 1rem; }
-.income-total-card, .income-monthly-panel { padding: 1.25rem; border: 1px solid var(--line); border-radius: var(--radius); background: color-mix(in srgb, var(--primary) 4%, var(--surface)); }
-.income-total-card { display: grid; align-content: center; gap: .45rem; }
-.income-total-card > span, .income-total-card > small { color: var(--muted); }
-.income-total-card > strong { color: var(--primary); font-family: var(--font-display), system-ui, sans-serif; font-size: clamp(1.6rem, 3vw, 2.25rem); font-variant-numeric: tabular-nums; }
-.income-monthly-panel { min-width: 0; background: var(--surface); }
+.income-overview { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 2fr); align-items: start; gap: 1.1rem; margin-top: 1.5rem; }
+.income-metrics { display: grid; min-width: 0; align-content: start; gap: .85rem; }
+.income-total-card, .income-monthly-panel { padding: 1.25rem; border: 1px solid color-mix(in srgb, var(--primary) 14%, var(--line)); border-radius: 1rem; background: color-mix(in srgb, var(--primary) 4%, var(--surface)); box-shadow: 0 8px 24px color-mix(in srgb, var(--ink) 5%, transparent); }
+.income-total-card { position: relative; display: grid; min-width: 0; min-height: 9rem; align-content: center; gap: .45rem; overflow: hidden; padding-left: 1.45rem; background: linear-gradient(145deg, color-mix(in srgb, var(--chart-color) 8%, var(--surface)), var(--surface) 78%); transition: transform .18s ease, box-shadow .18s ease; }
+.income-total-card::before { position: absolute; inset: .85rem auto .85rem 0; width: 4px; border-radius: 0 999px 999px 0; background: var(--chart-color); content: ""; }
+.income-total-card:hover { transform: translateY(-2px); box-shadow: 0 12px 28px color-mix(in srgb, var(--ink) 9%, transparent); }
+.income-total-card > span { color: var(--muted); font-size: .9rem; font-weight: 650; letter-spacing: .01em; }
+.income-total-card > small { color: var(--muted); font-size: .8rem; line-height: 1.45; }
+.income-total-card > strong { min-width: 0; color: var(--primary); font-family: var(--font-display), system-ui, sans-serif; font-size: clamp(1.25rem, 2.1vw, 1.9rem); font-variant-numeric: tabular-nums; line-height: 1.2; letter-spacing: -.025em; overflow-wrap: anywhere; }
+.income-monthly-panel { min-width: 0; background: linear-gradient(155deg, var(--surface), color-mix(in srgb, var(--primary) 3%, var(--surface))); }
 .income-monthly-panel h2 { margin: 0; }
 .income-monthly-panel .trend-chart-scroll { margin-top: .5rem; }
 .income-monthly-chart { min-width: 36rem; }
@@ -1519,7 +1534,6 @@ textarea { min-height: 7rem; resize: vertical; }
   .profile-details > div { grid-template-columns: minmax(6.5rem, .7fr) minmax(0, 1.3fr); gap: .75rem; }
   .finance-page { gap: 1rem; }
   .finance-layout, .user-management-layout { grid-template-columns: 1fr; }
-  .income-record-grid { grid-template-columns: 1fr; }
   .income-overview { grid-template-columns: 1fr; }
   .income-source-chart { grid-template-columns: minmax(7rem, .7fr) minmax(0, 1.3fr); gap: .75rem; }
   .income-source-donut { width: min(100%, 8rem); }
