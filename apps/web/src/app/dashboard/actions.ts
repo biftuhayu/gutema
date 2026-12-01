@@ -190,6 +190,88 @@ export async function recordDebtPayment(id: number, _: FormState, f: FormData) {
 export async function deleteDebt(id: number, _: FormState, formData: FormData) {
   return deleteWithPassword(`/finance/debts/${id}`, formData, '/dashboard/finance');
 }
+export async function createInvestment(_: FormState, f: FormData) {
+  return run('/finance/investments', 'POST', {
+    title: str(f, 'title'),
+    type: str(f, 'type'),
+    provider: String(f.get('provider') ?? '').trim() || null,
+    investedAmount: num(f, 'investedAmount'),
+    currentValue: num(f, 'currentValue'),
+    startDate: str(f, 'startDate'),
+    targetDate: String(f.get('targetDate') ?? '').trim() || null,
+    status: str(f, 'status') ?? 'active',
+    description: String(f.get('description') ?? '').trim() || null,
+  }, '/dashboard/finance');
+}
+export async function updateInvestment(id: number, _: FormState, f: FormData) {
+  const passwordError = await verifyCurrentPassword(f);
+  if (passwordError) return passwordError;
+  return run(`/finance/investments/${id}`, 'PATCH', {
+    title: str(f, 'title'),
+    type: str(f, 'type'),
+    provider: String(f.get('provider') ?? '').trim() || null,
+    investedAmount: num(f, 'investedAmount'),
+    currentValue: num(f, 'currentValue'),
+    startDate: str(f, 'startDate'),
+    targetDate: String(f.get('targetDate') ?? '').trim() || null,
+    status: str(f, 'status'),
+    description: String(f.get('description') ?? '').trim() || null,
+  }, '/dashboard/finance');
+}
+export async function deleteInvestment(
+  id: number,
+  _: FormState,
+  formData: FormData,
+) {
+  return deleteWithPassword(
+    `/finance/investments/${id}`,
+    formData,
+    '/dashboard/finance',
+  );
+}
+export async function createBusinessInitiative(_: FormState, f: FormData) {
+  return run('/finance/business-initiatives', 'POST', {
+    title: str(f, 'title'),
+    sector: str(f, 'sector'),
+    location: String(f.get('location') ?? '').trim() || null,
+    capitalInvested: num(f, 'capitalInvested'),
+    revenueToDate: num(f, 'revenueToDate'),
+    operatingCosts: num(f, 'operatingCosts'),
+    startDate: str(f, 'startDate'),
+    status: str(f, 'status') ?? 'planned',
+    description: String(f.get('description') ?? '').trim() || null,
+  }, '/dashboard/finance');
+}
+export async function updateBusinessInitiative(
+  id: number,
+  _: FormState,
+  f: FormData,
+) {
+  const passwordError = await verifyCurrentPassword(f);
+  if (passwordError) return passwordError;
+  return run(`/finance/business-initiatives/${id}`, 'PATCH', {
+    title: str(f, 'title'),
+    sector: str(f, 'sector'),
+    location: String(f.get('location') ?? '').trim() || null,
+    capitalInvested: num(f, 'capitalInvested'),
+    revenueToDate: num(f, 'revenueToDate'),
+    operatingCosts: num(f, 'operatingCosts'),
+    startDate: str(f, 'startDate'),
+    status: str(f, 'status'),
+    description: String(f.get('description') ?? '').trim() || null,
+  }, '/dashboard/finance');
+}
+export async function deleteBusinessInitiative(
+  id: number,
+  _: FormState,
+  formData: FormData,
+) {
+  return deleteWithPassword(
+    `/finance/business-initiatives/${id}`,
+    formData,
+    '/dashboard/finance',
+  );
+}
 export async function createExpense(_: FormState, f: FormData) {
   return run('/finance/transactions', 'POST', {
     type: 'expense', category: str(f, 'category'), amount: num(f, 'amount'),

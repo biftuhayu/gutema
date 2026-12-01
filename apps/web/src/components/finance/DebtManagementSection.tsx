@@ -31,7 +31,8 @@ function DebtRecord({
   today: string;
   isAdmin: boolean;
 }) {
-  const counterpartyLabel = debt.direction === "borrowed" ? "Lender" : "Borrower";
+  const counterpartyLabel =
+    debt.direction === "borrowed" ? "Lender" : "Borrower";
   const settled = Number(debt.balance) === 0;
 
   return (
@@ -157,7 +158,9 @@ function DebtRecord({
       {(debt.annualInterestRate !== null || debt.description) && (
         <div className="mt-3 space-y-1 text-sm text-[var(--muted)]">
           {debt.annualInterestRate !== null && (
-            <p>Annual interest: {Number(debt.annualInterestRate).toFixed(2)}%</p>
+            <p>
+              Annual interest: {Number(debt.annualInterestRate).toFixed(2)}%
+            </p>
           )}
           {debt.description && <p>{debt.description}</p>}
         </div>
@@ -298,14 +301,8 @@ export function DebtManagementSection({
       className="scroll-mt-8 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-sm sm:p-7"
       aria-label="Debt management"
     >
-      <p className="eyebrow">FINANCIAL TRACKING</p>
-      <div className="mt-2">
-        <h2 className="text-2xl font-bold tracking-tight">Debt management</h2>
-        <p className="mt-2 max-w-3xl text-sm text-[var(--muted)]">
-          Keep track of loans and repayments, whether you owe money or someone
-          owes you.
-        </p>
-      </div>
+      <p className="eyebrow">DEBT MANAGEMENT</p>
+
       <DebtManagementTabs
         overview={
           <div className="space-y-6">

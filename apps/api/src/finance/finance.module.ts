@@ -7,9 +7,17 @@ import { CrudService } from '../common/crud.service';
 import { Roles } from '../common/decorators';
 import { getImageMimeType } from '../common/image.util';
 import { Role } from '../common/roles';
-import { CreateDebtDto, CreateDebtPaymentDto, CreateOtherSavingDto, CreateSavingsContributionDto, CreateSavingsGoalDto, CreateTransactionDto, UpdateDebtDto, UpdateOtherSavingDto, UpdateSavingsAccountDto, UpdateSavingsContributionMonthDto, UpdateSavingsGoalDto, UpdateTransactionDto } from './finance.dto';
+import { CreateBusinessInitiativeDto, CreateDebtDto, CreateDebtPaymentDto, CreateInvestmentDto, CreateOtherSavingDto, CreateSavingsContributionDto, CreateSavingsGoalDto, CreateTransactionDto, UpdateBusinessInitiativeDto, UpdateDebtDto, UpdateInvestmentDto, UpdateOtherSavingDto, UpdateSavingsAccountDto, UpdateSavingsContributionMonthDto, UpdateSavingsGoalDto, UpdateTransactionDto } from './finance.dto';
 import { Debt } from './debt.entity';
 import { DebtPayment } from './debt-payment.entity';
+import {
+  InvestmentInitiative,
+  InvestmentStatus,
+} from './investment-initiative.entity';
+import {
+  BusinessInitiative,
+  BusinessStatus,
+} from './business-initiative.entity';
 import { SavingsContribution, SavingsDatePrecision } from './savings-contribution.entity';
 import { OtherSaving } from './other-saving.entity';
 import { SavingsGoal } from './savings-goal.entity';
@@ -23,8 +31,145 @@ export class FinanceService extends CrudService<Transaction> {
     @InjectRepository(OtherSaving) private otherSavingsRepo: Repository<OtherSaving>,
     @InjectRepository(SavingsContribution) private contributionsRepo: Repository<SavingsContribution>,
     @InjectRepository(Debt) private debtsRepo: Repository<Debt>,
+    @InjectRepository(InvestmentInitiative) private investmentsRepo: Repository<InvestmentInitiative>,
+    @InjectRepository(BusinessInitiative) private businessInitiativesRepo: Repository<BusinessInitiative>,
   ) {
     super(repo);
+  }
+
+  listBusinessInitiatives() {
+    return this.businessInitiativesRepo.find({
+      order: { startDate: 'DESC', id: 'DESC' },
+    });
+  }
+
+  createBusinessInitiative(
+    data: CreateBusinessInitiativeDto,
+    createdById: number,
+    createdBy: string,
+  ) {
+    return this.businessInitiativesRepo.save(
+      this.businessInitiativesRepo.create({
+        ...data,
+        location: data.location?.trim() || null,
+        status: data.status ?? BusinessStatus.Planned,
+        description: data.description?.trim() || null,
+        createdById,
+        createdBy,
+      }),
+    );
+  }
+
+  async updateBusinessInitiative(
+    id: number,
+    data: UpdateBusinessInitiativeDto,
+  ) {
+    const initiative = await this.businessInitiativesRepo.findOne({
+      where: { id },
+    });
+    if (!initiative) throw new NotFoundException('Business initiative not found');
+
+    if (data.title !== undefined) initiative.title = data.title.trim();
+    if (data.sector !== undefined) initiative.sector = data.sector;
+    if (data.location !== undefined) {
+      initiative.location = data.location?.trim() || null;
+    }
+    if (data.capitalInvested !== undefined) {
+      initiative.capitalInvested = data.capitalInvested;
+    }
+    if (data.revenueToDate !== undefined) {
+      initiative.revenueToDate = data.revenueToDate;
+    }
+    if (data.operatingCosts !== undefined) {
+      initiative.operatingCosts = data.operatingCosts;
+    }
+    if (data.startDate !== undefined) initiative.startDate = data.startDate;
+    if (data.status !== undefined) initiative.status = data.status;
+    if (data.description !== undefined) {
+      initiative.description = data.description?.trim() || null;
+    }
+    return this.businessInitiativesRepo.save(initiative);
+  }
+
+  async removeBusinessInitiative(id: number) {
+    const initiative = await this.businessInitiativesRepo.findOne({
+      where: { id },
+    });
+    if (!initiative) throw new NotFoundException('Business initiative not found');
+    await this.businessInitiativesRepo.remove(initiative);
+    return { deleted: true };
+  }
+
+  listInvestments() {
+    return this.investmentsRepo.find({
+      order: { startDate: 'DESC', id: 'DESC' },
+    });
+  }
+
+  createInvestment(
+    data: CreateInvestmentDto,
+    createdById: number,
+    createdBy: string,
+  ) {
+    this.validateInvestmentDates(data.startDate, data.targetDate ?? undefined);
+    return this.investmentsRepo.save(
+      this.investmentsRepo.create({
+        ...data,
+        provider: data.provider?.trim() || null,
+        currentValue: data.currentValue ?? data.investedAmount,
+        targetDate: data.targetDate || null,
+        status: data.status ?? InvestmentStatus.Active,
+        description: data.description?.trim() || null,
+        createdById,
+        createdBy,
+      }),
+    );
+  }
+
+  async updateInvestment(id: number, data: UpdateInvestmentDto) {
+    const investment = await this.investmentsRepo.findOne({ where: { id } });
+    if (!investment) throw new NotFoundException('Investment not found');
+
+    const startDate = data.startDate ?? investment.startDate;
+    const targetDate =
+      data.targetDate === undefined
+        ? investment.targetDate
+        : data.targetDate || null;
+    this.validateInvestmentDates(startDate, targetDate ?? undefined);
+
+    if (data.title !== undefined) investment.title = data.title.trim();
+    if (data.type !== undefined) investment.type = data.type;
+    if (data.provider !== undefined) {
+      investment.provider = data.provider?.trim() || null;
+    }
+    if (data.investedAmount !== undefined) {
+      investment.investedAmount = data.investedAmount;
+    }
+    if (data.currentValue !== undefined) {
+      investment.currentValue = data.currentValue;
+    }
+    investment.startDate = startDate;
+    investment.targetDate = targetDate;
+    if (data.status !== undefined) investment.status = data.status;
+    if (data.description !== undefined) {
+      investment.description = data.description?.trim() || null;
+    }
+    return this.investmentsRepo.save(investment);
+  }
+
+  async removeInvestment(id: number) {
+    const investment = await this.investmentsRepo.findOne({ where: { id } });
+    if (!investment) throw new NotFoundException('Investment not found');
+    await this.investmentsRepo.remove(investment);
+    return { deleted: true };
+  }
+
+  private validateInvestmentDates(startDate: string, targetDate?: string) {
+    if (targetDate && targetDate < startDate) {
+      throw new BadRequestException(
+        'Expected review date cannot be before the start date',
+      );
+    }
   }
 
   listDebts() {
@@ -558,6 +703,52 @@ export class FinanceController {
 
   @Get('summary') summary() { return this.svc.summary(); }
 
+  @Get('business-initiatives')
+  businessInitiatives() {
+    return this.svc.listBusinessInitiatives();
+  }
+
+  @Post('business-initiatives') @Roles(Role.Admin, Role.Operator)
+  createBusinessInitiative(
+    @Body() dto: CreateBusinessInitiativeDto,
+    @Req() req: any,
+  ) {
+    return this.svc.createBusinessInitiative(dto, req.user.id, req.user.name);
+  }
+
+  @Patch('business-initiatives/:id') @Roles(Role.Admin, Role.Operator)
+  updateBusinessInitiative(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateBusinessInitiativeDto,
+  ) {
+    return this.svc.updateBusinessInitiative(id, dto);
+  }
+
+  @Delete('business-initiatives/:id') @Roles(Role.Admin)
+  removeBusinessInitiative(@Param('id', ParseIntPipe) id: number) {
+    return this.svc.removeBusinessInitiative(id);
+  }
+
+  @Get('investments') investments() { return this.svc.listInvestments(); }
+
+  @Post('investments') @Roles(Role.Admin, Role.Operator)
+  createInvestment(@Body() dto: CreateInvestmentDto, @Req() req: any) {
+    return this.svc.createInvestment(dto, req.user.id, req.user.name);
+  }
+
+  @Patch('investments/:id') @Roles(Role.Admin, Role.Operator)
+  updateInvestment(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateInvestmentDto,
+  ) {
+    return this.svc.updateInvestment(id, dto);
+  }
+
+  @Delete('investments/:id') @Roles(Role.Admin)
+  removeInvestment(@Param('id', ParseIntPipe) id: number) {
+    return this.svc.removeInvestment(id);
+  }
+
   @Get('debts') debts() { return this.svc.listDebts(); }
 
   @Post('debts') @Roles(Role.Admin, Role.Operator)
@@ -714,7 +905,7 @@ export class FinanceController {
 }
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Transaction, SavingsGoal, OtherSaving, SavingsContribution, Debt, DebtPayment])],
+  imports: [TypeOrmModule.forFeature([Transaction, SavingsGoal, OtherSaving, SavingsContribution, Debt, DebtPayment, InvestmentInitiative, BusinessInitiative])],
   controllers: [FinanceController],
   providers: [FinanceService],
 })

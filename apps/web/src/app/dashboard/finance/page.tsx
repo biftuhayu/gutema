@@ -22,7 +22,8 @@ import { IncomeEntryDialog } from "@/components/finance/IncomeEntryDialog";
 import { IncomeTabs } from "@/components/finance/IncomeTabs";
 import { GraphExpandButton } from "@/components/common/GraphExpandButton";
 import { DataExportMenu } from "@/components/common/DataExportMenu";
-import { InvestmentIdeasSection } from "@/components/tours/InvestmentIdeasSection";
+import { InvestmentSection } from "@/components/finance/InvestmentSection";
+import { BusinessSection } from "@/components/finance/BusinessSection";
 import { SavingsAnalysis } from "@/components/savings/SavingsAnalysis";
 import { SavingsAccountLogo } from "@/components/savings/SavingsAccountLogo";
 import { SavingsAccountLogoPicker } from "@/components/savings/SavingsAccountLogoPicker";
@@ -32,6 +33,8 @@ import { SocialActivitiesSection } from "@/components/tours/SocialActivitiesSect
 import { api, getMe, money } from "@/lib/api";
 import type {
   Debt,
+  BusinessInitiative,
+  Investment,
   OtherSaving,
   SavingsContributionMonth,
   SavingsGoal,
@@ -139,6 +142,8 @@ export default async function FinancePage({
     savingsContributions,
     otherSavings,
     debts,
+    investments,
+    businessInitiatives,
   ] = await Promise.all([
     getMe(),
     api<Summary>("/finance/summary"),
@@ -153,6 +158,8 @@ export default async function FinancePage({
     api<SavingsContributionMonth[]>("/finance/savings/analysis"),
     api<OtherSaving[]>("/finance/savings/other"),
     api<Debt[]>("/finance/debts"),
+    api<Investment[]>("/finance/investments"),
+    api<BusinessInitiative[]>("/finance/business-initiatives"),
   ]);
   const totalSaved = savingsGoals.reduce(
     (total, goal) => total + Number(goal.currentAmount),
@@ -1412,15 +1419,8 @@ export default async function FinancePage({
         >
           <SavingsTabs
             plan={
-              <div className="grid items-start gap-6 lg:grid-cols-[minmax(18rem,0.9fr)_minmax(0,1.1fr)]">
-                <div className="flex flex-wrap items-start gap-3 lg:col-start-1 lg:row-start-1">
-                  <AddSavingsDialog
-                    goals={savingsGoals.map(({ id, name }) => ({ id, name }))}
-                  />
-                  <CreateSavingsPlanDialog accounts={savingsGoals} />
-                </div>
-
-                <div className="lg:col-start-2">
+              <div className="savings-plan-layout">
+                <div className="savings-plan-goals">
                   <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
                     <h3 id="saving" className="text-lg font-semibold">
                       Your savings goals
@@ -1642,11 +1642,56 @@ export default async function FinancePage({
                     />
                   )}
                 </div>
+                <aside
+                  className="savings-plan-guide"
+                  aria-labelledby="savings-plan-guide-title"
+                >
+                  <div className="savings-plan-guide-header">
+                    <div>
+                      <p className="eyebrow">SAVINGS ROADMAP</p>
+                      <h3 id="savings-plan-guide-title">
+                        Plan your next goal
+                      </h3>
+                      <p className="savings-plan-guide-copy">
+                        Turn a big goal into a few practical steps you can
+                        track.
+                      </p>
+                    </div>
+                    <CreateSavingsPlanDialog accounts={savingsGoals} />
+                  </div>
+                  <ol className="savings-plan-steps">
+                    <li>
+                      <span aria-hidden="true">1</span>
+                      <p>
+                        <strong>Choose a goal</strong>
+                        Decide what you are saving for.
+                      </p>
+                    </li>
+                    <li>
+                      <span aria-hidden="true">2</span>
+                      <p>
+                        <strong>Set an amount and date</strong>
+                        Pick a target that fits your timeline.
+                      </p>
+                    </li>
+                    <li>
+                      <span aria-hidden="true">3</span>
+                      <p>
+                        <strong>Build the habit</strong>
+                        Add contributions and review progress in Saving
+                        analysis.
+                      </p>
+                    </li>
+                  </ol>
+                </aside>
               </div>
             }
             accounts={
-              <section aria-labelledby="saving-accounts-heading">
-                <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+              <section
+                aria-labelledby="saving-accounts-heading"
+                data-expandable-graph
+              >
+                <div className="savings-accounts-heading mb-5 flex items-start justify-between gap-4">
                   <div>
                     <h3
                       id="saving-accounts-heading"
@@ -1659,44 +1704,45 @@ export default async function FinancePage({
                       progress together.
                     </p>
                   </div>
-                  <div className="flex flex-wrap gap-2 text-sm">
-                    <span className="rounded-full bg-emerald-500/10 px-3 py-1.5 font-medium text-emerald-700 dark:text-emerald-300">
-                      {
-                        savingsGoals.filter(
-                          (goal) => goal.accountStatus === "open",
-                        ).length
-                      }{" "}
-                      open
-                    </span>
-                    <span className="rounded-full bg-slate-500/10 px-3 py-1.5 font-medium text-[var(--muted)]">
-                      {
-                        savingsGoals.filter(
-                          (goal) => goal.accountStatus === "closed",
-                        ).length
-                      }{" "}
-                      closed
-                    </span>
-                    <span className="rounded-full bg-[color-mix(in_srgb,var(--primary)_5%,var(--surface))] px-3 py-1.5 font-medium text-[var(--muted)]">
-                      Other {money(totalOtherSaved)}
-                    </span>
-                    <span className="rounded-full bg-[color-mix(in_srgb,var(--primary)_8%,var(--surface))] px-3 py-1.5 font-semibold text-[var(--ink)]">
-                      {money(totalAllSavings)} total
-                    </span>
+                  <div className="savings-accounts-header-actions">
+                    <GraphExpandButton viewName="savings accounts" />
+                    <AddSavingsAccountDialog />
                   </div>
                 </div>
-                <div className="mb-5">
-                  <AddSavingsAccountDialog />
+                <div className="mb-5 flex flex-wrap gap-2 text-sm">
+                  <span className="rounded-full bg-emerald-500/10 px-3 py-1.5 font-medium text-emerald-700 dark:text-emerald-300">
+                    {
+                      savingsGoals.filter(
+                        (goal) => goal.accountStatus === "open",
+                      ).length
+                    }{" "}
+                    open
+                  </span>
+                  <span className="rounded-full bg-slate-500/10 px-3 py-1.5 font-medium text-[var(--muted)]">
+                    {
+                      savingsGoals.filter(
+                        (goal) => goal.accountStatus === "closed",
+                      ).length
+                    }{" "}
+                    closed
+                  </span>
+                  <span className="rounded-full bg-[color-mix(in_srgb,var(--primary)_5%,var(--surface))] px-3 py-1.5 font-medium text-[var(--muted)]">
+                    Other {money(totalOtherSaved)}
+                  </span>
+                  <span className="rounded-full bg-[color-mix(in_srgb,var(--primary)_8%,var(--surface))] px-3 py-1.5 font-semibold text-[var(--ink)]">
+                    {money(totalAllSavings)} total
+                  </span>
                 </div>
                 {savingsGoals.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-[var(--line)] px-5 py-10 text-center">
                     <p className="mb-1 font-medium">No savings accounts yet</p>
                     <p className="text-sm text-[var(--muted)]">
-                      Use the Add account button above to get started.
+                      Use the plus button above to get started.
                     </p>
                   </div>
                 ) : (
                   <div className="overflow-x-auto rounded-xl border border-[var(--line)]">
-                    <table className="w-full min-w-[980px] border-collapse text-left text-sm">
+                    <table className="savings-account-table w-full min-w-[980px] border-collapse text-left text-sm">
                       <caption className="sr-only">
                         Savings account details and balances
                       </caption>
@@ -1806,7 +1852,11 @@ export default async function FinancePage({
                                 </span>
                               </td>
                               <td className="px-4 py-4">
-                                <div className="flex min-w-52 flex-col items-start gap-2">
+                                <div
+                                  className="savings-account-actions"
+                                  role="group"
+                                  aria-label={`Actions for ${goal.name}`}
+                                >
                                   <EditButton
                                     title={`Edit ${goal.name} savings account`}
                                     dialogClassName="savings-account-edit-dialog"
@@ -1901,17 +1951,31 @@ export default async function FinancePage({
               </section>
             }
             analysis={
-              <section aria-labelledby="saving-analysis-heading">
-                <div className="mb-5">
-                  <h3
-                    id="saving-analysis-heading"
-                    className="text-lg font-semibold"
-                  >
-                    Saving analysis
-                  </h3>
-                  <p className="mt-1 text-sm text-[var(--muted)]">
-                    Progress across all your savings goals.
-                  </p>
+              <section
+                aria-labelledby="saving-analysis-heading"
+                data-expandable-graph
+              >
+                <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <h3
+                      id="saving-analysis-heading"
+                      className="text-lg font-semibold"
+                    >
+                      Saving analysis
+                    </h3>
+                    <p className="mt-1 text-sm text-[var(--muted)]">
+                      Progress across all your savings goals.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <GraphExpandButton viewName="saving analysis" />
+                    <AddSavingsDialog
+                      goals={savingsGoals.map(({ id, name }) => ({
+                        id,
+                        name,
+                      }))}
+                    />
+                  </div>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   <div className="rounded-xl border border-[var(--line)] p-4">
@@ -2031,7 +2095,16 @@ export default async function FinancePage({
           monthLabel={monthLabel}
           isAdmin={me.role === "admin"}
         />
-        <InvestmentIdeasSection />
+        <InvestmentSection
+          investments={investments}
+          today={today}
+          isAdmin={me.role === "admin"}
+        />
+        <BusinessSection
+          initiatives={businessInitiatives}
+          today={today}
+          isAdmin={me.role === "admin"}
+        />
         <DebtManagementSection
           debts={debts}
           today={today}

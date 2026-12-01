@@ -1,7 +1,12 @@
 export function CurrentPasswordField() {
   return (
     <label className="current-password-field">
-      Current password
+      <span>
+        Current password
+        <span className="required-field-marker" aria-hidden="true">
+          *
+        </span>
+      </span>
       <input
         className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
         name="currentPassword"

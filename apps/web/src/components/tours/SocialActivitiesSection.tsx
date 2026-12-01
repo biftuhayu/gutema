@@ -3,10 +3,10 @@ import { DeleteButton, EditButton } from "@/components/common/Buttons";
 import { CurrencyInput } from "@/components/common/CurrencyInput";
 import { CurrentPasswordField } from "@/components/common/CurrentPasswordField";
 import { SavingsPeriodFields } from "@/components/savings/AddSavingsForm";
+import { OtherSavingDialog } from "@/components/tours/OtherSavingDialog";
 import { SocialActivitiesTabs } from "@/components/tours/SocialActivitiesTabs";
 import {
   createExpense,
-  createOtherSaving,
   deleteOtherSaving,
   updateOtherSaving,
 } from "@/app/dashboard/actions";
@@ -112,45 +112,16 @@ export function SocialActivitiesSection({
       <SocialActivitiesTabs
         traditionalSaving={
           <section className="rounded-xl border border-[var(--line)] p-4 sm:p-5">
-          <div className="mb-4">
-            <h3 className="font-semibold">Edir</h3>
-            <p className="mt-1 text-sm text-[var(--muted)]">
-              Record the current balance for an Edir community group. It is
-              included in savings outside your goals.
-            </p>
+          <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3 className="font-semibold">Edir</h3>
+              <p className="mt-1 text-sm text-[var(--muted)]">
+                Record the current balance for an Edir community group. It is
+                included in savings outside your goals.
+              </p>
+            </div>
+            <OtherSavingDialog />
           </div>
-          <ActionForm
-            action={createOtherSaving}
-            submit="Add Edir saving"
-            className="grid gap-3"
-          >
-            <label className="grid gap-1.5 text-sm font-medium">
-              Group or saving name
-              <input
-                name="name"
-                placeholder="Edir group name"
-                minLength={2}
-                maxLength={100}
-                required
-              />
-            </label>
-            <label className="grid gap-1.5 text-sm font-medium">
-              Current amount
-              <CurrencyInput
-                name="amount"
-                type="number"
-                min="0"
-                step="0.01"
-                placeholder="0.00"
-                required
-              />
-            </label>
-            <SavingsPeriodFields />
-            <label className="grid gap-1.5 text-sm font-medium">
-              Note <span className="optional">(optional)</span>
-              <input name="description" maxLength={500} />
-            </label>
-          </ActionForm>
           <section className="mt-5 border-t border-[var(--line)] pt-4">
             <div className="mb-3 flex flex-wrap items-baseline justify-between gap-3">
               <div>
@@ -211,7 +182,7 @@ export function SocialActivitiesSection({
                           {money(Number(saving.amount))}
                         </td>
                         <td className="px-4 py-3">
-                          <div className="flex min-w-52 flex-col items-start gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <EditButton title={`Edit ${saving.name} saving`}>
                               <ActionForm
                                 action={updateOtherSaving.bind(

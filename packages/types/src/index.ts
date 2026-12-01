@@ -245,6 +245,57 @@ export type Debt = {
   createdAt: string;
   payments: DebtPayment[];
 };
+export type InvestmentType =
+  | "business"
+  | "agriculture"
+  | "real_estate"
+  | "stocks"
+  | "bonds"
+  | "cooperative"
+  | "other";
+export type InvestmentStatus = "planned" | "active" | "paused" | "exited";
+export type Investment = {
+  id: number;
+  title: string;
+  type: InvestmentType;
+  provider: string | null;
+  investedAmount: number;
+  currentValue: number;
+  startDate: string;
+  targetDate: string | null;
+  status: InvestmentStatus;
+  description: string | null;
+  createdBy: string;
+  createdById?: number | null;
+  createdAt: string;
+  updatedAt: string;
+};
+export type BusinessSector =
+  | "retail"
+  | "agriculture"
+  | "services"
+  | "manufacturing"
+  | "transport"
+  | "hospitality"
+  | "technology"
+  | "other";
+export type BusinessStatus = "planned" | "active" | "paused" | "closed";
+export type BusinessInitiative = {
+  id: number;
+  title: string;
+  sector: BusinessSector;
+  location: string | null;
+  capitalInvested: number;
+  revenueToDate: number;
+  operatingCosts: number;
+  startDate: string;
+  status: BusinessStatus;
+  description: string | null;
+  createdBy: string;
+  createdById?: number | null;
+  createdAt: string;
+  updatedAt: string;
+};
 export type Summary = {
   income: number;
   expense: number;

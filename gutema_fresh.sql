@@ -161,6 +161,52 @@ CREATE TABLE `debts` (
   `createdAt` datetime(6) NOT NULL DEFAULT current_timestamp(6)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+--
+-- Table structure for table `investment_initiatives`
+--
+
+CREATE TABLE `investment_initiatives` (
+  `id` int(11) NOT NULL,
+  `title` varchar(120) NOT NULL,
+  `type` enum('business','agriculture','real_estate','stocks','bonds','cooperative','other') NOT NULL,
+  `provider` varchar(120) DEFAULT NULL,
+  `investedAmount` decimal(12,2) NOT NULL,
+  `currentValue` decimal(12,2) NOT NULL,
+  `startDate` date NOT NULL,
+  `targetDate` date DEFAULT NULL,
+  `status` enum('planned','active','paused','exited') NOT NULL DEFAULT 'active',
+  `description` varchar(500) DEFAULT NULL,
+  `createdById` int(11) DEFAULT NULL,
+  `createdBy` varchar(255) NOT NULL DEFAULT '',
+  `createdAt` datetime(6) NOT NULL DEFAULT current_timestamp(6),
+  `updatedAt` datetime(6) NOT NULL DEFAULT current_timestamp(6) ON UPDATE current_timestamp(6),
+  PRIMARY KEY (`id`),
+  KEY `IDX_investment_initiatives_startDate` (`startDate`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Table structure for table `business_initiatives`
+--
+
+CREATE TABLE `business_initiatives` (
+  `id` int(11) NOT NULL,
+  `title` varchar(120) NOT NULL,
+  `sector` enum('retail','agriculture','services','manufacturing','transport','hospitality','technology','other') NOT NULL,
+  `location` varchar(160) DEFAULT NULL,
+  `capitalInvested` decimal(12,2) NOT NULL,
+  `revenueToDate` decimal(12,2) NOT NULL,
+  `operatingCosts` decimal(12,2) NOT NULL,
+  `startDate` date NOT NULL,
+  `status` enum('planned','active','paused','closed') NOT NULL DEFAULT 'planned',
+  `description` varchar(500) DEFAULT NULL,
+  `createdById` int(11) DEFAULT NULL,
+  `createdBy` varchar(255) NOT NULL DEFAULT '',
+  `createdAt` datetime(6) NOT NULL DEFAULT current_timestamp(6),
+  `updatedAt` datetime(6) NOT NULL DEFAULT current_timestamp(6) ON UPDATE current_timestamp(6),
+  PRIMARY KEY (`id`),
+  KEY `IDX_business_initiatives_startDate` (`startDate`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 -- --------------------------------------------------------
 
 --
@@ -2065,6 +2111,18 @@ ALTER TABLE `blog_slider_photos`
 -- AUTO_INCREMENT for table `debts`
 --
 ALTER TABLE `debts`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `investment_initiatives`
+--
+ALTER TABLE `investment_initiatives`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `business_initiatives`
+--
+ALTER TABLE `business_initiatives`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --

@@ -4,6 +4,8 @@ import { DebtDirection } from './debt.entity';
 import { SavingsAccountStatus, SavingsLogoFit, SavingsLogoScale } from './savings-goal.entity';
 import { SavingsDatePrecision } from './savings-contribution.entity';
 import { TxType } from './transaction.entity';
+import { InvestmentStatus, InvestmentType } from './investment-initiative.entity';
+import { BusinessSector, BusinessStatus } from './business-initiative.entity';
 
 export class CreateOtherSavingDto {
   @IsString() @MinLength(2) @MaxLength(120) name: string;
@@ -96,3 +98,33 @@ export class CreateDebtPaymentDto {
   @IsDateString() date: string;
   @IsOptional() @IsString() @MaxLength(500) note?: string | null;
 }
+
+export class CreateInvestmentDto {
+  @IsString() @MinLength(2) @MaxLength(120) title: string;
+  @IsEnum(InvestmentType) type: InvestmentType;
+  @IsOptional() @IsString() @MaxLength(120) provider?: string | null;
+  @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) @Max(9999999999.99) investedAmount: number;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) @Max(9999999999.99) currentValue?: number;
+  @IsDateString() startDate: string;
+  @IsOptional() @IsDateString() targetDate?: string | null;
+  @IsOptional() @IsEnum(InvestmentStatus) status?: InvestmentStatus;
+  @IsOptional() @IsString() @MaxLength(500) description?: string | null;
+}
+
+export class UpdateInvestmentDto extends PartialType(CreateInvestmentDto) {}
+
+export class CreateBusinessInitiativeDto {
+  @IsString() @MinLength(2) @MaxLength(120) title: string;
+  @IsEnum(BusinessSector) sector: BusinessSector;
+  @IsOptional() @IsString() @MaxLength(160) location?: string | null;
+  @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) @Max(9999999999.99) capitalInvested: number;
+  @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) @Max(9999999999.99) revenueToDate: number;
+  @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) @Max(9999999999.99) operatingCosts: number;
+  @IsDateString() startDate: string;
+  @IsOptional() @IsEnum(BusinessStatus) status?: BusinessStatus;
+  @IsOptional() @IsString() @MaxLength(500) description?: string | null;
+}
+
+export class UpdateBusinessInitiativeDto extends PartialType(
+  CreateBusinessInitiativeDto,
+) {}

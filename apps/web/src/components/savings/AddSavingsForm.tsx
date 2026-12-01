@@ -103,10 +103,12 @@ export function AddSavingsAccountDialog() {
   return (
     <>
       <button
-        className="btn flex w-fit items-center gap-2"
+        className="btn plus-icon-button savings-account-add-button"
         type="button"
         aria-haspopup="dialog"
         aria-controls={dialogId}
+        aria-label="Add account"
+        title="Add account"
         onClick={() => dialogRef.current?.showModal()}
       >
         <svg
@@ -122,7 +124,6 @@ export function AddSavingsAccountDialog() {
             strokeLinecap="round"
           />
         </svg>
-        Add account
       </button>
       <dialog
         ref={dialogRef}
@@ -230,18 +231,15 @@ export function AddSavingsDialog({ goals }: { goals: GoalOption[] }) {
   return (
     <div>
       <button
-        className="btn flex w-fit items-center gap-2"
+        className="btn plus-icon-button saving-analysis-add-button"
         type="button"
         aria-haspopup="dialog"
         aria-controls={dialogId}
+        aria-label="Add saving"
+        title="Add saving"
         onClick={() => dialogRef.current?.showModal()}
       >
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          className="size-4"
-          aria-hidden="true"
-        >
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path
             d="M12 5v14M5 12h14"
             stroke="currentColor"
@@ -249,7 +247,6 @@ export function AddSavingsDialog({ goals }: { goals: GoalOption[] }) {
             strokeLinecap="round"
           />
         </svg>
-        Add saving
       </button>
       <dialog
         ref={dialogRef}
@@ -306,18 +303,15 @@ export function CreateSavingsPlanDialog({
   return (
     <>
       <button
-        className="btn flex w-fit items-center gap-2"
+        className="btn plus-icon-button savings-plan-add-button"
         type="button"
         aria-haspopup="dialog"
         aria-controls={dialogId}
+        aria-label="Add savings plan"
+        title="Add savings plan"
         onClick={() => dialogRef.current?.showModal()}
       >
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          className="size-4"
-          aria-hidden="true"
-        >
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path
             d="M12 5v14M5 12h14"
             stroke="currentColor"
@@ -325,7 +319,6 @@ export function CreateSavingsPlanDialog({
             strokeLinecap="round"
           />
         </svg>
-        Add savings plan
       </button>
       <dialog
         ref={dialogRef}
@@ -360,10 +353,16 @@ export function CreateSavingsPlanDialog({
           {selectedAccount ? (
             <>
               <label className="mb-4 grid gap-1.5 text-sm font-medium">
-                Goal name
+                <span>
+                  Goal name
+                  <span className="required-field-marker" aria-hidden="true">
+                    *
+                  </span>
+                </span>
                 <select
                   className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
                   value={selectedAccount.id}
+                  required
                   onChange={(event) =>
                     setAccountId(Number(event.currentTarget.value))
                   }
@@ -381,7 +380,12 @@ export function CreateSavingsPlanDialog({
                 submit="Create plan"
               >
                 <label className="grid gap-1.5 text-sm font-medium">
-                  Target amount
+                  <span>
+                    Target amount
+                    <span className="required-field-marker" aria-hidden="true">
+                      *
+                    </span>
+                  </span>
                   <CurrencyInput
                     name="targetAmount"
                     type="number"
