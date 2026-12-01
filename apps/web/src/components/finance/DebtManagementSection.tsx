@@ -2,9 +2,9 @@ import { ActionForm } from "@/components/common/ActionForm";
 import { DeleteButton, EditButton } from "@/components/common/Buttons";
 import { CurrencyInput } from "@/components/common/CurrencyInput";
 import { CurrentPasswordField } from "@/components/common/CurrentPasswordField";
+import { DebtFormDialog } from "@/components/finance/DebtFormDialog";
 import { DebtManagementTabs } from "@/components/finance/DebtManagementTabs";
 import {
-  createDebt,
   deleteDebt,
   recordDebtPayment,
   updateDebt,
@@ -20,81 +20,6 @@ function formatDate(value: string) {
     year: "numeric",
     timeZone: "UTC",
   }).format(new Date(Date.UTC(year, month - 1, day)));
-}
-
-function DebtForm({
-  direction,
-  today,
-}: {
-  direction: DebtDirection;
-  today: string;
-}) {
-  const counterpartyLabel = direction === "borrowed" ? "Lender" : "Borrower";
-
-  return (
-    <section className="rounded-xl border border-[var(--line)] p-4 sm:p-5">
-      <div className="mb-4">
-        <h3 className="font-semibold">
-          Add {direction === "borrowed" ? "a debt" : "money owed to you"}
-        </h3>
-        <p className="mt-1 text-sm text-[var(--muted)]">
-          Track the original amount, current balance, and important dates.
-        </p>
-      </div>
-      <ActionForm action={createDebt} submit="Add record" className="grid gap-3">
-        <input type="hidden" name="direction" value={direction} />
-        <label className="grid gap-1.5 text-sm font-medium">
-          Name or purpose
-          <input name="title" minLength={2} maxLength={120} required />
-        </label>
-        <label className="grid gap-1.5 text-sm font-medium">
-          {counterpartyLabel}
-          <input name="counterparty" minLength={2} maxLength={120} required />
-        </label>
-        <label className="grid gap-1.5 text-sm font-medium">
-          Original amount
-          <CurrencyInput
-            name="principalAmount"
-            type="number"
-            min="0.01"
-            step="0.01"
-            placeholder="0.00"
-            required
-          />
-        </label>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="grid gap-1.5 text-sm font-medium">
-            Start date
-            <input name="startDate" type="date" defaultValue={today} required />
-          </label>
-          <label className="grid gap-1.5 text-sm font-medium">
-            Due date <span className="optional">(optional)</span>
-            <input name="dueDate" type="date" />
-          </label>
-        </div>
-        <label className="grid gap-1.5 text-sm font-medium">
-          Annual interest rate (%){" "}
-          <span className="optional">(optional)</span>
-          <input
-            name="annualInterestRate"
-            type="number"
-            min="0"
-            max="999.99"
-            step="0.01"
-            placeholder="0.00"
-          />
-        </label>
-        <label className="grid gap-1.5 text-sm font-medium">
-          Notes <span className="optional">(optional)</span>
-          <textarea name="description" rows={2} maxLength={500} />
-        </label>
-        <p className="text-xs text-[var(--muted)]">
-          Interest is for reference only. Balances change when you record
-          payments.
-        </p>
-      </ActionForm>
-    </section>
-  );
 }
 
 function DebtRecord({
@@ -339,31 +264,31 @@ export function DebtManagementSection({
     const title = direction === "borrowed" ? "I owe" : "Owed to me";
 
     return (
-      <div className="grid gap-5 lg:grid-cols-[minmax(17rem,0.8fr)_minmax(0,1.4fr)]">
-        <DebtForm direction={direction} today={today} />
-        <section className="space-y-3">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="font-semibold">{title}</h3>
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="font-semibold">{title}</h3>
+          <div className="flex flex-wrap items-center gap-3">
             <span className="text-sm text-[var(--muted)]">
               {records.length} {records.length === 1 ? "record" : "records"}
             </span>
+            <DebtFormDialog direction={direction} today={today} />
           </div>
-          {records.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-[var(--line)] p-5 text-sm text-[var(--muted)]">
-              No records yet. Use the form to add one.
-            </p>
-          ) : (
-            records.map((debt) => (
-              <DebtRecord
-                key={debt.id}
-                debt={debt}
-                today={today}
-                isAdmin={isAdmin}
-              />
-            ))
-          )}
-        </section>
-      </div>
+        </div>
+        {records.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-[var(--line)] p-5 text-sm text-[var(--muted)]">
+            No records yet. Use the button to add one.
+          </p>
+        ) : (
+          records.map((debt) => (
+            <DebtRecord
+              key={debt.id}
+              debt={debt}
+              today={today}
+              isAdmin={isAdmin}
+            />
+          ))
+        )}
+      </section>
     );
   }
 

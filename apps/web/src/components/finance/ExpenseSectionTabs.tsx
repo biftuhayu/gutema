@@ -3,19 +3,21 @@
 import { useEffect, useState } from 'react';
 
 const tabs = [
-  { id: 'expense', label: 'Quick Entry' },
   { id: 'spending-snapshot', label: 'Spending Snapshot' },
   { id: 'monthly-activity', label: 'Monthly Activity' },
   { id: 'expense-management', label: 'Expense Management' },
 ] as const;
 
+const defaultTab = tabs[0].id;
+
 export function ExpenseSectionTabs() {
-  const [activeTab, setActiveTab] = useState<(typeof tabs)[number]['id']>('expense');
+  const [activeTab, setActiveTab] =
+    useState<(typeof tabs)[number]['id']>(defaultTab);
 
   useEffect(() => {
     const updateActiveTab = () => {
       const hash = window.location.hash.slice(1);
-      setActiveTab(tabs.find(({ id }) => id === hash)?.id ?? 'expense');
+      setActiveTab(tabs.find(({ id }) => id === hash)?.id ?? defaultTab);
     };
 
     updateActiveTab();

@@ -16,6 +16,7 @@ import { CurrencyInput } from "@/components/common/CurrencyInput";
 import { DebtManagementSection } from "@/components/finance/DebtManagementSection";
 import { ExpenseSectionTabs } from "@/components/finance/ExpenseSectionTabs";
 import { ExpenseActivityCharts } from "@/components/finance/ExpenseActivityCharts";
+import { ExpenseQuickEntryDialog } from "@/components/finance/ExpenseQuickEntryDialog";
 import { FinanceSectionNav } from "@/components/finance/FinanceSectionNav";
 import { GraphExpandButton } from "@/components/common/GraphExpandButton";
 import { DataExportMenu } from "@/components/common/DataExportMenu";
@@ -37,7 +38,6 @@ import type {
 } from "@app/types";
 import {
   addSavingsContribution,
-  createExpense,
   createTransaction,
   deleteSavingsGoal,
   deleteTransaction,
@@ -581,7 +581,11 @@ export default async function FinancePage({
             </p>
           </div>
           <div className="finance-page-heading-actions">
-            <DataExportMenu className="finance-page-export" title="Finance" sections={financeExportSections} />
+            <DataExportMenu
+              className="finance-page-export"
+              title="Finance"
+              sections={financeExportSections}
+            />
             <span className="date-chip">{dateLabel(today)}</span>
           </div>
         </header>
@@ -619,66 +623,25 @@ export default async function FinancePage({
         <ExpenseSectionTabs />
 
         <section className="finance-columns">
-          <section className="panel expense-form-panel" id="expense">
-            <ActionForm action={createExpense} submit="Add expense">
-              <div className="grid">
-                <label>
-                  Category
-                  <select name="category" defaultValue="" required>
-                    <option value="" disabled>
-                      Select a category
-                    </option>
-                    <option value="Intertainment">Intertainment</option>
-                    <option value="Cafe spending">Cafe Spending</option>
-                    <option value="Home expenses">Home Expenses</option>
-                    <option value="Transport">Transport</option>
-                    <option value="Accommodation">Accommodation</option>
-                    <option value="Social issue support">
-                      Social issue support
-                    </option>
-                    <option value="Community support">Community support</option>
-                    <option value="Encouragement">Encouragement</option>
-                    <option value="social activities">Social activities</option>
-                    <option value="family activities">Family activities</option>
-                    <option value="lobby">Lobby</option>
-                    <option value="Other">Other</option>
-                    <option value="None">None</option>
-                  </select>
-                </label>
-                <label>
-                  Amount
-                  <CurrencyInput
-                    name="amount"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    placeholder="0.00"
-                    required
-                  />
-                </label>
-                <label>
-                  Date
-                  <input
-                    name="date"
-                    type="date"
-                    defaultValue={selectedDate}
-                    required
-                  />
-                </label>
+          <section
+            className="panel daily-summary-panel"
+            id="spending-snapshot"
+            data-expandable-graph
+          >
+            <div
+              id="expense"
+              className="spending-snapshot-heading"
+            >
+              <div className="spend-total">
+                <span className="spend-total-amount">{money(dayTotal)}</span>
+                <span className="spend-caption">
+                  Total spent on {dateLabel(selectedDate)}
+                </span>
               </div>
-              <label>
-                Note <span className="optional">(optional)</span>
-                <input name="description" placeholder="Add a short note" />
-              </label>
-            </ActionForm>
-          </section>
-
-          <section className="panel daily-summary-panel" id="spending-snapshot">
-            <div className="spend-total">
-              <span className="spend-total-amount">{money(dayTotal)}</span>
-              <span className="spend-caption">
-                Total spent on {dateLabel(selectedDate)}
-              </span>
+              <div className="spending-snapshot-actions">
+                <GraphExpandButton viewName="spending snapshot" />
+                <ExpenseQuickEntryDialog date={selectedDate} />
+              </div>
             </div>
             <div className="summary-metrics">
               <div className="summary-metric">
@@ -945,6 +908,7 @@ export default async function FinancePage({
         <section
           className="panel expense-history-panel"
           id="expense-management"
+          data-expandable-graph
         >
           <div className="history-heading">
             <form
@@ -973,6 +937,7 @@ export default async function FinancePage({
                 )}
               </div>
             </form>
+            <GraphExpandButton viewName="expense table" />
           </div>
 
           {dailyExpenses.length === 0 ? (

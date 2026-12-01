@@ -83,6 +83,14 @@ function VisitedDateRangeFields({
 }) {
   const [startDate, setStartDate] = useState(initialStartDate ?? '');
   const [endDate, setEndDate] = useState(initialEndDate ?? '');
+
+  function updateStartDate(value: string) {
+    setStartDate(value);
+    if (value && (!endDate || endDate < value)) {
+      setEndDate(value);
+    }
+  }
+
   return (
     <div className="visited-date-fields">
       <label>Start date
@@ -91,7 +99,7 @@ function VisitedDateRangeFields({
           type="date"
           value={startDate}
           max={endDate || undefined}
-          onChange={(event) => setStartDate(event.currentTarget.value)}
+          onChange={(event) => updateStartDate(event.currentTarget.value)}
         />
       </label>
       <label>End date
@@ -137,7 +145,7 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
               <ActionForm action={createVisitedPlace} submit="Add place" className="stack visited-place-create-form">
                 <p className="meta">Add GPS coordinates to show this place on My foot print.</p>
                 <div className="grid">
-                  <label>Place name<input name="name" required minLength={2} maxLength={160} /></label>
+                  <label><span className="visited-place-field-label">Place name<span className="required-field-marker" aria-hidden="true">*</span></span><input name="name" required minLength={2} maxLength={160} /></label>
                   <label>Location or address<input name="location" maxLength={255} placeholder="City, region, or address" /></label>
                 </div>
                 <VisitedDateRangeFields />
@@ -198,7 +206,7 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
                         >
                           <ActionForm action={updateVisitedPlace.bind(null, place.id)} submit="Save changes" resetOnSuccess={false}>
                             <div className="grid">
-                              <label>Place name<input name="name" required minLength={2} maxLength={160} defaultValue={place.name} /></label>
+                              <label><span className="visited-place-field-label">Place name<span className="required-field-marker" aria-hidden="true">*</span></span><input name="name" required minLength={2} maxLength={160} defaultValue={place.name} /></label>
                               <label>Location or address<input name="location" maxLength={255} defaultValue={place.location ?? ''} /></label>
                             </div>
                             <GpsFields initialLatitude={place.latitude} initialLongitude={place.longitude} />
