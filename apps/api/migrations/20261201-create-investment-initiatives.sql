@@ -1,7 +1,7 @@
 CREATE TABLE `investment_initiatives` (
   `id` int NOT NULL AUTO_INCREMENT,
   `title` varchar(120) NOT NULL,
-  `type` enum('business','agriculture','real_estate','stocks','bonds','cooperative','other') NOT NULL,
+  `type` enum('business','agriculture','real_estate','stocks','bonds','plc','cooperative','other') NOT NULL,
   `provider` varchar(120) DEFAULT NULL,
   `investedAmount` decimal(12,2) NOT NULL,
   `currentValue` decimal(12,2) NOT NULL,

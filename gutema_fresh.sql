@@ -120,6 +120,7 @@ CREATE TABLE `blog_slider_photos` (
   `cropX` int(11) NOT NULL DEFAULT 50,
   `cropY` int(11) NOT NULL DEFAULT 50,
   `rotation` int(11) NOT NULL DEFAULT 0,
+  `fitMode` varchar(8) NOT NULL DEFAULT 'fit',
   `createdAt` datetime(6) NOT NULL DEFAULT current_timestamp(6),
   `audience` varchar(16) NOT NULL DEFAULT 'homepage'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -168,7 +169,7 @@ CREATE TABLE `debts` (
 CREATE TABLE `investment_initiatives` (
   `id` int(11) NOT NULL,
   `title` varchar(120) NOT NULL,
-  `type` enum('business','agriculture','real_estate','stocks','bonds','cooperative','other') NOT NULL,
+  `type` enum('business','agriculture','real_estate','stocks','bonds','plc','cooperative','other') NOT NULL,
   `provider` varchar(120) DEFAULT NULL,
   `investedAmount` decimal(12,2) NOT NULL,
   `currentValue` decimal(12,2) NOT NULL,
@@ -665,6 +666,7 @@ CREATE TABLE `posts` (
   `sliderPhotoCropX` int(11) NOT NULL DEFAULT 50,
   `sliderPhotoCropY` int(11) NOT NULL DEFAULT 50,
   `sliderPhotoRotation` int(11) NOT NULL DEFAULT 0,
+  `sliderPhotoFitMode` varchar(8) NOT NULL DEFAULT 'fit',
   `createdById` int(11) DEFAULT NULL,
   `authorName` varchar(255) NOT NULL DEFAULT '',
   `createdAt` datetime(6) NOT NULL DEFAULT current_timestamp(6),

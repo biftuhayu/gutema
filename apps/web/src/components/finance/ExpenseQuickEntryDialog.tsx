@@ -4,6 +4,7 @@ import { useCallback, useId, useRef } from "react";
 import { createExpense } from "@/app/dashboard/actions";
 import { ActionForm } from "@/components/common/ActionForm";
 import { CurrencyInput } from "@/components/common/CurrencyInput";
+import { expenseCategories } from "@/components/finance/expenseCategories";
 
 export function ExpenseQuickEntryDialog({ date }: { date: string }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -47,8 +48,9 @@ export function ExpenseQuickEntryDialog({ date }: { date: string }) {
       >
         <div className="profile-dialog-heading">
           <div>
-            <p className="eyebrow">QUICK ENTRY</p>
-            <h2 id={`${dialogId}-title`}>Add an expense</h2>
+            <p className="eyebrow" id={`${dialogId}-title`}>
+              ADD AN EXPENSE
+            </p>
           </div>
           <button
             className="profile-dialog-close"
@@ -62,52 +64,59 @@ export function ExpenseQuickEntryDialog({ date }: { date: string }) {
         <ActionForm
           action={createExpense}
           submit="Add expense"
-          className="grid gap-3"
+          className="grid gap-3 expense-quick-entry-form"
           onSuccess={closeDialog}
         >
-          <label className="grid gap-1.5 text-sm font-medium">
-            Category
+          <label className="grid gap-1.5 text-sm font-medium expense-category-field">
+            <span>
+              Category
+              <span className="required-field-marker" aria-hidden="true">
+                *
+              </span>
+            </span>
             <select name="category" defaultValue="" required>
               <option value="" disabled>
                 Select a category
               </option>
-              <option value="Intertainment">Intertainment</option>
-              <option value="Cafe spending">Cafe Spending</option>
-              <option value="Home expenses">Home Expenses</option>
-              <option value="Transport">Transport</option>
-              <option value="Accommodation">Accommodation</option>
-              <option value="Debt">Debt Repayment</option>
-              <option value="Maintenance">Maintenance</option>
-              <option value="Education">Education</option>
-              <option value="Social ">Social</option>
-              <option value="Community">Community</option>
-              <option value="Encouragement">Encouragement</option>
-              <option value="Family">Family</option>
-              <option value="lobby">Lobby</option>
-              <option value="Other">Other</option>
-              <option value="None">None</option>
+              {expenseCategories.map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
             </select>
           </label>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="grid gap-1.5 text-sm font-medium">
+          <label className="grid gap-1.5 text-sm font-medium expense-amount-field">
+            <span>
               Amount
-              <CurrencyInput
-                name="amount"
-                type="number"
-                step="0.01"
-                min="0"
-                placeholder="0.00"
-                required
-              />
-            </label>
-            <label className="grid gap-1.5 text-sm font-medium">
+              <span className="required-field-marker" aria-hidden="true">
+                *
+              </span>
+            </span>
+            <CurrencyInput
+              name="amount"
+              type="number"
+              step="0.01"
+              min="0"
+              placeholder="0.00"
+              required
+            />
+          </label>
+          <label className="grid gap-1.5 text-sm font-medium expense-date-field">
+            <span>
               Date
-              <input name="date" type="date" defaultValue={date} required />
-            </label>
-          </div>
-          <label className="grid gap-1.5 text-sm font-medium">
-            Note <span className="optional">(optional)</span>
-            <input name="description" placeholder="Add a short note" />
+              <span className="required-field-marker" aria-hidden="true">
+                *
+              </span>
+            </span>
+            <input name="date" type="date" defaultValue={date} required />
+          </label>
+          <label className="grid gap-1.5 text-sm font-medium expense-note-field">
+            Note
+            <textarea
+              name="description"
+              placeholder="Add a short note"
+              rows={3}
+            />
           </label>
         </ActionForm>
       </dialog>

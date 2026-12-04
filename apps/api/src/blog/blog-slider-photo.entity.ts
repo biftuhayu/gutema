@@ -1,4 +1,5 @@
 import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import type { SliderPhotoFitMode } from '@app/types';
 
 export type SliderAudience = 'homepage' | 'dashboard';
 
@@ -13,5 +14,6 @@ export class BlogSliderPhoto {
   @Column({ type: 'int', default: 50 }) cropX: number;
   @Column({ type: 'int', default: 50 }) cropY: number;
   @Column({ type: 'int', default: 0 }) rotation: number;
+  @Column({ type: 'varchar', length: 8, default: 'fit' }) fitMode: SliderPhotoFitMode;
   @CreateDateColumn() createdAt: Date;
 }

@@ -4,10 +4,7 @@ import { CurrentPasswordField } from "@/components/common/CurrentPasswordField";
 import { GraphExpandButton } from "@/components/common/GraphExpandButton";
 import { CurrencyInput } from "@/components/common/CurrencyInput";
 import { InvestmentDialog } from "@/components/finance/InvestmentDialog";
-import {
-  deleteInvestment,
-  updateInvestment,
-} from "@/app/dashboard/actions";
+import { deleteInvestment, updateInvestment } from "@/app/dashboard/actions";
 import { money } from "@/lib/api";
 import type { Investment } from "@app/types";
 import {
@@ -72,10 +69,8 @@ export function InvestmentSection({
     >
       <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="eyebrow">PORTFOLIO OVERVIEW</p>
-          <h2 id="investment-heading" className="text-xl font-semibold">
-            Investment tracking
-          </h2>
+          <p className="eyebrow">INVESTMENT TRACKING</p>
+          <h2 id="investment-heading">Portfolio summary</h2>
           <p className="mt-1 max-w-2xl text-sm text-[var(--muted)]">
             Register initiatives, update their current value, and monitor
             progress over time.
@@ -95,7 +90,11 @@ export function InvestmentSection({
         </article>
         <article className="investment-metric">
           <span>Change in value</span>
-          <strong className={valueChange < 0 ? "text-[var(--bad)]" : "text-[var(--good)]"}>
+          <strong
+            className={
+              valueChange < 0 ? "text-[var(--bad)]" : "text-[var(--good)]"
+            }
+          >
             {money(valueChange)}
             {returnPercent === null
               ? ""
@@ -258,7 +257,9 @@ export function InvestmentSection({
                         {investment.provider || "—"}
                       </td>
                       <td className="px-4 py-3">
-                        <span className={`investment-status is-${investment.status}`}>
+                        <span
+                          className={`investment-status is-${investment.status}`}
+                        >
                           {investmentStatusLabels[investment.status]}
                         </span>
                       </td>

@@ -22,9 +22,20 @@ const linePath = (points: Point[]) =>
   points.map(({ x, y }, index) => `${index === 0 ? "M" : "L"} ${x} ${y}`).join(" ");
 
 function monthLabel(value: string) {
-  return new Intl.DateTimeFormat("en", { month: "short" }).format(
-    new Date(`${value}-01T12:00:00`),
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    timeZone: "UTC",
+  }).format(
+    new Date(`${value}-01T00:00:00Z`),
   );
+}
+
+function fullMonthLabel(value: string) {
+  return new Intl.DateTimeFormat("en", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${value}-01T00:00:00Z`));
 }
 
 export function ExpenseActivityCharts({
@@ -62,6 +73,8 @@ export function ExpenseActivityCharts({
         : plotWidth / 2);
     return {
       month,
+      income,
+      expense,
       x,
       incomeY: chart.top + plotHeight - (income / monthlyMax) * plotHeight,
       expenseY: chart.top + plotHeight - (expense / monthlyMax) * plotHeight,
@@ -81,7 +94,8 @@ export function ExpenseActivityCharts({
   const monthName = new Intl.DateTimeFormat("en", {
     month: "long",
     year: "numeric",
-  }).format(new Date(`${monthStart}T12:00:00`));
+    timeZone: "UTC",
+  }).format(new Date(`${monthStart}T00:00:00Z`));
   const columnHeight = monthTotal
     ? Math.max(5, (monthTotal / expensePeak) * 100)
     : 0;
@@ -103,9 +117,9 @@ export function ExpenseActivityCharts({
             className="expense-insight-chart"
             viewBox={`0 0 ${chart.width} ${chart.height}`}
             role="img"
-            aria-labelledby="daily-expense-line-title daily-expense-line-description"
+            aria-label={`Daily expenses for ${monthName}`}
+            aria-describedby="daily-expense-line-description"
           >
-            <title id="daily-expense-line-title">Daily expense line graph</title>
             <desc id="daily-expense-line-description">
               Daily expense totals for {monthName}.
             </desc>
@@ -135,7 +149,18 @@ export function ExpenseActivityCharts({
                   cy={y}
                   r="3"
                   aria-label={`${dailySpend[index].date}: ${formatMoney(dailySpend[index].total)} from ${dailySpend[index].count} expenses`}
-                />
+                >
+                  <title>
+                    {new Intl.DateTimeFormat("en", {
+                      dateStyle: "full",
+                      timeZone: "UTC",
+                    }).format(
+                      new Date(`${dailySpend[index].date}T00:00:00Z`),
+                    )}
+                    : {formatMoney(dailySpend[index].total)} from{" "}
+                    {dailySpend[index].count} expenses
+                  </title>
+                </circle>
                 {(index % 5 === 0 || index === dailyPoints.length - 1) && (
                   <text
                     className="expense-insight-label"
@@ -197,23 +222,47 @@ export function ExpenseActivityCharts({
                 })}
                 <path className="expense-income-line" d={incomePath} />
                 <path className="expense-monthly-line" d={expensePath} />
-                {monthlyPoints.map(({ month, x, incomeY, expenseY }, index) => (
-                  <g key={month}>
-                    <circle className="expense-income-point" cx={x} cy={incomeY} r="3" />
-                    <circle className="expense-monthly-point" cx={x} cy={expenseY} r="3" />
-                    {(index % monthLabelInterval === 0 ||
-                      index === monthlyPoints.length - 1) && (
-                      <text
-                        className="expense-insight-label"
-                        x={x}
-                        y={chart.height - 8}
-                        textAnchor="middle"
+                {monthlyPoints.map(
+                  ({ month, income, expense, x, incomeY, expenseY }, index) => (
+                    <g key={month}>
+                      <circle
+                        className="expense-income-point"
+                        cx={x}
+                        cy={incomeY}
+                        r="3"
+                        tabIndex={0}
+                        aria-label={`${fullMonthLabel(month)} — Income: ${formatMoney(income)}`}
                       >
-                        {monthLabel(month)}
-                      </text>
-                    )}
-                  </g>
-                ))}
+                        <title>
+                          {fullMonthLabel(month)} — Income: {formatMoney(income)}
+                        </title>
+                      </circle>
+                      <circle
+                        className="expense-monthly-point"
+                        cx={x}
+                        cy={expenseY}
+                        r="3"
+                        tabIndex={0}
+                        aria-label={`${fullMonthLabel(month)} — Expenses: ${formatMoney(expense)}`}
+                      >
+                        <title>
+                          {fullMonthLabel(month)} — Expenses: {formatMoney(expense)}
+                        </title>
+                      </circle>
+                      {(index % monthLabelInterval === 0 ||
+                        index === monthlyPoints.length - 1) && (
+                        <text
+                          className="expense-insight-label"
+                          x={x}
+                          y={chart.height - 8}
+                          textAnchor="middle"
+                        >
+                          {monthLabel(month)}
+                        </text>
+                      )}
+                    </g>
+                  ),
+                )}
               </svg>
             </div>
           </>

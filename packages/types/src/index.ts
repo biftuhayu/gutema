@@ -100,6 +100,7 @@ export type BlogSettings = {
   description: string;
 } & SocialMediaSettings;
 export type SliderAudience = "homepage" | "dashboard";
+export type SliderPhotoFitMode = "fit" | "fill";
 export type SliderPhoto = {
   id: string;
   photoId: number | null;
@@ -111,6 +112,7 @@ export type SliderPhoto = {
   cropX: number;
   cropY: number;
   rotation: number;
+  fitMode: SliderPhotoFitMode;
 };
 export type Resource = {
   id: number;
@@ -251,6 +253,7 @@ export type InvestmentType =
   | "real_estate"
   | "stocks"
   | "bonds"
+  | "plc"
   | "cooperative"
   | "other";
 export type InvestmentStatus = "planned" | "active" | "paused" | "exited";

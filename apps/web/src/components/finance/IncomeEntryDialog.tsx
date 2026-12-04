@@ -62,11 +62,11 @@ export function IncomeEntryDialog({ date }: { date: string }) {
         <ActionForm
           action={createTransaction}
           submit="Save transaction"
-          className="grid gap-3"
+          className="income-entry-form"
           onSuccess={closeDialog}
         >
           <input type="hidden" name="type" value="income" />
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="income-entry-fields">
             <label className="grid gap-1.5 text-sm font-medium">
               Category
               <select name="category" defaultValue="" required>
@@ -109,14 +109,16 @@ export function IncomeEntryDialog({ date }: { date: string }) {
               />
             </label>
           </div>
-          <label className="grid gap-1.5 text-sm font-medium">
-            Date
-            <input name="date" type="date" defaultValue={date} required />
-          </label>
-          <label className="grid gap-1.5 text-sm font-medium">
-            Description
-            <input name="description" />
-          </label>
+          <div className="income-entry-fields">
+            <label className="grid gap-1.5 text-sm font-medium">
+              Date
+              <input name="date" type="date" defaultValue={date} required />
+            </label>
+            <label className="grid gap-1.5 text-sm font-medium">
+              Description
+              <textarea name="description" rows={3} />
+            </label>
+          </div>
         </ActionForm>
       </dialog>
     </>

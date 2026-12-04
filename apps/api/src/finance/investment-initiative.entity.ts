@@ -13,6 +13,7 @@ export enum InvestmentType {
   RealEstate = 'real_estate',
   Stocks = 'stocks',
   Bonds = 'bonds',
+  Plc = 'plc',
   Cooperative = 'cooperative',
   Other = 'other',
 }

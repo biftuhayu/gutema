@@ -17,6 +17,7 @@ import { DebtManagementSection } from "@/components/finance/DebtManagementSectio
 import { ExpenseSectionTabs } from "@/components/finance/ExpenseSectionTabs";
 import { ExpenseActivityCharts } from "@/components/finance/ExpenseActivityCharts";
 import { ExpenseQuickEntryDialog } from "@/components/finance/ExpenseQuickEntryDialog";
+import { expenseCategories } from "@/components/finance/expenseCategories";
 import { FinanceSectionNav } from "@/components/finance/FinanceSectionNav";
 import { IncomeEntryDialog } from "@/components/finance/IncomeEntryDialog";
 import { IncomeTabs } from "@/components/finance/IncomeTabs";
@@ -289,6 +290,17 @@ export default async function FinancePage({
   const expenseCategoryPie = expenseCategorySlices
     .map(({ color, start, end }) => `${color} ${start}% ${end}%`)
     .join(", ");
+  const sortedDailyExpenses = [...dailyExpenses].sort((expenseA, expenseB) => {
+    const totalA = expensesByCategory[expenseA.category]?.total ?? 0;
+    const totalB = expensesByCategory[expenseB.category]?.total ?? 0;
+    return totalB - totalA;
+  });
+  const expenseCategoryRanks = new Map<string, number>();
+  for (const expense of sortedDailyExpenses) {
+    if (!expenseCategoryRanks.has(expense.category)) {
+      expenseCategoryRanks.set(expense.category, expenseCategoryRanks.size + 1);
+    }
+  }
   const daysInMonth = Number(monthEnd.slice(-2));
   const firstWeekday = new Date(`${monthStart}T12:00:00`).getDay();
   const calendarOffsetDays = Array.from(
@@ -896,7 +908,11 @@ export default async function FinancePage({
                           style={{ backgroundColor: color }}
                           aria-hidden="true"
                         />
-                        <span>{category}</span>
+                        <span>
+                          {expenseCategories.find(
+                            ({ value }) => value === category,
+                          )?.label ?? category}
+                        </span>
                       </div>
                       <div className="expense-category-metrics">
                         <strong>{money(total)}</strong>
@@ -960,23 +976,35 @@ export default async function FinancePage({
             <div className="scroll">
               <table className="expense-table">
                 <colgroup>
+                  <col className="expense-rank-column" />
                   <col className="expense-name-column" />
                   <col className="expense-amount-column" />
                   <col className="expense-manage-column" />
                 </colgroup>
                 <thead>
                   <tr>
+                    <th className="expense-rank-heading">Rank</th>
                     <th>Expense</th>
                     <th className="num">Amount</th>
                     <th className="actions-heading">Manage</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {dailyExpenses.map((expense) => (
+                  {sortedDailyExpenses.map((expense) => (
                     <tr key={expense.id}>
+                      <td className="expense-rank-cell">
+                        <span
+                          className="expense-rank"
+                          title={`Monthly total: ${money(expensesByCategory[expense.category]?.total ?? 0)}`}
+                        >
+                          {expenseCategoryRanks.get(expense.category) ?? "—"}
+                        </span>
+                      </td>
                       <td>
                         <span className="expense-category">
-                          {expense.category}
+                          {expenseCategories.find(
+                            ({ value }) => value === expense.category,
+                          )?.label ?? expense.category}
                         </span>
                         {expense.description && (
                           <span className="expense-note">
@@ -992,23 +1020,47 @@ export default async function FinancePage({
                       </td>
                       <td>
                         <div className="expense-actions">
-                          <EditButton title={`Edit ${expense.category}`}>
+                          <EditButton title={`Edit ${expense.category}`} eyebrow="">
                             <ActionForm
                               action={updateTransaction.bind(null, expense.id)}
                               submit="Save changes"
+                              className="stack expense-edit-form"
                             >
                               <label>
-                                Category
-                                <input
+                                <span>
+                                  Category
+                                  <span className="required-field-marker" aria-hidden="true">
+                                    *
+                                  </span>
+                                </span>
+                                <select
                                   name="category"
                                   defaultValue={expense.category}
-                                  minLength={2}
                                   required
-                                />
+                                >
+                                  {expense.category &&
+                                    !expenseCategories.some(
+                                      ({ value }) => value === expense.category,
+                                    ) && (
+                                      <option value={expense.category}>
+                                        {expense.category}
+                                      </option>
+                                    )}
+                                  {expenseCategories.map(({ value, label }) => (
+                                    <option key={value} value={value}>
+                                      {label}
+                                    </option>
+                                  ))}
+                                </select>
                               </label>
                               <div className="grid">
                                 <label>
-                                  Amount
+                                  <span>
+                                    Amount
+                                    <span className="required-field-marker" aria-hidden="true">
+                                      *
+                                    </span>
+                                  </span>
                                   <CurrencyInput
                                     name="amount"
                                     type="number"
@@ -1019,7 +1071,12 @@ export default async function FinancePage({
                                   />
                                 </label>
                                 <label>
-                                  Date
+                                  <span>
+                                    Date
+                                    <span className="required-field-marker" aria-hidden="true">
+                                      *
+                                    </span>
+                                  </span>
                                   <input
                                     name="date"
                                     type="date"
@@ -1030,9 +1087,10 @@ export default async function FinancePage({
                               </div>
                               <label>
                                 Note
-                                <input
+                                <textarea
                                   name="description"
                                   defaultValue={expense.description ?? ""}
+                                  rows={3}
                                 />
                               </label>
                               <CurrentPasswordField />
@@ -1051,6 +1109,7 @@ export default async function FinancePage({
                 </tbody>
                 <tfoot>
                   <tr>
+                    <th />
                     <th>Daily total</th>
                     <th className="num">{money(dayTotal)}</th>
                     <th />

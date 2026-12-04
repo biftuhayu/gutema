@@ -37,8 +37,12 @@ export function BlogSlider({ slides }: { slides: SliderPhoto[] }) {
             className="blog-slider-photo"
             src={activeSlide.photoUrl}
             alt={activeSlide.photoTitle}
+            data-fit-mode={activeSlide.fitMode}
             data-rotation={activeSlide.rotation}
-            style={{ objectPosition: `${activeSlide.cropX}% ${activeSlide.cropY}%` }}
+            style={{
+              objectFit: activeSlide.fitMode === 'fill' ? 'cover' : 'contain',
+              objectPosition: `${activeSlide.fitMode === 'fit' ? 100 : activeSlide.cropX}% ${activeSlide.cropY}%`,
+            }}
           />
         </div>
         <div className="blog-slider-copy">

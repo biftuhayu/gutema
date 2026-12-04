@@ -1,10 +1,24 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
-import type { SliderAudience, SliderPhoto } from '@app/types';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import type { SliderAudience, SliderPhoto, SliderPhotoFitMode } from '@app/types';
 
-type PhotoCaption = { title: string; description: string; cropX: number; cropY: number; rotation: number };
+type PhotoCaption = { title: string; description: string; cropX: number; cropY: number; rotation: number; fitMode: SliderPhotoFitMode };
+
+function PhotoFitControls({ fitMode, onChange }: { fitMode: SliderPhotoFitMode; onChange: (fitMode: SliderPhotoFitMode) => void }) {
+  return (
+    <div className="slider-photo-fit-controls" role="group" aria-label="Photo fit">
+      <span>Photo fit:</span>
+      <button className={fitMode === 'fit' ? 'btn' : 'btn btn-secondary'} type="button" aria-pressed={fitMode === 'fit'} onClick={() => onChange('fit')}>
+        Fit entire photo
+      </button>
+      <button className={fitMode === 'fill' ? 'btn' : 'btn btn-secondary'} type="button" aria-pressed={fitMode === 'fill'} onClick={() => onChange('fill')}>
+        Fill frame
+      </button>
+    </div>
+  );
+}
 
 async function optimizePhoto(file: File): Promise<File> {
   if (typeof createImageBitmap !== 'function') return file;
@@ -33,6 +47,7 @@ async function optimizePhoto(file: File): Promise<File> {
 
 export function SliderPhotosManager({ slides, audience }: { slides: SliderPhoto[]; audience: SliderAudience }) {
   const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [captions, setCaptions] = useState<PhotoCaption[]>([]);
   const [edits, setEdits] = useState<Record<string, PhotoCaption>>({});
@@ -48,7 +63,7 @@ export function SliderPhotosManager({ slides, audience }: { slides: SliderPhoto[
   useEffect(() => {
     setEdits(Object.fromEntries(slides.map((slide) => [
       slide.id,
-      { title: slide.photoTitle, description: slide.photoDescription, cropX: slide.cropX, cropY: slide.cropY, rotation: slide.rotation },
+      { title: slide.photoTitle, description: slide.photoDescription, cropX: slide.cropX, cropY: slide.cropY, rotation: slide.rotation, fitMode: slide.fitMode },
     ])));
   }, [slides]);
 
@@ -61,6 +76,7 @@ export function SliderPhotosManager({ slides, audience }: { slides: SliderPhoto[
       cropX: 50,
       cropY: 50,
       rotation: 0,
+      fitMode: audience === 'dashboard' ? 'fill' : 'fit',
     })));
     setError('');
     setSuccess('');
@@ -142,6 +158,7 @@ export function SliderPhotosManager({ slides, audience }: { slides: SliderPhoto[
       }
       setFiles([]);
       setCaptions([]);
+      if (fileInputRef.current) fileInputRef.current.value = '';
       setUploadProgress(null);
       const location = audience === 'dashboard' ? 'dashboard' : 'homepage';
       setSuccess(`${files.length} photo${files.length === 1 ? '' : 's'} added to the ${location} slider.`);
@@ -216,8 +233,12 @@ export function SliderPhotosManager({ slides, audience }: { slides: SliderPhoto[
                   className="slider-photo-thumbnail"
                   src={slide.photoUrl}
                   alt={edits[slide.id]?.title ?? slide.photoTitle}
+                  data-fit-mode={edits[slide.id]?.fitMode ?? slide.fitMode}
                   data-rotation={edits[slide.id]?.rotation ?? slide.rotation}
-                  style={{ objectPosition: `${edits[slide.id]?.cropX ?? slide.cropX}% ${edits[slide.id]?.cropY ?? slide.cropY}%` }}
+                  style={{
+                    objectFit: edits[slide.id]?.fitMode === 'fill' ? 'cover' : 'contain',
+                    objectPosition: `${edits[slide.id]?.fitMode === 'fill' ? edits[slide.id].cropX : 100}% ${edits[slide.id]?.cropY ?? slide.cropY}%`,
+                  }}
                 />
               </div>
               <div className="slider-photo-details">
@@ -242,10 +263,11 @@ export function SliderPhotosManager({ slides, audience }: { slides: SliderPhoto[
                       type="range"
                       min="0"
                       max="100"
-                      value={edits[slide.id]?.cropX ?? slide.cropX}
+                      value={edits[slide.id]?.fitMode === 'fit' ? 100 : edits[slide.id]?.cropX ?? slide.cropX}
+                      disabled={edits[slide.id]?.fitMode === 'fit'}
                       onChange={(event) => updateSlide(slide.id, { cropX: Number(event.target.value) })}
                     />
-                    <output>{edits[slide.id]?.cropX ?? slide.cropX}%</output>
+                    <output>{edits[slide.id]?.fitMode === 'fit' ? 'Right' : `${edits[slide.id]?.cropX ?? slide.cropX}%`}</output>
                   </label>
                   <label>Vertical crop
                     <input
@@ -258,6 +280,10 @@ export function SliderPhotosManager({ slides, audience }: { slides: SliderPhoto[
                     <output>{edits[slide.id]?.cropY ?? slide.cropY}%</output>
                   </label>
                 </div>
+                <PhotoFitControls
+                  fitMode={edits[slide.id]?.fitMode ?? slide.fitMode}
+                  onChange={(fitMode) => updateSlide(slide.id, { fitMode })}
+                />
                 <div className="slider-photo-rotation-controls" aria-label="Photo rotation">
                   <span>Rotation: {edits[slide.id]?.rotation ?? slide.rotation}°</span>
                   <button
@@ -304,7 +330,7 @@ export function SliderPhotosManager({ slides, audience }: { slides: SliderPhoto[
         <p className="empty">No slide photos yet.</p>
       )}
       <label className="slider-photo-picker">Add {audience === 'dashboard' ? 'dashboard' : 'homepage'} slide photos
-        <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={selectFiles} />
+        <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={selectFiles} />
       </label>
       {files.length > 0 && (
         <div className="slider-photo-caption-list">
@@ -315,8 +341,12 @@ export function SliderPhotosManager({ slides, audience }: { slides: SliderPhoto[
                   className="slider-photo-preview"
                   src={previewUrls[index]}
                   alt={`Selected photo ${index + 1}`}
+                  data-fit-mode={captions[index]?.fitMode ?? 'fit'}
                   data-rotation={captions[index]?.rotation ?? 0}
-                  style={{ objectPosition: `${captions[index]?.cropX ?? 50}% ${captions[index]?.cropY ?? 50}%` }}
+                  style={{
+                    objectFit: captions[index]?.fitMode === 'fill' ? 'cover' : 'contain',
+                    objectPosition: `${captions[index]?.fitMode === 'fill' ? captions[index].cropX : 100}% ${captions[index]?.cropY ?? 50}%`,
+                  }}
                 />
               </div>
               <div className="slider-photo-caption-fields">
@@ -333,10 +363,11 @@ export function SliderPhotosManager({ slides, audience }: { slides: SliderPhoto[
                       type="range"
                       min="0"
                       max="100"
-                      value={captions[index]?.cropX ?? 50}
+                      value={captions[index]?.fitMode === 'fit' ? 100 : captions[index]?.cropX ?? 50}
+                      disabled={captions[index]?.fitMode === 'fit'}
                       onChange={(event) => updateCaption(index, { cropX: Number(event.target.value) })}
                     />
-                    <output>{captions[index]?.cropX ?? 50}%</output>
+                    <output>{captions[index]?.fitMode === 'fit' ? 'Right' : `${captions[index]?.cropX ?? 50}%`}</output>
                   </label>
                   <label>Vertical crop
                     <input
@@ -349,6 +380,10 @@ export function SliderPhotosManager({ slides, audience }: { slides: SliderPhoto[
                     <output>{captions[index]?.cropY ?? 50}%</output>
                   </label>
                 </div>
+                <PhotoFitControls
+                  fitMode={captions[index]?.fitMode ?? 'fit'}
+                  onChange={(fitMode) => updateCaption(index, { fitMode })}
+                />
                 <div className="slider-photo-rotation-controls" aria-label="Photo rotation">
                   <span>Rotation: {captions[index]?.rotation ?? 0}°</span>
                   <button

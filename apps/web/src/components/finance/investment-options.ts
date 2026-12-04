@@ -9,6 +9,7 @@ export const investmentTypeOptions: {
   { value: "real_estate", label: "Real estate" },
   { value: "stocks", label: "Stocks" },
   { value: "bonds", label: "Bonds" },
+  { value: "plc", label: "PLC" },
   { value: "cooperative", label: "Cooperative" },
   { value: "other", label: "Other" },
 ];
@@ -29,6 +30,7 @@ export const investmentTypeLabels: Record<InvestmentType, string> = {
   real_estate: "Real estate",
   stocks: "Stocks",
   bonds: "Bonds",
+  plc: "PLC",
   cooperative: "Cooperative",
   other: "Other",
 };

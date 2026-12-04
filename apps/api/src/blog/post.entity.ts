@@ -1,4 +1,5 @@
 import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
+import type { SliderPhotoFitMode } from '@app/types';
 
 @Entity('posts')
 export class Post {
@@ -15,6 +16,7 @@ export class Post {
   @Column({ type: 'int', default: 50, select: false }) sliderPhotoCropX: number;
   @Column({ type: 'int', default: 50, select: false }) sliderPhotoCropY: number;
   @Column({ type: 'int', default: 0, select: false }) sliderPhotoRotation: number;
+  @Column({ type: 'varchar', length: 8, default: 'fit', select: false }) sliderPhotoFitMode: SliderPhotoFitMode;
   @Column({ type: 'int', nullable: true }) createdById: number | null;
   @Column({ default: '' }) authorName: string;
   @CreateDateColumn() createdAt: Date;

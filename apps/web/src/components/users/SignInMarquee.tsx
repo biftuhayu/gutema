@@ -45,7 +45,10 @@ export function SignInMarquee({ slides }: { slides: SliderPhoto[] }) {
           src={slide.photoUrl}
           alt={slide.photoTitle}
           data-rotation={slide.rotation}
-          style={{ objectPosition: `${slide.cropX}% ${slide.cropY}%` }}
+          style={{
+            objectFit: slide.fitMode === 'fill' ? 'cover' : 'contain',
+            objectPosition: `${slide.cropX}% ${slide.cropY}%`,
+          }}
         />
       </div>
       {slide.photoDescription && (

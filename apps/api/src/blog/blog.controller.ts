@@ -5,6 +5,7 @@ import { Public, Roles } from '../common/decorators';
 import { Role } from '../common/roles';
 import { CreatePostDto, UpdateBlogSettingsDto, UpdatePostDto, UpdateSocialMediaSettingsDto } from './blog.dto';
 import { BlogService } from './blog.service';
+import type { SliderPhotoFitMode } from '@app/types';
 
 function getSliderPhotoMimeType(buffer: Buffer) {
   if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return 'image/jpeg';
@@ -46,6 +47,14 @@ function getPhotoRotation(value: unknown, defaultValue?: number): number {
   if (value === undefined && defaultValue !== undefined) return defaultValue;
   if (value !== 0 && value !== 90 && value !== 180 && value !== 270) {
     throw new BadRequestException('Photo rotation must be 0, 90, 180, or 270 degrees.');
+  }
+  return value;
+}
+
+function getPhotoFitMode(value: unknown, defaultValue?: SliderPhotoFitMode): SliderPhotoFitMode {
+  if (value === undefined && defaultValue !== undefined) return defaultValue;
+  if (value !== 'fit' && value !== 'fill') {
+    throw new BadRequestException('Photo fit mode must be fit or fill.');
   }
   return value;
 }
@@ -150,7 +159,7 @@ export class PostsController {
       throw new BadRequestException('Photos must total 12 MB or less per upload.');
     }
 
-    let captions: { title: string; description: string; cropX?: number; cropY?: number; rotation?: number }[];
+    let captions: { title: string; description: string; cropX?: number; cropY?: number; rotation?: number; fitMode?: SliderPhotoFitMode }[];
     try {
       captions = JSON.parse(body.captions ?? '');
     } catch {
@@ -180,6 +189,7 @@ export class PostsController {
         cropX: getCropPosition(caption.cropX, `Photo ${index + 1} horizontal crop`, 50),
         cropY: getCropPosition(caption.cropY, `Photo ${index + 1} vertical crop`, 50),
         rotation: getPhotoRotation(caption.rotation, 0),
+        fitMode: getPhotoFitMode(caption.fitMode, audience === 'dashboard' ? 'fill' : 'fit'),
         audience,
       };
     }));
@@ -188,7 +198,7 @@ export class PostsController {
   @Patch('slider-photos/:id') @Roles(Role.Admin)
   updateSliderPhotoDetails(
     @Param('id', ParseIntPipe) id: number,
-    @Body() body: { title?: string; description?: string; cropX?: number; cropY?: number; rotation?: number },
+    @Body() body: { title?: string; description?: string; cropX?: number; cropY?: number; rotation?: number; fitMode?: SliderPhotoFitMode },
   ) {
     if (typeof body.title !== 'string' || !body.title.trim() || body.title.trim().length > 160) {
       throw new BadRequestException('Photo title is required and must be 160 characters or fewer.');
@@ -199,7 +209,8 @@ export class PostsController {
     const cropX = body.cropX === undefined ? undefined : getCropPosition(body.cropX, 'Horizontal crop');
     const cropY = body.cropY === undefined ? undefined : getCropPosition(body.cropY, 'Vertical crop');
     const rotation = body.rotation === undefined ? undefined : getPhotoRotation(body.rotation);
-    return this.blog.updateSliderPhotoDetails(id, body.title, body.description, cropX, cropY, rotation);
+    const fitMode = body.fitMode === undefined ? undefined : getPhotoFitMode(body.fitMode);
+    return this.blog.updateSliderPhotoDetails(id, body.title, body.description, cropX, cropY, rotation, fitMode);
   }
   @Delete('slider-photos/:id') @Roles(Role.Admin)
   deleteSliderPhoto(@Param('id', ParseIntPipe) id: number) { return this.blog.deleteSliderPhoto(id); }
@@ -208,7 +219,7 @@ export class PostsController {
   @Patch('slider/legacy/:id') @Roles(Role.Admin)
   updateLegacySliderPhoto(
     @Param('id', ParseIntPipe) id: number,
-    @Body() body: { title?: string; description?: string; cropX?: number; cropY?: number; rotation?: number },
+    @Body() body: { title?: string; description?: string; cropX?: number; cropY?: number; rotation?: number; fitMode?: SliderPhotoFitMode },
   ) {
     if (typeof body.title !== 'string' || !body.title.trim() || body.title.trim().length > 160) {
       throw new BadRequestException('Photo title is required and must be 160 characters or fewer.');
@@ -219,7 +230,8 @@ export class PostsController {
     const cropX = body.cropX === undefined ? undefined : getCropPosition(body.cropX, 'Horizontal crop');
     const cropY = body.cropY === undefined ? undefined : getCropPosition(body.cropY, 'Vertical crop');
     const rotation = body.rotation === undefined ? undefined : getPhotoRotation(body.rotation);
-    return this.blog.updateLegacySliderPhotoDetails(id, body.title, body.description, cropX, cropY, rotation);
+    const fitMode = body.fitMode === undefined ? undefined : getPhotoFitMode(body.fitMode);
+    return this.blog.updateLegacySliderPhotoDetails(id, body.title, body.description, cropX, cropY, rotation, fitMode);
   }
   @Get(':id/engagement') @Roles(Role.Admin, Role.Operator)
   getPostEngagement(@Param('id', ParseIntPipe) id: number, @Req() req: any) {
