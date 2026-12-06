@@ -36,15 +36,34 @@ export class ResourcesService {
 
   async listDisposal(): Promise<Resource[]> {
     const markers = await this.disposals.find({ order: { createdAt: 'DESC' } });
-    const resources = await Promise.all(markers.map(async (marker) => {
+    const markersWithTables = markers.map((marker) => {
       const table = Object.values(RESOURCE_TABLES).find((candidate) => candidate === marker.resourceTable);
       if (!table) {
         throw new InternalServerErrorException('A disposal record references an unknown resource table.');
       }
-      const found = await this.tables.findById(marker.resourceId, [table]);
-      return found?.resource ?? null;
-    }));
-    return resources.filter((resource): resource is Resource => resource !== null);
+      return { marker, table };
+    });
+    const idsByTable = new Map<ResourceTableName, Set<number>>();
+    for (const { marker, table } of markersWithTables) {
+      const ids = idsByTable.get(table) ?? new Set<number>();
+      ids.add(marker.resourceId);
+      idsByTable.set(table, ids);
+    }
+
+    const resourcesByKey = new Map<string, Resource>();
+    await Promise.all(
+      [...idsByTable].map(async ([table, ids]) => {
+        const resources = await this.tables.findByIds(table, [...ids]);
+        for (const resource of resources) {
+          resourcesByKey.set(`${table}:${resource.id}`, resource);
+        }
+      }),
+    );
+
+    return markersWithTables.flatMap(({ marker, table }) => {
+      const resource = resourcesByKey.get(`${table}:${marker.resourceId}`);
+      return resource ? [resource] : [];
+    });
   }
 
   async setDisposal(id: number, userId: number, dispose: boolean) {

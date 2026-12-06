@@ -15,5 +15,6 @@ export class BlogSliderPhoto {
   @Column({ type: 'int', default: 50 }) cropY: number;
   @Column({ type: 'int', default: 0 }) rotation: number;
   @Column({ type: 'varchar', length: 8, default: 'fit' }) fitMode: SliderPhotoFitMode;
+  @Column({ type: 'boolean', default: false }) isPinned: boolean;
   @CreateDateColumn() createdAt: Date;
 }

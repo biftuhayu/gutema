@@ -16,9 +16,11 @@ import { CurrencyInput } from "@/components/common/CurrencyInput";
 import { DebtManagementSection } from "@/components/finance/DebtManagementSection";
 import { ExpenseSectionTabs } from "@/components/finance/ExpenseSectionTabs";
 import { ExpenseActivityCharts } from "@/components/finance/ExpenseActivityCharts";
+import { ExpenseDateFilter } from "@/components/finance/ExpenseDateFilter";
 import { ExpenseQuickEntryDialog } from "@/components/finance/ExpenseQuickEntryDialog";
 import { expenseCategories } from "@/components/finance/expenseCategories";
 import { FinanceSectionNav } from "@/components/finance/FinanceSectionNav";
+import { FinanceSectionViews } from "@/components/finance/FinanceSectionViews";
 import { IncomeEntryDialog } from "@/components/finance/IncomeEntryDialog";
 import { IncomeTabs } from "@/components/finance/IncomeTabs";
 import { GraphExpandButton } from "@/components/common/GraphExpandButton";
@@ -130,6 +132,7 @@ export default async function FinancePage({
   const monthLabel = new Intl.DateTimeFormat("en", {
     month: "long",
     year: "numeric",
+    timeZone: "UTC",
   }).format(new Date(`${monthStart}T12:00:00`));
   const previousMonth = shiftMonth(selectedMonth, -1);
   const nextMonth = shiftMonth(selectedMonth, 1);
@@ -259,6 +262,30 @@ export default async function FinancePage({
     (total, expense) => total + Number(expense.amount),
     0,
   );
+  const monthIncome = incomes.reduce(
+    (total, income) =>
+      income.date >= monthStart && income.date <= monthEnd
+        ? total + Number(income.amount)
+        : total,
+    0,
+  );
+  const monthSavings = savingsContributions.reduce(
+    (total, contribution) =>
+      contribution.month === selectedMonth &&
+      contribution.datePrecision !== "year"
+        ? total + Number(contribution.amount)
+        : total,
+    0,
+  );
+  const percentageOfMonthlyIncome = (amount: number) =>
+    monthIncome > 0 ? `${((amount / monthIncome) * 100).toFixed(1)}%` : null;
+  const availableBalance = monthIncome - monthTotal - monthSavings;
+  const spentToday = selectedDate === today ? dayTotal : 0;
+  const spentTodayCount = selectedDate === today ? dailyExpenses.length : 0;
+  const expensePercentage = percentageOfMonthlyIncome(monthTotal);
+  const balancePercentage = percentageOfMonthlyIncome(availableBalance);
+  const savingsIncomePercentage = percentageOfMonthlyIncome(monthSavings);
+  const todayPercentage = percentageOfMonthlyIncome(spentToday);
   const daysWithExpenses = new Set(
     monthlyExpenses.map((expense) => expense.date),
   ).size;
@@ -290,17 +317,9 @@ export default async function FinancePage({
   const expenseCategoryPie = expenseCategorySlices
     .map(({ color, start, end }) => `${color} ${start}% ${end}%`)
     .join(", ");
-  const sortedDailyExpenses = [...dailyExpenses].sort((expenseA, expenseB) => {
-    const totalA = expensesByCategory[expenseA.category]?.total ?? 0;
-    const totalB = expensesByCategory[expenseB.category]?.total ?? 0;
-    return totalB - totalA;
-  });
-  const expenseCategoryRanks = new Map<string, number>();
-  for (const expense of sortedDailyExpenses) {
-    if (!expenseCategoryRanks.has(expense.category)) {
-      expenseCategoryRanks.set(expense.category, expenseCategoryRanks.size + 1);
-    }
-  }
+  const sortedDailyExpenses = [...dailyExpenses].sort(
+    (expenseA, expenseB) => Number(expenseB.amount) - Number(expenseA.amount),
+  );
   const daysInMonth = Number(monthEnd.slice(-2));
   const firstWeekday = new Date(`${monthStart}T12:00:00`).getDay();
   const calendarOffsetDays = Array.from(
@@ -408,11 +427,11 @@ export default async function FinancePage({
       title: "Financial overview",
       columns: ["Metric", "Amount"],
       rows: [
-        ["Total income", summary.income],
-        ["Total expenses", summary.expense],
-        ["Available balance", summary.balance],
-        [`Expenses on ${selectedDate}`, dayTotal],
+        [`Income in ${selectedMonth}`, monthIncome],
         [`Expenses in ${selectedMonth}`, monthTotal],
+        [`Savings in ${selectedMonth}`, monthSavings],
+        ["Available balance", availableBalance],
+        [`Expenses on ${selectedDate}`, dayTotal],
       ],
     },
     {
@@ -591,11 +610,13 @@ export default async function FinancePage({
     <div className="finance-layout">
       <FinanceSectionNav />
       <div className="finance-page">
+        <FinanceSectionViews>
+          <div data-finance-section="finance-overview">
         <header className="page-heading" id="finance-overview">
           <div>
             <p className="eyebrow">TRANSACTIONS SUMMARY</p>
 
-            <p className="page-subtitle">
+            <p className="page-subtitle finance-overview-subtitle">
               A clear view of cash flow, spending, savings, and investment
               trends, financial data for further analysis.
             </p>
@@ -614,32 +635,51 @@ export default async function FinancePage({
           className="stats finance-stats"
           aria-label="Financial overview"
         >
-          <div className="stat">
-            <span className="stat-label">Total income</span>
-            <b className="good">{money(summary.income)}</b>
-            <span className="stat-note">All recorded income</span>
+          <div className="stat finance-stat-income">
+            <span className="stat-label">Income in {monthLabel}</span>
+            <b className="good">{money(monthIncome)}</b>
+            <span className="stat-note">100% baseline for comparison</span>
           </div>
-          <div className="stat">
-            <span className="stat-label">Total expenses</span>
-            <b className="bad">{money(summary.expense)}</b>
-            <span className="stat-note">All recorded expenses</span>
-          </div>
-          <div className="stat">
-            <span className="stat-label">Available balance</span>
-            <b>{money(summary.balance)}</b>
-            <span className="stat-note">Income minus expenses</span>
-          </div>
-          <div className="stat stat-highlight">
-            <span className="stat-label">Spent today</span>
-            <b>{money(selectedDate === today ? dayTotal : 0)}</b>
+          <div className="stat finance-stat-expenses">
+            <span className="stat-label">Expenses in {monthLabel}</span>
+            <b className="bad">{money(monthTotal)}</b>
             <span className="stat-note">
-              {selectedDate === today
-                ? `${dailyExpenses.length} expense${dailyExpenses.length === 1 ? "" : "s"} today`
-                : "Today"}
+              {expensePercentage
+                ? `${expensePercentage} of income spent`
+                : "No income to compare"}
+            </span>
+          </div>
+          <div className="stat finance-stat-balance">
+            <span className="stat-label">Available balance</span>
+            <b>{money(availableBalance)}</b>
+            <span className="stat-note">
+              {balancePercentage
+                ? `${balancePercentage} of income after expenses and savings`
+                : "No income to compare"}
+            </span>
+          </div>
+          <div className="stat finance-stat-savings">
+            <span className="stat-label">Monthly savings</span>
+            <b className="good">{money(monthSavings)}</b>
+            <span className="stat-note">
+              {savingsIncomePercentage
+                ? `${savingsIncomePercentage} of income saved`
+                : "No income to compare"}
+            </span>
+          </div>
+          <div className="stat finance-stat-today">
+            <span className="stat-label">Spent today</span>
+            <b>{money(spentToday)}</b>
+            <span className="stat-note">
+              {todayPercentage
+                ? `${spentTodayCount} expense${spentTodayCount === 1 ? "" : "s"} today · ${todayPercentage} of monthly income`
+                : "No income to compare"}
             </span>
           </div>
         </section>
+          </div>
 
+          <div data-finance-section="expense">
         <ExpenseSectionTabs />
 
         <section className="finance-columns">
@@ -935,32 +975,7 @@ export default async function FinancePage({
           data-expandable-graph
         >
           <div className="history-heading">
-            <form
-              action="/dashboard/finance#expense-management"
-              method="get"
-              className="date-filter"
-            >
-              <label htmlFor="expense-date">View date</label>
-              <input
-                id="expense-date"
-                type="date"
-                name="date"
-                defaultValue={selectedDate}
-              />
-              <div className="date-filter-actions">
-                <button className="btn btn-secondary" type="submit">
-                  View day
-                </button>
-                {selectedDate !== today && (
-                  <Link
-                    className="clear-filter"
-                    href="/dashboard/finance#expense-management"
-                  >
-                    Today
-                  </Link>
-                )}
-              </div>
-            </form>
+            <ExpenseDateFilter selectedDate={selectedDate} today={today} />
             <GraphExpandButton viewName="expense table" />
           </div>
 
@@ -990,15 +1005,10 @@ export default async function FinancePage({
                   </tr>
                 </thead>
                 <tbody>
-                  {sortedDailyExpenses.map((expense) => (
+                  {sortedDailyExpenses.map((expense, index) => (
                     <tr key={expense.id}>
                       <td className="expense-rank-cell">
-                        <span
-                          className="expense-rank"
-                          title={`Monthly total: ${money(expensesByCategory[expense.category]?.total ?? 0)}`}
-                        >
-                          {expenseCategoryRanks.get(expense.category) ?? "—"}
-                        </span>
+                        <span className="expense-rank">{index + 1}</span>
                       </td>
                       <td>
                         <span className="expense-category">
@@ -1120,6 +1130,8 @@ export default async function FinancePage({
           )}
         </section>
 
+          </div>
+          <div data-finance-section="income">
         <section className="panel income-panel" id="income">
           <IncomeTabs
             record={
@@ -1471,9 +1483,11 @@ export default async function FinancePage({
             </div>
           </IncomeTabs>
         </section>
+          </div>
+          <div data-finance-section="saving">
         <section
           className="scroll-mt-8 rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-5 pb-5 pt-0 shadow-sm sm:px-7 sm:pb-7"
-          id="saving-section"
+          id="saving"
           aria-label="Savings plan"
         >
           <SavingsTabs
@@ -1481,7 +1495,7 @@ export default async function FinancePage({
               <div className="savings-plan-layout">
                 <div className="savings-plan-goals">
                   <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-                    <h3 id="saving" className="text-lg font-semibold">
+                    <h3 className="text-lg font-semibold">
                       Your savings goals
                     </h3>
                     {savingsGoals.length > 0 && (
@@ -2141,12 +2155,14 @@ export default async function FinancePage({
                     logoScale: goal.logoScale,
                   }))}
                   contributions={savingsContributions}
-                  currentDate={today}
+                  currentDate={monthStart}
                 />
               </section>
             }
           />
         </section>
+          </div>
+          <div data-finance-section="social-activities">
         <SocialActivitiesSection
           expenses={monthlyExpenses}
           otherSavings={otherSavings}
@@ -2154,21 +2170,29 @@ export default async function FinancePage({
           monthLabel={monthLabel}
           isAdmin={me.role === "admin"}
         />
+          </div>
+          <div data-finance-section="investment">
         <InvestmentSection
           investments={investments}
           today={today}
           isAdmin={me.role === "admin"}
         />
+          </div>
+          <div data-finance-section="business">
         <BusinessSection
           initiatives={businessInitiatives}
           today={today}
           isAdmin={me.role === "admin"}
         />
+          </div>
+          <div data-finance-section="debt">
         <DebtManagementSection
           debts={debts}
           today={today}
           isAdmin={me.role === "admin"}
         />
+          </div>
+        </FinanceSectionViews>
       </div>
     </div>
   );

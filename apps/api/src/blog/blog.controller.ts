@@ -198,7 +198,7 @@ export class PostsController {
   @Patch('slider-photos/:id') @Roles(Role.Admin)
   updateSliderPhotoDetails(
     @Param('id', ParseIntPipe) id: number,
-    @Body() body: { title?: string; description?: string; cropX?: number; cropY?: number; rotation?: number; fitMode?: SliderPhotoFitMode },
+    @Body() body: { title?: string; description?: string; cropX?: number; cropY?: number; rotation?: number; fitMode?: SliderPhotoFitMode; isPinned?: boolean },
   ) {
     if (typeof body.title !== 'string' || !body.title.trim() || body.title.trim().length > 160) {
       throw new BadRequestException('Photo title is required and must be 160 characters or fewer.');
@@ -210,7 +210,10 @@ export class PostsController {
     const cropY = body.cropY === undefined ? undefined : getCropPosition(body.cropY, 'Vertical crop');
     const rotation = body.rotation === undefined ? undefined : getPhotoRotation(body.rotation);
     const fitMode = body.fitMode === undefined ? undefined : getPhotoFitMode(body.fitMode);
-    return this.blog.updateSliderPhotoDetails(id, body.title, body.description, cropX, cropY, rotation, fitMode);
+    if (body.isPinned !== undefined && typeof body.isPinned !== 'boolean') {
+      throw new BadRequestException('Pinned state must be true or false.');
+    }
+    return this.blog.updateSliderPhotoDetails(id, body.title, body.description, cropX, cropY, rotation, fitMode, body.isPinned);
   }
   @Delete('slider-photos/:id') @Roles(Role.Admin)
   deleteSliderPhoto(@Param('id', ParseIntPipe) id: number) { return this.blog.deleteSliderPhoto(id); }

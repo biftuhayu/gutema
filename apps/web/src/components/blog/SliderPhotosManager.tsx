@@ -57,7 +57,22 @@ export function SliderPhotosManager({ slides, audience }: { slides: SliderPhoto[
   const [success, setSuccess] = useState('');
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [pinningId, setPinningId] = useState<string | null>(null);
   const previewUrls = useMemo(() => files.map((file) => URL.createObjectURL(file)), [files]);
+  const newestFirstSlides = useMemo(
+    () => [...slides].sort(
+      (first, second) => {
+        const pinnedDifference = Number(second.isPinned) - Number(first.isPinned);
+        if (pinnedDifference !== 0) return pinnedDifference;
+        const createdAtDifference =
+          new Date(second.createdAt).getTime() - new Date(first.createdAt).getTime();
+        if (createdAtDifference !== 0) return createdAtDifference;
+        return (second.photoId ?? second.legacyPostId ?? 0) -
+          (first.photoId ?? first.legacyPostId ?? 0);
+      },
+    ),
+    [slides],
+  );
 
   useEffect(() => () => previewUrls.forEach((url) => URL.revokeObjectURL(url)), [previewUrls]);
   useEffect(() => {
@@ -201,6 +216,40 @@ export function SliderPhotosManager({ slides, audience }: { slides: SliderPhoto[
     }
   };
 
+  const togglePinnedPhoto = async (slide: SliderPhoto) => {
+    if (slide.photoId === null) return;
+    setPinningId(slide.id);
+    setError('');
+    setSuccess('');
+    try {
+      const response = await fetch(`/dashboard/blog/slider/photos/${encodeURIComponent(slide.id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: slide.photoTitle,
+          description: slide.photoDescription,
+          cropX: slide.cropX,
+          cropY: slide.cropY,
+          rotation: slide.rotation,
+          fitMode: slide.fitMode,
+          isPinned: !slide.isPinned,
+        }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) {
+        const message = Array.isArray(result?.message) ? result.message.join(', ') : result?.message;
+        setError(message ?? `Photo pin update failed (${response.status}).`);
+        return;
+      }
+      setSuccess(slide.isPinned ? 'Photo unpinned.' : 'Photo pinned to the top.');
+      router.refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Photo pin update failed.');
+    } finally {
+      setPinningId(null);
+    }
+  };
+
   const removePhoto = async (slide: SliderPhoto) => {
     setRemovingId(slide.id);
     setError('');
@@ -224,9 +273,40 @@ export function SliderPhotosManager({ slides, audience }: { slides: SliderPhoto[
 
   return (
     <div className="slider-photos-manager">
+      <div className="slider-photo-picker">
+        <input
+          ref={fileInputRef}
+          className="slider-photo-picker-input"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          multiple
+          disabled={pending}
+          aria-hidden="true"
+          tabIndex={-1}
+          onChange={selectFiles}
+        />
+        <span className="slider-photo-picker-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5" />
+            <path d="M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" />
+          </svg>
+        </span>
+        <span className="slider-photo-picker-copy">
+          <strong>Add {audience === 'dashboard' ? 'dashboard' : 'homepage'} slide photos</strong>
+          <small>Choose up to 10 JPEG, PNG, or WebP images to add to your slider.</small>
+          <button
+            className="slider-photo-picker-button"
+            type="button"
+            disabled={pending}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            Choose photos
+          </button>
+        </span>
+      </div>
       {slides.length > 0 ? (
         <div className="slider-saved-photos">
-          {slides.map((slide) => (
+          {newestFirstSlides.map((slide) => (
             <article key={slide.id} className="slider-saved-photo">
               <div className="slider-photo-thumbnail-frame">
                 <img
@@ -310,6 +390,17 @@ export function SliderPhotosManager({ slides, audience }: { slides: SliderPhoto[
                   </button>
                 </div>
                 <div className="slider-photo-actions">
+                  {slide.photoId !== null && (
+                    <button
+                      className="btn btn-secondary"
+                      type="button"
+                      aria-pressed={slide.isPinned}
+                      disabled={pinningId === slide.id}
+                      onClick={() => togglePinnedPhoto(slide)}
+                    >
+                      {pinningId === slide.id ? 'Updating…' : slide.isPinned ? 'Pinned to top' : 'Pin to top'}
+                    </button>
+                  )}
                   <button className="btn" type="button" onClick={() => savePhoto(slide)} disabled={savingId === slide.id}>
                     {savingId === slide.id ? 'Saving…' : 'Save details'}
                   </button>
@@ -329,9 +420,6 @@ export function SliderPhotosManager({ slides, audience }: { slides: SliderPhoto[
       ) : (
         <p className="empty">No slide photos yet.</p>
       )}
-      <label className="slider-photo-picker">Add {audience === 'dashboard' ? 'dashboard' : 'homepage'} slide photos
-        <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={selectFiles} />
-      </label>
       {files.length > 0 && (
         <div className="slider-photo-caption-list">
           {files.map((file, index) => (

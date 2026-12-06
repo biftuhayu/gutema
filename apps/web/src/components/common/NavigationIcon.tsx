@@ -3,6 +3,7 @@ export type NavigationIconName =
   | 'tours'
   | 'finance'
   | 'resources'
+  | 'asset'
   | 'phone-book'
   | 'book'
   | 'blog'
@@ -34,6 +35,9 @@ export function NavigationIcon({ name }: { name: NavigationIconName }) {
       break;
     case 'resources':
       shape = <><path d="m3 7 9-4 9 4-9 4-9-4Z" /><path d="M3 7v10l9 4 9-4V7M12 11v10" /></>;
+      break;
+    case 'asset':
+      shape = <><path d="M3 7.5 12 3l9 4.5-9 4.5-9-4.5Z" /><path d="M3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5M12 12v9" /></>;
       break;
     case 'phone-book':
       shape = <><path d="M6 4h13a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" /><path d="M8 4v16M11 8h6M11 12h6M11 16h4M2 8h2M2 12h2M2 16h2" /></>;

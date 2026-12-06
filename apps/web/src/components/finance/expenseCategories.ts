@@ -1,11 +1,11 @@
 export const expenseCategories = [
-  { value: "Intertainment", label: "Intertainment" },
-  { value: "Cafe spending", label: "Cafe Spending" },
   { value: "Home expenses", label: "Home Expenses" },
   { value: "Transport", label: "Transport" },
   { value: "Transfer_invoice", label: "Transfer charge" },
+  { value: "Cafe spending", label: "Cafe Spending" },
   { value: "Accommodation", label: "Accommodation" },
   { value: "Debt", label: "Debt Repayment" },
+  { value: "Beauty Salon", label: "Beauty Salon" },
   { value: "Maintenance", label: "Maintenance" },
   { value: "Health", label: "Health" },
   { value: "Fraud", label: "Fraud" },
@@ -17,5 +17,6 @@ export const expenseCategories = [
   { value: "Family", label: "Family" },
   { value: "lobby", label: "Lobby" },
   { value: "Other", label: "Other" },
+  { value: "Intertainment", label: "Intertainment" },
   { value: "None", label: "None" },
 ] as const;

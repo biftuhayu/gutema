@@ -18,6 +18,15 @@ export function ExpenseSectionTabs() {
     const updateActiveTab = () => {
       const hash = window.location.hash.slice(1);
       setActiveTab(tabs.find(({ id }) => id === hash)?.id ?? defaultTab);
+
+      if (hash) {
+        window.requestAnimationFrame(() => {
+          document.getElementById(hash)?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start',
+          });
+        });
+      }
     };
 
     updateActiveTab();

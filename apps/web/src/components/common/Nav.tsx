@@ -79,8 +79,15 @@ export function Nav({
         onMouseEnter={cancelScheduledClose}
         onMouseLeave={handleMoreMouseLeave}
       >
-        <summary className={moreActive ? 'is-active account-trigger' : 'account-trigger'} aria-label={`${name}, ${role} account menu`}>
-          <span className="account-trigger-role">More</span>
+        <summary className={moreActive ? 'is-active account-trigger' : 'account-trigger'} aria-label={`More menu, ${name} (${role})`}>
+          <span className="more-menu-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="3" width="7" height="7" rx="1" />
+              <rect x="3" y="14" width="7" height="7" rx="1" />
+              <rect x="14" y="14" width="7" height="7" rx="1" />
+            </svg>
+          </span>
           <span className="more-chevron" aria-hidden="true" />
         </summary>
         <div className="dashboard-more-menu" onMouseEnter={cancelScheduledClose}>

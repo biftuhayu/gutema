@@ -5,6 +5,20 @@ type MonthlyMetric = { month: string; income: number; expense: number };
 type Point = { x: number; y: number };
 
 const chart = { width: 720, height: 240, left: 64, right: 16, top: 20, bottom: 34 };
+const months = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
 const formatMoney = (value: number) =>
   new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -21,21 +35,25 @@ const formatAxisAmount = (value: number) =>
 const linePath = (points: Point[]) =>
   points.map(({ x, y }, index) => `${index === 0 ? "M" : "L"} ${x} ${y}`).join(" ");
 
+function chartPoint(x: number, y: number): Point {
+  return {
+    x: Number(x.toFixed(3)),
+    y: Number(y.toFixed(3)),
+  };
+}
+
+function monthParts(value: string) {
+  const [year, month] = value.slice(0, 7).split("-").map(Number);
+  return { year, month: months[month - 1] };
+}
+
 function monthLabel(value: string) {
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    timeZone: "UTC",
-  }).format(
-    new Date(`${value}-01T00:00:00Z`),
-  );
+  return monthParts(value).month.slice(0, 3);
 }
 
 function fullMonthLabel(value: string) {
-  return new Intl.DateTimeFormat("en", {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${value}-01T00:00:00Z`));
+  const { month, year } = monthParts(value);
+  return `${month} ${year}`;
 }
 
 export function ExpenseActivityCharts({
@@ -52,14 +70,15 @@ export function ExpenseActivityCharts({
   const plotWidth = chart.width - chart.left - chart.right;
   const plotHeight = chart.height - chart.top - chart.bottom;
   const dailyMax = Math.max(1, ...dailySpend.map(({ total }) => total));
-  const dailyPoints = dailySpend.map(({ total }, index) => ({
-    x:
+  const dailyPoints = dailySpend.map(({ total }, index) =>
+    chartPoint(
       chart.left +
-      (dailySpend.length > 1
-        ? (index * plotWidth) / (dailySpend.length - 1)
-        : plotWidth / 2),
-    y: chart.top + plotHeight - (total / dailyMax) * plotHeight,
-  }));
+        (dailySpend.length > 1
+          ? (index * plotWidth) / (dailySpend.length - 1)
+          : plotWidth / 2),
+      chart.top + plotHeight - (total / dailyMax) * plotHeight,
+    ),
+  );
   const monthlySeries = monthlyMetrics.slice(-12);
   const monthlyMax = Math.max(
     1,
@@ -71,13 +90,17 @@ export function ExpenseActivityCharts({
       (monthlySeries.length > 1
         ? (index * plotWidth) / (monthlySeries.length - 1)
         : plotWidth / 2);
+    const incomeY = chart.top + plotHeight - (income / monthlyMax) * plotHeight;
+    const expenseY =
+      chart.top + plotHeight - (expense / monthlyMax) * plotHeight;
+    const point = chartPoint(x, incomeY);
     return {
       month,
       income,
       expense,
-      x,
-      incomeY: chart.top + plotHeight - (income / monthlyMax) * plotHeight,
-      expenseY: chart.top + plotHeight - (expense / monthlyMax) * plotHeight,
+      x: point.x,
+      incomeY: Number(incomeY.toFixed(3)),
+      expenseY: Number(expenseY.toFixed(3)),
     };
   });
   const incomePath = linePath(
@@ -91,11 +114,7 @@ export function ExpenseActivityCharts({
     monthTotal,
     ...monthlySeries.map(({ expense }) => expense),
   );
-  const monthName = new Intl.DateTimeFormat("en", {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${monthStart}T00:00:00Z`));
+  const monthName = fullMonthLabel(monthStart);
   const columnHeight = monthTotal
     ? Math.max(5, (monthTotal / expensePeak) * 100)
     : 0;
@@ -149,18 +168,7 @@ export function ExpenseActivityCharts({
                   cy={y}
                   r="3"
                   aria-label={`${dailySpend[index].date}: ${formatMoney(dailySpend[index].total)} from ${dailySpend[index].count} expenses`}
-                >
-                  <title>
-                    {new Intl.DateTimeFormat("en", {
-                      dateStyle: "full",
-                      timeZone: "UTC",
-                    }).format(
-                      new Date(`${dailySpend[index].date}T00:00:00Z`),
-                    )}
-                    : {formatMoney(dailySpend[index].total)} from{" "}
-                    {dailySpend[index].count} expenses
-                  </title>
-                </circle>
+                />
                 {(index % 5 === 0 || index === dailyPoints.length - 1) && (
                   <text
                     className="expense-insight-label"
@@ -232,11 +240,7 @@ export function ExpenseActivityCharts({
                         r="3"
                         tabIndex={0}
                         aria-label={`${fullMonthLabel(month)} — Income: ${formatMoney(income)}`}
-                      >
-                        <title>
-                          {fullMonthLabel(month)} — Income: {formatMoney(income)}
-                        </title>
-                      </circle>
+                      />
                       <circle
                         className="expense-monthly-point"
                         cx={x}
@@ -244,11 +248,7 @@ export function ExpenseActivityCharts({
                         r="3"
                         tabIndex={0}
                         aria-label={`${fullMonthLabel(month)} — Expenses: ${formatMoney(expense)}`}
-                      >
-                        <title>
-                          {fullMonthLabel(month)} — Expenses: {formatMoney(expense)}
-                        </title>
-                      </circle>
+                      />
                       {(index % monthLabelInterval === 0 ||
                         index === monthlyPoints.length - 1) && (
                         <text

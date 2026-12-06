@@ -1,11 +1,12 @@
 import Link from 'next/link';
+import { Suspense } from 'react';
 import { Nav } from '@/components/common/Nav';
 import { ProfilePhoto } from '@/components/common/ProfilePhoto';
 import { SiteLogo } from '@/components/common/SiteLogo';
 import { SocialMediaButton } from '@/components/common/SocialMediaButton';
 import { SessionTimeout } from '@/components/common/SessionTimeout';
-import { api, getMe } from '@/lib/api';
-import type { BlogSettings, SecuritySettings, SocialMediaSettings } from '@app/types';
+import { api, getBlogSettings, getMe } from '@/lib/api';
+import type { SecuritySettings, SocialMediaSettings } from '@app/types';
 
 const SOCIAL_MEDIA_PLATFORMS: { key: Exclude<keyof SocialMediaSettings, 'customSocialLinks'>; name: string; icon: string }[] = [
   { key: 'telegramUrl', name: 'Telegram', icon: 'TG' },
@@ -19,12 +20,28 @@ const SOCIAL_MEDIA_PLATFORMS: { key: Exclude<keyof SocialMediaSettings, 'customS
   { key: 'xUrl', name: 'X', icon: '𝕏' },
 ];
 
-export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const [me, settings, sessionPolicy] = await Promise.all([
-    getMe(),
-    api<BlogSettings>('/blog/settings'),
-    api<Pick<SecuritySettings, 'inactivityTimeoutMinutes'>>('/auth/session-policy'),
-  ]);
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="shell">
+      <Suspense fallback={<DashboardHeaderLoading />}>
+        <DashboardHeader />
+      </Suspense>
+      <main className="main">
+        <div className="dashboard-content">{children}</div>
+        <footer className="dashboard-footer">
+          <span>Copyright © {new Date().getFullYear()}</span>
+          <span>Gutema Wendimu Tokon</span>
+        </footer>
+      </main>
+      <Suspense fallback={null}>
+        <DashboardSessionTimeout />
+      </Suspense>
+    </div>
+  );
+}
+
+async function DashboardHeader() {
+  const [me, settings] = await Promise.all([getMe(), getBlogSettings()]);
   const links = [
     { href: '/dashboard', label: 'Overview', icon: 'overview' as const },
     { href: '/dashboard/tours', label: 'Tour', icon: 'tours' as const },
@@ -33,6 +50,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   ];
   const moreLinks = [
     { href: me.role === 'admin' ? '/dashboard/resources#resource-dashboard' : '/dashboard/resources#resource-home', label: 'Inventory', icon: 'resources' as const },
+    { href: '/dashboard/assets', label: 'Asset', icon: 'asset' as const },
     ...(me.role === 'admin' ? [{ href: '/dashboard/users', label: 'Users', icon: 'users' as const }] : []),
   ];
   const socialLinks = SOCIAL_MEDIA_PLATFORMS.flatMap(({ key, name, icon }) => {
@@ -45,7 +63,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     href: url,
   })));
   return (
-    <div className="shell">
+    <>
       <header className="dashboard-topbar">
         <div className="dashboard-header-inner">
           <Link href="/dashboard" className="dashboard-brand" aria-label="Gutema dashboard">
@@ -60,15 +78,33 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </div>
         </div>
       </header>
-      <main className="main">
-        <div className="dashboard-content">{children}</div>
-        <footer className="dashboard-footer">
-          <span>Copyright © {new Date().getFullYear()}</span>
-          <span>Gutema Wendimu Tokon</span>
-        </footer>
-      </main>
       {socialLinks.length > 0 && <SocialMediaButton links={socialLinks} />}
-      <SessionTimeout inactivityTimeoutMinutes={sessionPolicy.inactivityTimeoutMinutes} />
-    </div>
+    </>
+  );
+}
+
+async function DashboardSessionTimeout() {
+  const sessionPolicy = await api<Pick<SecuritySettings, 'inactivityTimeoutMinutes'>>(
+    '/auth/session-policy',
+  );
+  return (
+    <SessionTimeout inactivityTimeoutMinutes={sessionPolicy.inactivityTimeoutMinutes} />
+  );
+}
+
+function DashboardHeaderLoading() {
+  return (
+    <header className="dashboard-topbar" aria-busy="true">
+      <div className="dashboard-header-inner">
+        <div className="dashboard-brand" aria-hidden="true">
+          <SiteLogo className="dashboard-brand-logo" />
+        </div>
+        <div className="h-8 w-64 animate-pulse rounded bg-[var(--line)]" />
+        <div className="dashboard-user" aria-hidden="true">
+          <div className="h-10 w-10 animate-pulse rounded-full bg-[var(--line)]" />
+          <div className="h-4 w-24 animate-pulse rounded bg-[var(--line)]" />
+        </div>
+      </div>
+    </header>
   );
 }

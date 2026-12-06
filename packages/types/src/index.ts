@@ -113,6 +113,7 @@ export type SliderPhoto = {
   cropY: number;
   rotation: number;
   fitMode: SliderPhotoFitMode;
+  isPinned: boolean;
 };
 export type Resource = {
   id: number;

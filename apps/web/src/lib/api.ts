@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
 import { cache } from 'react';
 import { redirect } from 'next/navigation';
-import type { Me } from '@app/types';
+import type { BlogSettings, Me } from '@app/types';
 
 export const API_URL = process.env.API_URL ?? 'http://localhost:4000/api';
 export const TOKEN_COOKIE = 'gutema_token';
@@ -32,6 +32,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const getMe = cache(() => api<Me>('/auth/me'));
+export const getBlogSettings = cache(() => api<BlogSettings>('/blog/settings'));
 
 export const money = (n: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'ETB' }).format(n);

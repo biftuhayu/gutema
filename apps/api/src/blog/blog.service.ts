@@ -29,6 +29,7 @@ type SliderPhotoItem = {
   cropY: number;
   rotation: number;
   fitMode: SliderPhotoFitMode;
+  isPinned: boolean;
 };
 
 @Injectable()
@@ -132,7 +133,7 @@ export class BlogService extends CrudService<Post> {
     const photos = await this.sliderPhotosRepo.find({
       where: { audience },
       order: { id: 'ASC' },
-      select: ['id', 'title', 'description', 'cropX', 'cropY', 'rotation', 'fitMode', 'createdAt'],
+      select: ['id', 'title', 'description', 'cropX', 'cropY', 'rotation', 'fitMode', 'isPinned', 'createdAt'],
     });
     const independentSlides: SliderPhotoItem[] = photos.map((photo) => ({
       id: `photo-${photo.id}`,
@@ -146,6 +147,7 @@ export class BlogService extends CrudService<Post> {
       cropY: photo.cropY,
       rotation: photo.rotation,
       fitMode: photo.fitMode,
+      isPinned: photo.isPinned,
     }));
     const legacySlides: SliderPhotoItem[] = selectedPosts.flatMap((post) => {
       if (!post.sliderPhotoMimeType) return [];
@@ -161,11 +163,15 @@ export class BlogService extends CrudService<Post> {
         cropY: post.sliderPhotoCropY ?? 50,
         rotation: post.sliderPhotoRotation ?? 0,
         fitMode: post.sliderPhotoFitMode ?? 'fit',
+        isPinned: false,
       }];
     });
-    return [...independentSlides, ...legacySlides].sort(
-      (first, second) => first.createdAt.getTime() - second.createdAt.getTime(),
-    );
+    return [...independentSlides, ...legacySlides].sort((first, second) => {
+      const createdAtDifference = second.createdAt.getTime() - first.createdAt.getTime();
+      if (createdAtDifference !== 0) return createdAtDifference;
+      return (second.photoId ?? second.legacyPostId ?? 0) -
+        (first.photoId ?? first.legacyPostId ?? 0);
+    });
   }
 
   async getSliderPhoto(id: number) {
@@ -192,16 +198,23 @@ export class BlogService extends CrudService<Post> {
     })));
   }
 
-  async updateSliderPhotoDetails(photoId: number, title: string, description: string, cropX?: number, cropY?: number, rotation?: number, fitMode?: SliderPhotoFitMode) {
+  async updateSliderPhotoDetails(photoId: number, title: string, description: string, cropX?: number, cropY?: number, rotation?: number, fitMode?: SliderPhotoFitMode, isPinned?: boolean) {
     const photo = await this.sliderPhotosRepo.findOneBy({ id: photoId });
     if (!photo) throw new NotFoundException('Slider photo not found');
-    await this.sliderPhotosRepo.update(photoId, {
-      title: title.trim(),
-      description: description.trim(),
-      ...(cropX === undefined ? {} : { cropX }),
-      ...(cropY === undefined ? {} : { cropY }),
-      ...(rotation === undefined ? {} : { rotation }),
-      ...(fitMode === undefined ? {} : { fitMode }),
+    await this.sliderPhotosRepo.manager.transaction(async (manager) => {
+      const photos = manager.getRepository(BlogSliderPhoto);
+      if (isPinned) {
+        await photos.update({ audience: photo.audience }, { isPinned: false });
+      }
+      await photos.update(photoId, {
+        title: title.trim(),
+        description: description.trim(),
+        ...(cropX === undefined ? {} : { cropX }),
+        ...(cropY === undefined ? {} : { cropY }),
+        ...(rotation === undefined ? {} : { rotation }),
+        ...(fitMode === undefined ? {} : { fitMode }),
+        ...(isPinned === undefined ? {} : { isPinned }),
+      });
     });
   }
 
@@ -255,7 +268,7 @@ export class BlogService extends CrudService<Post> {
   listPublished() {
     return this.repo.find({
       where: { published: true },
-      order: { createdAt: 'DESC' },
+      order: { createdAt: 'DESC', id: 'DESC' },
       select: ['id', 'title', 'slug', 'excerpt', 'authorName', 'createdAt'],
     });
   }
@@ -450,7 +463,8 @@ export class BlogService extends CrudService<Post> {
   listAll(createdById?: number) {
     const query = this.repo.createQueryBuilder('post')
       .addSelect(['post.sliderPhotoMimeType', 'post.sliderPhotoTitle', 'post.sliderPhotoDescription', 'post.sliderPhotoCropX', 'post.sliderPhotoCropY', 'post.sliderPhotoRotation', 'post.sliderPhotoFitMode'])
-      .orderBy('post.createdAt', 'DESC');
+      .orderBy('post.createdAt', 'DESC')
+      .addOrderBy('post.id', 'DESC');
     if (createdById !== undefined) {
       query.andWhere('post.createdById = :createdById', { createdById });
     }

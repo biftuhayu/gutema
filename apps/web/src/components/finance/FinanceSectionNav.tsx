@@ -15,16 +15,32 @@ const sections = [
   { id: 'business', label: 'Business', icon: 'business' },
 ] as const;
 
-const expenseSectionIds = ['expense', 'spending-snapshot', 'monthly-activity', 'expense-management'];
+const expenseSectionIds = [
+  'expense',
+  'spending-snapshot',
+  'monthly-activity',
+  'expense-management',
+];
 
 export function FinanceSectionNav() {
-  const [activeSection, setActiveSection] = useState('');
+  const [activeSection, setActiveSection] = useState('finance-overview');
 
   useEffect(() => {
     const updateActiveSection = () => {
       const section = window.location.hash.slice(1);
-      const activeExpense = expenseSectionIds.includes(section);
-      setActiveSection(activeExpense ? 'expense' : sections.some(({ id }) => id === section) ? section : '');
+      const activeId = expenseSectionIds.includes(section)
+        ? 'expense'
+        : sections.find(({ id }) => id === section)?.id;
+      setActiveSection(activeId ?? 'finance-overview');
+
+      if (activeId && document.getElementById(section)) {
+        window.requestAnimationFrame(() => {
+          document.getElementById(section)?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start',
+          });
+        });
+      }
     };
 
     updateActiveSection();

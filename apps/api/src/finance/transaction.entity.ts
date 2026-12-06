@@ -1,10 +1,11 @@
-import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, Relation } from 'typeorm';
+import { Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn, Relation } from 'typeorm';
 import { decimal } from '../common/crud.service';
 import { Tour } from '../tours/tour.entity';
 
 export enum TxType { Income = 'income', Expense = 'expense' }
 
 @Entity('transactions')
+@Index('IDX_transactions_type_date', ['type', 'date'])
 export class Transaction {
   @PrimaryGeneratedColumn() id: number;
   @Column({ type: 'enum', enum: TxType }) type: TxType;

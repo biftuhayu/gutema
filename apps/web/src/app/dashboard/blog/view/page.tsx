@@ -2,13 +2,13 @@ import Link from "next/link";
 import { ActionForm } from "@/components/common/ActionForm";
 import { EditButton } from "@/components/common/Buttons";
 import { DataExportMenu } from "@/components/common/DataExportMenu";
-import { api } from "@/lib/api";
-import type { BlogSettings, Post } from "@app/types";
+import { api, getBlogSettings } from "@/lib/api";
+import type { Post } from "@app/types";
 import { createPost } from "../../actions";
 
 export default async function BlogViewPage() {
   const [settings, posts] = await Promise.all([
-    api<BlogSettings>("/blog/settings"),
+    getBlogSettings(),
     api<Post[]>("/blog"),
   ]);
 

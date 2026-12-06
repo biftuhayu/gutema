@@ -242,6 +242,16 @@ export class ResourceTablesService implements OnModuleInit {
     return matches[0] ?? null;
   }
 
+  async findByIds(table: ResourceTableName, ids: number[]): Promise<Resource[]> {
+    if (ids.length === 0) return [];
+    const placeholders = ids.map(() => '?').join(', ');
+    const rows: ResourceRow[] = await this.dataSource.query(
+      `SELECT * FROM ${this.quote(table)} WHERE id IN (${placeholders})`,
+      ids,
+    );
+    return rows.map((row) => this.normalize(row));
+  }
+
   async create(table: ResourceTableName, values: Partial<Resource>, createdById: number): Promise<Resource> {
     const runner = this.dataSource.createQueryRunner();
     await runner.connect();
