@@ -349,13 +349,15 @@ export async function updateSavingsAccount(id: number, _: FormState, f: FormData
 export async function updateSavingsGoal(id: number, _: FormState, f: FormData) {
   const passwordError = await verifyCurrentPassword(f);
   if (passwordError) return passwordError;
-  return run(`/finance/savings/goals/${id}`, 'PATCH', {
+  const result = await run(`/finance/savings/goals/${id}`, 'PATCH', {
     name: str(f, 'name'),
     targetAmount: num(f, 'targetAmount'),
     currentAmount: num(f, 'currentAmount'),
     targetDate: String(f.get('targetDate') ?? '').trim() || null,
     description: String(f.get('description') ?? '').trim() || null,
   }, '/dashboard/finance');
+  if (result?.ok) revalidatePath('/dashboard', 'layout');
+  return result;
 }
 export async function resetSavingsGoal(id: number, _: FormState, formData: FormData) {
   const passwordError = await verifyCurrentPassword(formData, 'password');

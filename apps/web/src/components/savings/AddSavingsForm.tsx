@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useId, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { ActionForm } from "@/components/common/ActionForm";
 import { CurrentPasswordField } from "@/components/common/CurrentPasswordField";
 import { CurrencyInput } from "@/components/common/CurrencyInput";
@@ -293,9 +294,14 @@ export function CreateSavingsPlanDialog({
 }: {
   accounts: SavingsGoal[];
 }) {
+  const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const dialogId = useId();
   const closeDialog = useCallback(() => dialogRef.current?.close(), []);
+  const handleSuccess = useCallback(() => {
+    closeDialog();
+    router.refresh();
+  }, [closeDialog, router]);
   const [accountId, setAccountId] = useState(accounts[0]?.id ?? 0);
   const selectedAccount =
     accounts.find((account) => account.id === accountId) ?? accounts[0];
@@ -349,7 +355,7 @@ export function CreateSavingsPlanDialog({
             ×
           </button>
         </div>
-        <EditDialogContext.Provider value={closeDialog}>
+        <EditDialogContext.Provider value={handleSuccess}>
           {selectedAccount ? (
             <>
               <label className="mb-4 grid gap-1.5 text-sm font-medium">
@@ -375,7 +381,7 @@ export function CreateSavingsPlanDialog({
                 </select>
               </label>
               <ActionForm
-                key={selectedAccount.id}
+                key={`${selectedAccount.id}-${selectedAccount.targetAmount ?? ""}-${selectedAccount.targetDate ?? ""}-${selectedAccount.description ?? ""}`}
                 action={updateSavingsGoal.bind(null, selectedAccount.id)}
                 submit="Create plan"
               >

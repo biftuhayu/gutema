@@ -9,7 +9,6 @@ import { ActionForm } from "@/components/common/ActionForm";
 import {
   DeleteButton,
   EditButton,
-  ResetButton,
 } from "@/components/common/Buttons";
 import { CurrentPasswordField } from "@/components/common/CurrentPasswordField";
 import { CurrencyInput } from "@/components/common/CurrencyInput";
@@ -48,7 +47,6 @@ import {
   addSavingsContribution,
   deleteSavingsGoal,
   deleteTransaction,
-  resetSavingsGoal,
   updateSavingsAccount,
   updateSavingsGoal,
   updateTransaction,
@@ -174,6 +172,20 @@ export default async function FinancePage({
     0,
   );
   const totalAllSavings = totalSaved + totalOtherSaved;
+  const monthlySavingsByGoal = new Map<number, number>();
+  for (const contribution of savingsContributions) {
+    if (
+      contribution.month !== selectedMonth ||
+      contribution.datePrecision === "year"
+    ) {
+      continue;
+    }
+    monthlySavingsByGoal.set(
+      contribution.accountId,
+      (monthlySavingsByGoal.get(contribution.accountId) ?? 0) +
+        Number(contribution.amount),
+    );
+  }
   const savingsGoalsWithTargets = savingsGoals.filter(
     (goal) => Number(goal.targetAmount ?? 0) > 0,
   );
@@ -269,12 +281,14 @@ export default async function FinancePage({
         : total,
     0,
   );
-  const monthSavings = savingsContributions.reduce(
-    (total, contribution) =>
+  const savingsContributionsForMonth = savingsContributions.filter(
+    (contribution) =>
       contribution.month === selectedMonth &&
-      contribution.datePrecision !== "year"
-        ? total + Number(contribution.amount)
-        : total,
+      contribution.datePrecision !== "year",
+  );
+  const monthSavings = savingsContributionsForMonth.reduce(
+    (total, contribution) =>
+      total + Number(contribution.amount),
     0,
   );
   const percentageOfMonthlyIncome = (amount: number) =>
@@ -1494,15 +1508,18 @@ export default async function FinancePage({
             plan={
               <div className="savings-plan-layout">
                 <div className="savings-plan-goals">
-                  <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-                    <h3 className="text-lg font-semibold">
-                      Your savings goals
-                    </h3>
-                    {savingsGoals.length > 0 && (
-                      <span className="text-sm text-[var(--muted)]">
-                        {savingsPercentage}% saved
-                      </span>
-                    )}
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                      <h3 className="text-lg font-semibold">
+                        Your savings goals
+                      </h3>
+                      {savingsGoals.length > 0 && (
+                        <span className="text-sm text-[var(--muted)]">
+                          {savingsPercentage}% saved
+                        </span>
+                      )}
+                    </div>
+                    <CreateSavingsPlanDialog accounts={savingsGoals} />
                   </div>
                   {savingsGoals.length === 0 ? (
                     <div className="rounded-xl border border-dashed border-[var(--line)] px-5 py-10 text-center">
@@ -1548,11 +1565,6 @@ export default async function FinancePage({
                                   <h4 className="font-semibold">
                                     {displayName}
                                   </h4>
-                                  {goal.description && (
-                                    <p className="mt-1 text-sm text-[var(--muted)]">
-                                      {goal.description}
-                                    </p>
-                                  )}
                                 </div>
                               </div>
                               {complete ? (
@@ -1569,16 +1581,44 @@ export default async function FinancePage({
                                 </span>
                               )}
                             </div>
-                            <div className="mt-4 flex justify-between gap-3 text-sm">
-                              <strong>{money(saved)} saved</strong>
-                              <span className="text-[var(--muted)]">
-                                {target > 0
-                                  ? `of ${money(target)}`
-                                  : "No target set"}
-                              </span>
-                            </div>
+                            <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                              <div>
+                                <dt className="text-xs text-[var(--muted)]">
+                                  Target amount
+                                </dt>
+                                <dd className="font-medium">
+                                  {goal.targetAmount != null
+                                    ? money(Number(goal.targetAmount))
+                                    : "Not set"}
+                                </dd>
+                              </div>
+                              <div>
+                                <dt className="text-xs text-[var(--muted)]">
+                                  Target date
+                                </dt>
+                                <dd className="font-medium">
+                                  {goal.targetDate
+                                    ? new Intl.DateTimeFormat("en", {
+                                        month: "short",
+                                        day: "numeric",
+                                        year: "numeric",
+                                      }).format(
+                                        new Date(`${goal.targetDate}T12:00:00`),
+                                      )
+                                    : "Not set"}
+                                </dd>
+                              </div>
+                              <div className="col-span-2">
+                                <dt className="text-xs text-[var(--muted)]">
+                                  Note
+                                </dt>
+                                <dd className="break-words font-medium">
+                                  {goal.description || "Not set"}
+                                </dd>
+                              </div>
+                            </dl>
                             <div
-                              className="mt-2 h-2.5 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--primary)_12%,var(--surface))]"
+                              className="mt-4 h-2.5 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--primary)_12%,var(--surface))]"
                               role="progressbar"
                               aria-label={`${displayName} savings progress`}
                               aria-valuemin={0}
@@ -1616,32 +1656,28 @@ export default async function FinancePage({
                                     <SavingsPeriodFields />
                                   </ActionForm>
                                 )}
-                                {goal.targetDate && (
-                                  <span className="pb-2 text-xs text-[var(--muted)]">
-                                    Target:{" "}
-                                    {new Intl.DateTimeFormat("en", {
-                                      month: "short",
-                                      day: "numeric",
-                                      year: "numeric",
-                                    }).format(
-                                      new Date(`${goal.targetDate}T12:00:00`),
-                                    )}
-                                  </span>
-                                )}
                               </div>
                               <div className="flex flex-wrap items-center gap-3">
                                 <EditButton
                                   title={`Edit ${goal.name} savings goal`}
+                                  eyebrow=""
+                                  dialogClassName="savings-goal-edit-dialog"
                                 >
                                   <ActionForm
                                     action={updateSavingsGoal.bind(
                                       null,
                                       goal.id,
                                     )}
+                                    className="savings-goal-edit-form"
                                     submit="Save goal"
                                   >
                                     <label className="grid gap-1.5 text-sm font-medium">
-                                      Goal name
+                                      <span>
+                                        Goal name
+                                        <span className="required-field-marker" aria-hidden="true">
+                                          *
+                                        </span>
+                                      </span>
                                       <input
                                         className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
                                         name="name"
@@ -1651,7 +1687,14 @@ export default async function FinancePage({
                                       />
                                     </label>
                                     <label className="grid gap-1.5 text-sm font-medium">
-                                      Target amount
+                                      <span>
+                                        Target amount
+                                        {goal.targetAmount != null && (
+                                          <span className="required-field-marker" aria-hidden="true">
+                                            *
+                                          </span>
+                                        )}
+                                      </span>
                                       <CurrencyInput
                                         name="targetAmount"
                                         type="number"
@@ -1662,20 +1705,11 @@ export default async function FinancePage({
                                       />
                                     </label>
                                     <label className="grid gap-1.5 text-sm font-medium">
-                                      Saved amount
-                                      <CurrencyInput
-                                        name="currentAmount"
-                                        type="number"
-                                        min="0"
-                                        step="0.01"
-                                        defaultValue={saved}
-                                        required
-                                      />
-                                    </label>
-                                    <label className="grid gap-1.5 text-sm font-medium">
-                                      Target date{" "}
-                                      <span className="font-normal text-[var(--muted)]">
-                                        (optional)
+                                      <span>
+                                        Target date{" "}
+                                        <span className="font-normal text-[var(--muted)]">
+                                          (optional)
+                                        </span>
                                       </span>
                                       <input
                                         className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
@@ -1684,13 +1718,15 @@ export default async function FinancePage({
                                         defaultValue={goal.targetDate ?? ""}
                                       />
                                     </label>
-                                    <label className="grid gap-1.5 text-sm font-medium">
-                                      Note{" "}
-                                      <span className="font-normal text-[var(--muted)]">
-                                        (optional)
+                                    <label className="grid gap-1.5 text-sm font-medium savings-goal-note-field">
+                                      <span>
+                                        Note{" "}
+                                        <span className="font-normal text-[var(--muted)]">
+                                          (optional)
+                                        </span>
                                       </span>
-                                      <input
-                                        className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
+                                      <textarea
+                                        className="min-h-24 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-[var(--ink)]"
                                         name="description"
                                         defaultValue={goal.description ?? ""}
                                       />
@@ -1698,15 +1734,6 @@ export default async function FinancePage({
                                     <CurrentPasswordField />
                                   </ActionForm>
                                 </EditButton>
-                                {me.role === "admin" && (
-                                  <ResetButton
-                                    action={resetSavingsGoal.bind(
-                                      null,
-                                      goal.id,
-                                    )}
-                                    what={goal.name}
-                                  />
-                                )}
                               </div>
                             </div>
                           </div>
@@ -1715,48 +1742,6 @@ export default async function FinancePage({
                     />
                   )}
                 </div>
-                <aside
-                  className="savings-plan-guide"
-                  aria-labelledby="savings-plan-guide-title"
-                >
-                  <div className="savings-plan-guide-header">
-                    <div>
-                      <p className="eyebrow">SAVINGS ROADMAP</p>
-                      <h3 id="savings-plan-guide-title">
-                        Plan your next goal
-                      </h3>
-                      <p className="savings-plan-guide-copy">
-                        Turn a big goal into a few practical steps you can
-                        track.
-                      </p>
-                    </div>
-                    <CreateSavingsPlanDialog accounts={savingsGoals} />
-                  </div>
-                  <ol className="savings-plan-steps">
-                    <li>
-                      <span aria-hidden="true">1</span>
-                      <p>
-                        <strong>Choose a goal</strong>
-                        Decide what you are saving for.
-                      </p>
-                    </li>
-                    <li>
-                      <span aria-hidden="true">2</span>
-                      <p>
-                        <strong>Set an amount and date</strong>
-                        Pick a target that fits your timeline.
-                      </p>
-                    </li>
-                    <li>
-                      <span aria-hidden="true">3</span>
-                      <p>
-                        <strong>Build the habit</strong>
-                        Add contributions and review progress in Saving
-                        analysis.
-                      </p>
-                    </li>
-                  </ol>
-                </aside>
               </div>
             }
             accounts={
@@ -2088,12 +2073,12 @@ export default async function FinancePage({
                 <div className="mt-6 rounded-xl border border-[var(--line)] p-4 sm:p-5">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <h4 className="font-semibold">Overall target progress</h4>
-                    <span className="text-sm font-semibold text-[var(--primary)]">
+                    <span className="text-sm font-semibold text-[var(--good)]">
                       {savingsProgress}%
                     </span>
                   </div>
                   <div
-                    className="mt-3 h-3 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--primary)_12%,var(--surface))]"
+                    className="savings-overall-progress-track mt-3 h-3 overflow-hidden rounded-full"
                     role="progressbar"
                     aria-label="Overall savings progress"
                     aria-valuemin={0}
@@ -2101,7 +2086,7 @@ export default async function FinancePage({
                     aria-valuenow={savingsProgress}
                   >
                     <div
-                      className="h-full rounded-full bg-[var(--primary)] transition-[width]"
+                      className="savings-overall-progress-fill h-full rounded-full transition-[width]"
                       style={{ width: `${savingsProgress}%` }}
                     />
                   </div>
@@ -2113,11 +2098,18 @@ export default async function FinancePage({
                 {savingsGoals.length > 0 && (
                   <ul className="mt-5 grid gap-3 sm:grid-cols-2">
                     {savingsGoals.map((goal) => {
-                      const saved = Number(goal.currentAmount);
                       const target = Number(goal.targetAmount ?? 0);
+                      const monthly =
+                        monthlySavingsByGoal.get(goal.id) ?? 0;
                       const progress =
                         target > 0
-                          ? Math.min(100, Math.round((saved / target) * 100))
+                          ? Math.max(
+                              0,
+                              Math.min(
+                                100,
+                                Math.round((monthly / target) * 100),
+                              ),
+                            )
                           : 0;
                       return (
                         <li
@@ -2130,10 +2122,11 @@ export default async function FinancePage({
                               {target > 0 ? `${progress}%` : "Account"}
                             </span>
                           </div>
-                          <p className="mt-1 text-xs text-[var(--muted)]">
-                            {target > 0
-                              ? `${money(saved)} of ${money(target)}`
-                              : `${money(saved)} saved — no target set`}
+                          <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-[var(--muted)]">
+                            <span>Monthly: {money(monthly)}</span>
+                            <span>
+                              Target: {target > 0 ? money(target) : "Not set"}
+                            </span>
                           </p>
                           <div className="mt-3 h-2 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--primary)_12%,var(--surface))]">
                             <div

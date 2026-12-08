@@ -64,7 +64,7 @@ export function NavigationIcon({ name }: { name: NavigationIconName }) {
       shape = <><path d="M7 17 17 7M7 7h10v10" /><path d="M4 20h16" /></>;
       break;
     case 'expense':
-      shape = <><path d="M7 7h10v10M17 7 7 17" /><path d="M4 20h16" /></>;
+      shape = <><path d="M12 4v11" /><path d="m7 11 5 5 5-5" /><path d="M5 20h14" /></>;
       break;
     case 'saving':
       shape = <><path d="M5 8h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z" /><path d="M8 8V5h8v3M12 12v4M10 14h4" /></>;

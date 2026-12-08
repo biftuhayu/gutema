@@ -383,14 +383,31 @@ export class FinanceService extends CrudService<Transaction> {
   }
 
   async updateSavingsGoal(id: number, data: UpdateSavingsGoalDto) {
-    const goal = await this.savingsRepo.findOne({ where: { id } });
-    if (!goal) throw new NotFoundException('Savings goal not found');
-    if (data.name !== undefined) goal.name = data.name;
-    if (data.targetAmount !== undefined) goal.targetAmount = data.targetAmount;
-    if (data.currentAmount !== undefined) goal.currentAmount = data.currentAmount;
-    if (data.targetDate !== undefined) goal.targetDate = data.targetDate || null;
-    if (data.description !== undefined) goal.description = data.description?.trim() || null;
-    return this.savingsRepo.save(goal);
+    return this.savingsRepo.manager.transaction(async (manager) => {
+      const savingsRepo = manager.getRepository(SavingsGoal);
+      const goal = await savingsRepo.findOne({ where: { id } });
+      if (!goal) throw new NotFoundException('Savings goal not found');
+
+      if (data.name !== undefined) goal.name = data.name;
+      if (data.targetAmount !== undefined) goal.targetAmount = data.targetAmount;
+      if (data.currentAmount !== undefined) {
+        const differenceCents =
+          Math.round(data.currentAmount * 100) -
+          Math.round(Number(goal.currentAmount) * 100);
+        if (differenceCents !== 0) {
+          const normalized = this.normalizeSavingsPeriod();
+          await manager.getRepository(SavingsContribution).save({
+            savingsGoalId: id,
+            amount: differenceCents / 100,
+            ...normalized,
+          });
+          goal.currentAmount = data.currentAmount;
+        }
+      }
+      if (data.targetDate !== undefined) goal.targetDate = data.targetDate || null;
+      if (data.description !== undefined) goal.description = data.description?.trim() || null;
+      return savingsRepo.save(goal);
+    });
   }
 
   async addSavingsContribution(
@@ -487,49 +504,21 @@ export class FinanceService extends CrudService<Transaction> {
         0,
       );
       const differenceCents = Math.round(amount * 100) - currentAmountCents;
-
-      if (differenceCents > 0) {
-        if (contributions[0]) {
-          contributions[0].amount =
-            (Math.round(Number(contributions[0].amount) * 100) +
-              differenceCents) /
-            100;
-          await contributionsRepo.save(contributions[0]);
-        } else {
-          await contributionsRepo.save(
-            contributionsRepo.create({
-              savingsGoalId: id,
-              amount: differenceCents / 100,
-              date: startDate,
-              datePrecision: emptyPeriodPrecision,
-            }),
-          );
-        }
-      } else if (differenceCents < 0) {
-        let remainingReduction = -differenceCents;
-        const updated: SavingsContribution[] = [];
-        const removed: SavingsContribution[] = [];
-        for (const contribution of contributions) {
-          if (remainingReduction === 0) break;
-          const contributionCents = Math.round(
-            Number(contribution.amount) * 100,
-          );
-          const reduction = Math.min(contributionCents, remainingReduction);
-          const remainingCents = contributionCents - reduction;
-          contribution.amount = remainingCents / 100;
-          remainingReduction -= reduction;
-          if (remainingCents === 0) removed.push(contribution);
-          else updated.push(contribution);
-        }
-        if (updated.length) await contributionsRepo.save(updated);
-        if (removed.length) await contributionsRepo.remove(removed);
-      }
-
       const updatedCurrentAmount =
         Math.round(Number(goal.currentAmount) * 100) + differenceCents;
       if (updatedCurrentAmount < 0) {
         throw new BadRequestException(
           'The updated contribution would make the savings balance negative',
+        );
+      }
+      if (differenceCents !== 0) {
+        await contributionsRepo.save(
+          contributionsRepo.create({
+            savingsGoalId: id,
+            amount: differenceCents / 100,
+            date: startDate,
+            datePrecision: emptyPeriodPrecision,
+          }),
         );
       }
       goal.currentAmount = updatedCurrentAmount / 100;
@@ -683,7 +672,6 @@ export class FinanceService extends CrudService<Transaction> {
       row[r.type as 'income' | 'expense'] = Number(r.total);
       byMonth.set(r.month, row);
     }
-
     return {
       income: sum('income'),
       expense: sum('expense'),

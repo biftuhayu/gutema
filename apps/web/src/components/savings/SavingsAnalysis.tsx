@@ -200,15 +200,19 @@ export function SavingsAnalysis({
   );
   const peakPeriod = labels[peakPeriodIndex];
   const contributingAccountCount = accountTotals.filter(
-    (account) => account.total > 0,
+    (account) => account.total !== 0,
   ).length;
+  const positiveAccountTotal = accountTotals.reduce(
+    (total, account) => total + Math.max(account.total, 0),
+    0,
+  );
   const pieRadius = 62;
   const pieCircumference = 2 * Math.PI * pieRadius;
   let nextPieOffset = 0;
   const pieSlices = accountTotals
     .map((account, index) => {
-      const share = totalAcrossPeriods > 0
-        ? account.total / totalAcrossPeriods
+      const share = positiveAccountTotal > 0
+        ? Math.max(account.total, 0) / positiveAccountTotal
         : 0;
       const offset = nextPieOffset;
       nextPieOffset += share * pieCircumference;
@@ -235,13 +239,21 @@ export function SavingsAnalysis({
   };
   const linePlotWidth = lineChart.width - lineChart.left - lineChart.right;
   const linePlotHeight = lineChart.height - lineChart.top - lineChart.bottom;
-  const lineMaximum = Math.max(1, ...periodTotals);
+  const lineMinimum = Math.min(0, ...periodTotals);
+  const lineMaximum = Math.max(0, ...periodTotals);
+  const lineRange = lineMaximum - lineMinimum || 1;
+  const lineZeroY =
+    lineChart.top +
+    linePlotHeight -
+    ((0 - lineMinimum) / lineRange) * linePlotHeight;
   const linePoints = periodTotals.map((amount, index) => {
     const x = lineChart.left + (
       labels.length > 1 ? (index / (labels.length - 1)) * linePlotWidth : linePlotWidth / 2
     );
     const y =
-      lineChart.top + linePlotHeight - (amount / lineMaximum) * linePlotHeight;
+      lineChart.top +
+      linePlotHeight -
+      ((amount - lineMinimum) / lineRange) * linePlotHeight;
     return { x, y, amount };
   });
   const linePath = linePoints
@@ -249,22 +261,28 @@ export function SavingsAnalysis({
     .join(" ");
   const lineAreaPath = linePoints.length
     ? `${linePath} L ${linePoints[linePoints.length - 1].x} ${
-        lineChart.top + linePlotHeight
-      } L ${linePoints[0].x} ${lineChart.top + linePlotHeight} Z`
+        lineZeroY
+      } L ${linePoints[0].x} ${lineZeroY} Z`
     : "";
-  const maxAmount = Math.max(0, ...periodTotals, ...accountTotals.flatMap((account) => account.values));
-  const hasContributions = maxAmount > 0;
+  const hasContributions = [...periodTotals, ...accountTotals.flatMap((account) => account.values)]
+    .some((amount) => amount !== 0);
   const plotWidth = Math.max(
     720,
     labels.length * Math.max(58, accounts.length * 13),
   );
   const plotHeight = chart.height - chart.top - chart.bottom;
+  const chartMinimum = Math.min(0, ...periodTotals, ...accountTotals.flatMap((account) => account.values));
+  const chartMaximum = Math.max(0, ...periodTotals, ...accountTotals.flatMap((account) => account.values));
+  const chartRange = chartMaximum - chartMinimum || 1;
+  const chartZeroY =
+    chart.top +
+    plotHeight -
+    ((0 - chartMinimum) / chartRange) * plotHeight;
   const slotWidth = (plotWidth - chart.left - chart.right) / labels.length;
   const groupWidth = slotWidth * 0.78;
   const barWidth = accounts.length
     ? Math.min(22, Math.max(3, groupWidth / accounts.length - 2))
     : 0;
-  const axisMaximum = maxAmount || 1;
   const activePeriod = periods.find((item) => item.id === period)!;
 
   return (
@@ -468,7 +486,7 @@ export function SavingsAnalysis({
                 </desc>
                 {[0, 1, 2, 3, 4].map((tick) => {
                   const y = chart.top + (plotHeight * tick) / 4;
-                  const value = axisMaximum * (1 - tick / 4);
+                  const value = chartMaximum - (chartRange * tick) / 4;
                   return (
                     <g key={tick}>
                       <line
@@ -500,12 +518,12 @@ export function SavingsAnalysis({
                     <g key={key}>
                       {accountTotals.map((account, accountIndex) => {
                         const amount = account.values[periodIndex];
-                        const barHeight = (amount / axisMaximum) * plotHeight;
+                        const barHeight = (Math.abs(amount) / chartRange) * plotHeight;
                         return (
                           <rect
                             key={account.id}
                             x={groupStart + accountIndex * (groupWidth / accounts.length)}
-                            y={chart.top + plotHeight - barHeight}
+                            y={amount >= 0 ? chartZeroY - barHeight : chartZeroY}
                             width={barWidth}
                             height={barHeight}
                             rx="2"
@@ -542,7 +560,7 @@ export function SavingsAnalysis({
                     const y =
                       chart.top +
                       plotHeight -
-                      (amount / axisMaximum) * plotHeight;
+                      ((amount - chartMinimum) / chartRange) * plotHeight;
                     return { x, y, amount };
                   });
                   if (points.every(({ amount }) => amount === 0)) return null;
@@ -633,13 +651,13 @@ export function SavingsAnalysis({
             >
               <div className="graph-card-heading">
                 <h5 id="savings-account-share-heading" className="font-semibold">
-                  Account share of period total
+                  Account share of positive totals
                 </h5>
                 <GraphExpandButton />
               </div>
               {!chartsMounted ? (
                 <div className="mt-3 min-h-64" aria-hidden="true" />
-              ) : totalAcrossPeriods > 0 ? (
+              ) : positiveAccountTotal > 0 ? (
                 <div className="mt-3 flex flex-row items-center justify-center gap-4">
                   <svg
                     className="block w-full max-w-[16rem] flex-1 basis-0"
@@ -648,7 +666,7 @@ export function SavingsAnalysis({
                     aria-labelledby="savings-share-chart-title savings-share-chart-description"
                   >
                     <title id="savings-share-chart-title">
-                      Contribution share by account
+                      Positive contribution share by account
                     </title>
                     <desc id="savings-share-chart-description">
                       {pieSlices
@@ -810,7 +828,7 @@ export function SavingsAnalysis({
                     {[0, 1, 2, 3, 4].map((tick) => {
                       const y =
                         lineChart.top + (linePlotHeight * tick) / 4;
-                      const amount = lineMaximum * (1 - tick / 4);
+                      const amount = lineMaximum - (lineRange * tick) / 4;
                       return (
                         <g key={tick}>
                           <line
