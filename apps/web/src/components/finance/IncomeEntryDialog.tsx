@@ -33,8 +33,8 @@ export function IncomeEntryDialog({ date }: { date: string }) {
       <dialog
         ref={dialogRef}
         id={dialogId}
-        className="profile-dialog overflow-y-auto"
-        aria-labelledby={`${dialogId}-title`}
+        className="profile-dialog income-entry-dialog overflow-y-auto"
+        aria-label="Record income"
         onClick={(event) => {
           const bounds = event.currentTarget.getBoundingClientRect();
           const outside =
@@ -46,10 +46,7 @@ export function IncomeEntryDialog({ date }: { date: string }) {
         }}
       >
         <div className="profile-dialog-heading">
-          <div>
-            <p className="eyebrow">INCOME</p>
-            <h2 id={`${dialogId}-title`}>Record income</h2>
-          </div>
+          <p className="eyebrow">INCOME</p>
           <button
             className="profile-dialog-close"
             type="button"
@@ -68,7 +65,12 @@ export function IncomeEntryDialog({ date }: { date: string }) {
           <input type="hidden" name="type" value="income" />
           <div className="income-entry-fields">
             <label className="grid gap-1.5 text-sm font-medium">
-              Category
+              <span>
+                Category
+                <span className="required-field-marker" aria-hidden="true">
+                  *
+                </span>
+              </span>
               <select name="category" defaultValue="" required>
                 <option value="" disabled>
                   Select a category
@@ -98,7 +100,12 @@ export function IncomeEntryDialog({ date }: { date: string }) {
               </select>
             </label>
             <label className="grid gap-1.5 text-sm font-medium">
-              Amount
+              <span>
+                Amount
+                <span className="required-field-marker" aria-hidden="true">
+                  *
+                </span>
+              </span>
               <CurrencyInput
                 name="amount"
                 type="number"
@@ -111,10 +118,15 @@ export function IncomeEntryDialog({ date }: { date: string }) {
           </div>
           <div className="income-entry-fields">
             <label className="grid gap-1.5 text-sm font-medium">
-              Date
+              <span>
+                Date
+                <span className="required-field-marker" aria-hidden="true">
+                  *
+                </span>
+              </span>
               <input name="date" type="date" defaultValue={date} required />
             </label>
-            <label className="grid gap-1.5 text-sm font-medium">
+            <label className="income-entry-description grid gap-1.5 text-sm font-medium">
               Description
               <textarea name="description" rows={3} />
             </label>

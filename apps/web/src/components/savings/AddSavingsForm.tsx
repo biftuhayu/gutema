@@ -7,6 +7,7 @@ import { CurrentPasswordField } from "@/components/common/CurrentPasswordField";
 import { CurrencyInput } from "@/components/common/CurrencyInput";
 import {
   addSavingsContribution,
+  createSavingsPlan,
   createOtherSaving,
   createSavingsGoal,
   updateSavingsGoal,
@@ -329,8 +330,8 @@ export function CreateSavingsPlanDialog({
       <dialog
         ref={dialogRef}
         id={dialogId}
-        className="profile-dialog"
-        aria-labelledby={`${dialogId}-title`}
+        className="profile-dialog create-savings-plan-dialog"
+        aria-label="Create a savings plan"
         onClick={(event) => {
           const bounds = event.currentTarget.getBoundingClientRect();
           const outside =
@@ -342,10 +343,7 @@ export function CreateSavingsPlanDialog({
         }}
       >
         <div className="profile-dialog-heading">
-          <div>
-            <p className="eyebrow">SAVINGS PLAN</p>
-            <h2 id={`${dialogId}-title`}>Create a savings plan</h2>
-          </div>
+          <p className="eyebrow">SAVINGS PLAN</p>
           <button
             className="profile-dialog-close"
             type="button"
@@ -358,33 +356,34 @@ export function CreateSavingsPlanDialog({
         <EditDialogContext.Provider value={handleSuccess}>
           {selectedAccount ? (
             <>
-              <label className="mb-4 grid gap-1.5 text-sm font-medium">
-                <span>
-                  Goal name
-                  <span className="required-field-marker" aria-hidden="true">
-                    *
-                  </span>
-                </span>
-                <select
-                  className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
-                  value={selectedAccount.id}
-                  required
-                  onChange={(event) =>
-                    setAccountId(Number(event.currentTarget.value))
-                  }
-                >
-                  {accounts.map((account) => (
-                    <option key={account.id} value={account.id}>
-                      {account.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
               <ActionForm
                 key={`${selectedAccount.id}-${selectedAccount.targetAmount ?? ""}-${selectedAccount.targetDate ?? ""}-${selectedAccount.description ?? ""}`}
-                action={updateSavingsGoal.bind(null, selectedAccount.id)}
+                action={createSavingsPlan.bind(null, selectedAccount.id)}
                 submit="Create plan"
+                className="create-savings-plan-form"
               >
+                <label className="grid gap-1.5 text-sm font-medium">
+                  <span>
+                    Goal name
+                    <span className="required-field-marker" aria-hidden="true">
+                      *
+                    </span>
+                  </span>
+                  <select
+                    className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
+                    value={selectedAccount.id}
+                    required
+                    onChange={(event) =>
+                      setAccountId(Number(event.currentTarget.value))
+                    }
+                  >
+                    {accounts.map((account) => (
+                      <option key={account.id} value={account.id}>
+                        {account.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <label className="grid gap-1.5 text-sm font-medium">
                   <span>
                     Target amount
@@ -403,10 +402,7 @@ export function CreateSavingsPlanDialog({
                   />
                 </label>
                 <label className="grid gap-1.5 text-sm font-medium">
-                  Target date{" "}
-                  <span className="font-normal text-[var(--muted)]">
-                    (optional)
-                  </span>
+                  Target date
                   <input
                     className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
                     name="targetDate"
@@ -414,19 +410,15 @@ export function CreateSavingsPlanDialog({
                     defaultValue={selectedAccount.targetDate ?? ""}
                   />
                 </label>
-                <label className="grid gap-1.5 text-sm font-medium">
-                  Note{" "}
-                  <span className="font-normal text-[var(--muted)]">
-                    (optional)
-                  </span>
-                  <input
-                    className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
+                <label className="create-savings-plan-note grid gap-1.5 text-sm font-medium">
+                  Note
+                  <textarea
+                    className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-[var(--ink)]"
                     name="description"
                     placeholder="What are you saving for?"
                     defaultValue={selectedAccount.description ?? ""}
                   />
                 </label>
-                <CurrentPasswordField />
               </ActionForm>
             </>
           ) : (

@@ -328,9 +328,6 @@ export default async function FinancePage({
         end: expenseCategoryOffset,
       };
     });
-  const expenseCategoryPie = expenseCategorySlices
-    .map(({ color, start, end }) => `${color} ${start}% ${end}%`)
-    .join(", ");
   const sortedDailyExpenses = [...dailyExpenses].sort(
     (expenseA, expenseB) => Number(expenseB.amount) - Number(expenseA.amount),
   );
@@ -875,6 +872,7 @@ export default async function FinancePage({
                 const y = chart.top + plotHeight - height;
                 return (
                   <g key={day.date}>
+                    <title>{`${dateLabel(day.date)}: ${money(day.total)} from ${day.count} ${day.count === 1 ? "expense" : "expenses"}`}</title>
                     <rect
                       className={
                         day.date === selectedDate
@@ -886,7 +884,7 @@ export default async function FinancePage({
                       width={barWidth}
                       height={height}
                       rx={Math.min(4, barWidth / 3)}
-                      aria-label={`${dateLabel(day.date)}: ${money(day.total)} from ${day.count} expenses`}
+                      aria-label={`${dateLabel(day.date)}: ${money(day.total)} from ${day.count} ${day.count === 1 ? "expense" : "expenses"}`}
                     />
                     {(index % 5 === 0 || index === daysInMonth - 1) && (
                       <text
@@ -911,9 +909,11 @@ export default async function FinancePage({
 
         <ExpenseActivityCharts
           dailySpend={dailyTrend}
-          monthlyMetrics={[...summary.monthly].slice(0, 12).reverse()}
           monthStart={monthStart}
           monthTotal={monthTotal}
+          monthIncome={monthIncome}
+          availableBalance={availableBalance}
+          monthSavings={monthSavings}
         />
 
         {expenseCategorySlices.length > 0 && (
@@ -941,12 +941,41 @@ export default async function FinancePage({
               </div>
             </div>
             <div className="expense-category-content">
-              <div
-                className="expense-category-donut"
-                style={{ background: `conic-gradient(${expenseCategoryPie})` }}
-                role="img"
-                aria-label={`Monthly expense category distribution totaling ${money(monthTotal)}`}
-              >
+              <div className="expense-category-donut">
+                <svg
+                  viewBox="0 0 100 100"
+                  role="img"
+                  aria-label={`Monthly expense category distribution totaling ${money(monthTotal)}`}
+                >
+                  {expenseCategorySlices.map(
+                    ({ category, total, count, share, color, start }) => {
+                      const label =
+                        expenseCategories.find(
+                          ({ value }) => value === category,
+                        )?.label ?? category;
+                      return (
+                        <circle
+                          key={category}
+                          className="expense-category-donut-slice"
+                          cx="50"
+                          cy="50"
+                          r="34"
+                          fill="none"
+                          stroke={color}
+                          strokeWidth="22"
+                          pathLength="100"
+                          strokeDasharray={`${share} ${100 - share}`}
+                          strokeDashoffset={-start}
+                          transform="rotate(-90 50 50)"
+                          tabIndex={0}
+                          aria-label={`${label}: ${money(total)} (${share.toFixed(1)}%), ${count} ${count === 1 ? "expense" : "expenses"}`}
+                        >
+                          <title>{`${label}: ${money(total)} (${share.toFixed(1)}%)`}</title>
+                        </circle>
+                      );
+                    },
+                  )}
+                </svg>
                 <span>
                   <small>Monthly total</small>
                   <strong>{money(monthTotal)}</strong>
@@ -955,7 +984,10 @@ export default async function FinancePage({
               <ul className="expense-category-legend">
                 {expenseCategorySlices.map(
                   ({ category, total, count, share, color }) => (
-                    <li key={category}>
+                    <li
+                      key={category}
+                      title={`${expenseCategories.find(({ value }) => value === category)?.label ?? category}: ${money(total)} (${share.toFixed(1)}%)`}
+                    >
                       <div className="expense-category-name">
                         <i
                           className="expense-category-swatch"
@@ -1044,40 +1076,54 @@ export default async function FinancePage({
                       </td>
                       <td>
                         <div className="expense-actions">
-                          <EditButton title={`Edit ${expense.category}`} eyebrow="">
+                          <EditButton
+                            title={`Edit ${
+                              expenseCategories.find(
+                                ({ value }) => value === expense.category,
+                              )?.label ?? expense.category
+                            }`}
+                            eyebrow=""
+                            dialogClassName="expense-edit-dialog"
+                            buttonIcon={(
+                              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M12 20h9" />
+                                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z" />
+                              </svg>
+                            )}
+                          >
                             <ActionForm
                               action={updateTransaction.bind(null, expense.id)}
                               submit="Save changes"
                               className="stack expense-edit-form"
                             >
-                              <label>
-                                <span>
-                                  Category
-                                  <span className="required-field-marker" aria-hidden="true">
-                                    *
+                              <div className="expense-edit-details">
+                                <label>
+                                  <span>
+                                    Category
+                                    <span className="required-field-marker" aria-hidden="true">
+                                      *
+                                    </span>
                                   </span>
-                                </span>
-                                <select
-                                  name="category"
-                                  defaultValue={expense.category}
-                                  required
-                                >
-                                  {expense.category &&
-                                    !expenseCategories.some(
-                                      ({ value }) => value === expense.category,
-                                    ) && (
-                                      <option value={expense.category}>
-                                        {expense.category}
+                                  <select
+                                    name="category"
+                                    defaultValue={expense.category}
+                                    required
+                                  >
+                                    {expense.category &&
+                                      !expenseCategories.some(
+                                        ({ value }) => value === expense.category,
+                                      ) && (
+                                        <option value={expense.category}>
+                                          {expense.category}
+                                        </option>
+                                      )}
+                                    {expenseCategories.map(({ value, label }) => (
+                                      <option key={value} value={value}>
+                                        {label}
                                       </option>
-                                    )}
-                                  {expenseCategories.map(({ value, label }) => (
-                                    <option key={value} value={value}>
-                                      {label}
-                                    </option>
-                                  ))}
-                                </select>
-                              </label>
-                              <div className="grid">
+                                    ))}
+                                  </select>
+                                </label>
                                 <label>
                                   <span>
                                     Amount
@@ -1109,21 +1155,31 @@ export default async function FinancePage({
                                   />
                                 </label>
                               </div>
-                              <label>
-                                Note
-                                <textarea
-                                  name="description"
-                                  defaultValue={expense.description ?? ""}
-                                  rows={3}
-                                />
-                              </label>
-                              <CurrentPasswordField />
+                              <div className="expense-edit-secondary">
+                                <label>
+                                  Note
+                                  <textarea
+                                    name="description"
+                                    defaultValue={expense.description ?? ""}
+                                    rows={3}
+                                  />
+                                </label>
+                                <CurrentPasswordField />
+                              </div>
                             </ActionForm>
                           </EditButton>
                           {me.role === "admin" && (
                             <DeleteButton
                               action={deleteTransaction.bind(null, expense.id)}
                               what="this expense"
+                              buttonIcon={(
+                                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="M3 6h18" />
+                                  <path d="M8 6V4h8v2" />
+                                  <path d="M19 6l-1 14H6L5 6" />
+                                  <path d="M10 11v5M14 11v5" />
+                                </svg>
+                              )}
                             />
                           )}
                         </div>
@@ -1204,7 +1260,9 @@ export default async function FinancePage({
                                   )}
                                   <div className="income-item-actions">
                                     <EditButton
-                                      title={`Edit ${income.category}`}
+                                      title={`EDIT · ${income.category}`}
+                                      eyebrow=""
+                                      dialogClassName="income-edit-dialog"
                                     >
                                       <ActionForm
                                         action={updateTransaction.bind(
@@ -1212,9 +1270,15 @@ export default async function FinancePage({
                                           income.id,
                                         )}
                                         submit="Save changes"
+                                        className="income-edit-form"
                                       >
-                                        <label>
-                                          Category
+                                        <label className="income-edit-category">
+                                          <span>
+                                            Category
+                                            <span className="required-field-marker" aria-hidden="true">
+                                              *
+                                            </span>
+                                          </span>
                                           <input
                                             name="category"
                                             defaultValue={income.category}
@@ -1222,9 +1286,14 @@ export default async function FinancePage({
                                             required
                                           />
                                         </label>
-                                        <div className="grid">
+                                        <div className="income-edit-fields">
                                           <label>
-                                            Amount
+                                            <span>
+                                              Amount
+                                              <span className="required-field-marker" aria-hidden="true">
+                                                *
+                                              </span>
+                                            </span>
                                             <CurrencyInput
                                               name="amount"
                                               type="number"
@@ -1235,7 +1304,12 @@ export default async function FinancePage({
                                             />
                                           </label>
                                           <label>
-                                            Date
+                                            <span>
+                                              Date
+                                              <span className="required-field-marker" aria-hidden="true">
+                                                *
+                                              </span>
+                                            </span>
                                             <input
                                               name="date"
                                               type="date"
@@ -1244,13 +1318,14 @@ export default async function FinancePage({
                                             />
                                           </label>
                                         </div>
-                                        <label>
+                                        <label className="income-edit-description">
                                           Description
-                                          <input
+                                          <textarea
                                             name="description"
                                             defaultValue={
                                               income.description ?? ""
                                             }
+                                            rows={3}
                                           />
                                         </label>
                                         <CurrentPasswordField />
@@ -1617,19 +1692,6 @@ export default async function FinancePage({
                                 </dd>
                               </div>
                             </dl>
-                            <div
-                              className="mt-4 h-2.5 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--primary)_12%,var(--surface))]"
-                              role="progressbar"
-                              aria-label={`${displayName} savings progress`}
-                              aria-valuemin={0}
-                              aria-valuemax={100}
-                              aria-valuenow={progress}
-                            >
-                              <div
-                                className="h-full rounded-full bg-[var(--primary)] transition-[width]"
-                                style={{ width: `${progress}%` }}
-                              />
-                            </div>
                             <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
                               <div className="flex flex-wrap items-end gap-3">
                                 {!complete && (
@@ -1706,10 +1768,7 @@ export default async function FinancePage({
                                     </label>
                                     <label className="grid gap-1.5 text-sm font-medium">
                                       <span>
-                                        Target date{" "}
-                                        <span className="font-normal text-[var(--muted)]">
-                                          (optional)
-                                        </span>
+                                        Target date
                                       </span>
                                       <input
                                         className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
@@ -1718,12 +1777,9 @@ export default async function FinancePage({
                                         defaultValue={goal.targetDate ?? ""}
                                       />
                                     </label>
-                                    <label className="grid gap-1.5 text-sm font-medium savings-goal-note-field">
+                                    <label className="savings-goal-note-field grid gap-1.5 text-sm font-medium">
                                       <span>
-                                        Note{" "}
-                                        <span className="font-normal text-[var(--muted)]">
-                                          (optional)
-                                        </span>
+                                        Note
                                       </span>
                                       <textarea
                                         className="min-h-24 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-[var(--ink)]"

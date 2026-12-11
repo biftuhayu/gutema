@@ -349,6 +349,10 @@ export async function updateSavingsAccount(id: number, _: FormState, f: FormData
 export async function updateSavingsGoal(id: number, _: FormState, f: FormData) {
   const passwordError = await verifyCurrentPassword(f);
   if (passwordError) return passwordError;
+  return updateSavingsGoalWithoutPassword(id, f);
+}
+
+async function updateSavingsGoalWithoutPassword(id: number, f: FormData) {
   const result = await run(`/finance/savings/goals/${id}`, 'PATCH', {
     name: str(f, 'name'),
     targetAmount: num(f, 'targetAmount'),
@@ -358,6 +362,10 @@ export async function updateSavingsGoal(id: number, _: FormState, f: FormData) {
   }, '/dashboard/finance');
   if (result?.ok) revalidatePath('/dashboard', 'layout');
   return result;
+}
+
+export async function createSavingsPlan(id: number, _: FormState, f: FormData) {
+  return updateSavingsGoalWithoutPassword(id, f);
 }
 export async function resetSavingsGoal(id: number, _: FormState, formData: FormData) {
   const passwordError = await verifyCurrentPassword(formData, 'password');
@@ -373,10 +381,16 @@ export async function deleteOtherSaving(id: number, _: FormState, formData: Form
 export async function updateTransaction(id: number, _: FormState, f: FormData) {
   const passwordError = await verifyCurrentPassword(f);
   if (passwordError) return passwordError;
-  return run(`/finance/transactions/${id}`, 'PATCH', {
-    category: str(f, 'category'), amount: num(f, 'amount'), date: str(f, 'date'),
-    description: str(f, 'description'), tourId: num(f, 'tourId'),
+  const date = str(f, 'date');
+  const result = await run(`/finance/transactions/${id}`, 'PATCH', {
+    category: str(f, 'category'), amount: num(f, 'amount'), date,
+    description: String(f.get('description') ?? '').trim() || null,
+    tourId: num(f, 'tourId'),
   }, '/dashboard/finance');
+  if (result?.ok) {
+    revalidatePath('/dashboard/finance', 'layout');
+  }
+  return result;
 }
 export async function deleteTransaction(id: number, _: FormState, formData: FormData) {
   return deleteWithPassword(`/finance/transactions/${id}`, formData, '/dashboard/finance');

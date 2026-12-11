@@ -94,9 +94,11 @@ export function EditButton({
 export function DeleteButton({
   action,
   what = 'this item',
+  buttonIcon,
 }: {
   action: (prev: FormState, data: FormData) => Promise<FormState>;
   what?: string;
+  buttonIcon?: ReactNode;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const dialogId = useId();
@@ -123,6 +125,7 @@ export function DeleteButton({
         type="button"
         onClick={() => dialogRef.current?.showModal()}
       >
+        {buttonIcon}
         Delete
       </button>
       <dialog

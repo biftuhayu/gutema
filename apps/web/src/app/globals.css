@@ -512,6 +512,8 @@ textarea { min-height: 7rem; resize: vertical; }
 .link { font: inherit; background: none; border: 0; padding: 0; color: var(--primary); cursor: pointer; text-decoration: underline; }
 .link.danger { color: var(--bad); }
 .action-link { display: inline-flex; align-items: center; justify-content: center; min-height: 2.2rem; padding: .2rem .55rem; border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--line)); border-radius: .55rem; background: color-mix(in srgb, var(--primary) 7%, var(--surface)); color: var(--primary); font-weight: 600; text-decoration: none; transition: background .2s ease, border-color .2s ease, transform .2s ease; }
+.action-link { gap: .35rem; }
+.action-link svg { width: 1rem; height: 1rem; flex: 0 0 auto; }
 .action-link:hover, .action-link:focus-visible { border-color: color-mix(in srgb, var(--primary) 52%, var(--line)); background: color-mix(in srgb, var(--primary) 12%, var(--surface)); }
 .action-link:focus-visible { outline: 2px solid color-mix(in srgb, var(--primary) 55%, var(--surface)); outline-offset: 2px; }
 .action-link-danger { border-color: color-mix(in srgb, var(--bad) 28%, var(--line)); background: color-mix(in srgb, var(--bad) 7%, var(--surface)); color: var(--bad); }
@@ -813,12 +815,34 @@ textarea { min-height: 7rem; resize: vertical; }
 .current-password-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: .35rem; }
 .profile-dialog { position: fixed; inset: 0; width: min(calc(100% - 2rem), 34rem); max-height: min(90vh, 48rem); margin: auto; padding: 1.5rem; border: 1px solid var(--line); border-radius: calc(var(--radius) * 2); background: var(--surface); color: var(--ink); box-shadow: 0 1.5rem 4rem rgb(22 36 43 / 24%); }
 .profile-dialog::backdrop { background: rgb(22 36 43 / 48%); backdrop-filter: blur(2px); }
-.expense-edit-form > .btn { justify-self: end; }
+.expense-edit-dialog { width: min(calc(100% - 2rem), 48rem); max-width: none; overflow-x: hidden; overflow-y: auto; padding: 1.25rem; background: linear-gradient(145deg, var(--surface), color-mix(in srgb, var(--primary) 4%, var(--surface))); }
+.expense-edit-dialog .profile-dialog-heading { align-items: center; margin-bottom: .9rem; padding-bottom: .8rem; border-bottom: 1px solid color-mix(in srgb, var(--primary) 16%, var(--line)); }
+.expense-edit-dialog .profile-dialog-heading h2 { color: var(--primary); font-size: 1.35rem; }
+.expense-edit-dialog .profile-dialog-close { border-color: color-mix(in srgb, var(--primary) 22%, var(--line)); background: color-mix(in srgb, var(--primary) 6%, var(--surface)); transition: background .15s, transform .15s; }
+.expense-edit-dialog .profile-dialog-close:hover { background: color-mix(in srgb, var(--primary) 12%, var(--surface)); transform: rotate(4deg); }
+.expense-edit-form { gap: .85rem; }
+.expense-edit-details, .expense-edit-secondary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: .75rem; }
+.expense-edit-details > *, .expense-edit-secondary > * { min-width: 0; }
+.expense-edit-details label, .expense-edit-secondary label, .expense-edit-secondary .current-password-field { gap: .35rem; color: var(--ink); font-size: .88rem; font-weight: 600; }
+.expense-edit-details input, .expense-edit-details select, .expense-edit-secondary input, .expense-edit-secondary textarea { min-height: 2.75rem; border-color: color-mix(in srgb, var(--primary) 18%, var(--line)); background: var(--surface); transition: border-color .15s, box-shadow .15s; }
+.expense-edit-details input:hover, .expense-edit-details select:hover, .expense-edit-secondary input:hover, .expense-edit-secondary textarea:hover { border-color: color-mix(in srgb, var(--primary) 38%, var(--line)); }
+.expense-edit-details input:focus-visible, .expense-edit-details select:focus-visible, .expense-edit-secondary input:focus-visible, .expense-edit-secondary textarea:focus-visible { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 14%, transparent); }
+.expense-edit-secondary { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); padding: .85rem; border: 1px solid color-mix(in srgb, var(--primary) 14%, var(--line)); border-radius: .85rem; background: color-mix(in srgb, var(--primary) 3%, var(--surface)); }
+.expense-edit-secondary textarea { min-height: 7rem; height: 7rem; resize: vertical; }
+.expense-edit-form > .btn { justify-self: end; min-height: 2.75rem; padding-inline: 1.25rem; }
+@media (max-width: 640px) {
+  .expense-edit-dialog { width: calc(100% - 1rem); padding: 1rem; }
+  .expense-edit-details, .expense-edit-secondary { grid-template-columns: minmax(0, 1fr); }
+  .expense-edit-secondary { padding: .75rem; }
+}
+.income-entry-dialog { width: min(calc(100% - 2rem), 38rem); max-width: none; padding: 1rem; }
+.income-entry-dialog .profile-dialog-heading { margin-bottom: .75rem; padding-bottom: .75rem; border-bottom: 1px solid var(--line); }
 .income-entry-form { display: grid; gap: .75rem; }
 .income-entry-form > * { min-width: 0; }
 .income-entry-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: .75rem; }
 .income-entry-fields > label { min-width: 0; grid-template-columns: minmax(0, 1fr); }
-.income-entry-fields textarea { min-height: 6rem; resize: vertical; }
+.income-entry-fields > .income-entry-description { grid-column: 1 / -1; padding: .75rem; border: 1px solid color-mix(in srgb, var(--primary) 16%, var(--line)); border-radius: .75rem; background: color-mix(in srgb, var(--primary) 4%, var(--surface)); }
+.income-entry-fields textarea { min-height: 4.5rem; resize: vertical; background: var(--surface); }
 .income-entry-form > .btn { justify-self: end; align-self: end; min-height: 2.75rem; width: fit-content; }
 .expense-quick-entry-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: .75rem; }
 .expense-quick-entry-form > * { min-width: 0; }
@@ -838,6 +862,16 @@ textarea { min-height: 7rem; resize: vertical; }
 .add-saving-dialog { width: min(calc(100% - 2rem), 42rem); max-height: min(90vh, 44rem); max-height: min(90dvh, 44rem); overflow-x: hidden; overflow-y: auto; }
 .add-saving-dialog .profile-dialog-heading { margin-bottom: .6rem; }
 .add-saving-dialog > .section-copy { margin: 0 0 .8rem; }
+.create-savings-plan-dialog { width: min(calc(100% - 2rem), 38rem); max-width: none; max-height: min(90vh, 48rem); max-height: min(90dvh, 48rem); overflow-x: hidden; overflow-y: auto; padding: 1rem; }
+.create-savings-plan-dialog .profile-dialog-heading { margin-bottom: .75rem; padding-bottom: .75rem; border-bottom: 1px solid var(--line); }
+.create-savings-plan-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem .75rem; }
+.create-savings-plan-form > * { min-width: 0; }
+.create-savings-plan-form > label { grid-template-columns: minmax(0, 1fr); gap: .35rem; }
+.create-savings-plan-form > .create-savings-plan-note { grid-column: 1 / -1; padding: .75rem; border: 1px solid color-mix(in srgb, var(--primary) 16%, var(--line)); border-radius: .75rem; background: color-mix(in srgb, var(--primary) 4%, var(--surface)); }
+.create-savings-plan-form textarea { min-height: 4.5rem; resize: vertical; background: var(--surface); }
+.create-savings-plan-form > .current-password-field,
+.create-savings-plan-form > .error { grid-column: 1 / -1; }
+.create-savings-plan-form > .btn { grid-column: 2; justify-self: end; min-height: 2.75rem; }
 .add-savings-form { display: grid; min-width: 0; gap: .8rem; }
 .saving-source-tabs { display: inline-flex; width: fit-content; max-width: 100%; gap: .2rem; padding: .25rem; border: 1px solid var(--line); border-radius: .85rem; background: color-mix(in srgb, var(--button-bg) 6%, var(--surface)); }
 .saving-source-tab { display: inline-flex; min-height: 2.45rem; flex: 0 0 auto; align-items: center; justify-content: center; padding: .5rem .9rem; border: 1px solid transparent; border-radius: .65rem; background: transparent; color: var(--muted); font: inherit; font-size: .88rem; font-weight: 650; cursor: pointer; transition: background .18s ease, color .18s ease, box-shadow .18s ease; }
@@ -919,6 +953,12 @@ textarea { min-height: 7rem; resize: vertical; }
 .resource-edit-form > .btn { grid-column: 2; justify-self: end; align-self: end; min-height: 2.35rem; padding: .4rem .75rem; }
 @media (max-width: 640px) {
   .add-saving-dialog { width: calc(100% - 1rem); max-height: calc(100vh - 1rem); max-height: calc(100dvh - 1rem); padding: 1rem; }
+  .create-savings-plan-dialog { width: calc(100% - 1rem); max-height: calc(100vh - 1rem); max-height: calc(100dvh - 1rem); }
+  .create-savings-plan-form { grid-template-columns: minmax(0, 1fr); }
+  .create-savings-plan-form > .create-savings-plan-note { grid-column: 1; }
+  .create-savings-plan-form > .current-password-field,
+  .create-savings-plan-form > .error,
+  .create-savings-plan-form > .btn { grid-column: 1; }
   .saving-source-tabs { display: flex; width: 100%; }
   .saving-source-tab { flex: 1 1 0; padding-inline: .5rem; }
   .add-savings-fields, .savings-period-fields { grid-template-columns: minmax(0, 1fr); }
@@ -1000,22 +1040,49 @@ textarea { min-height: 7rem; resize: vertical; }
 .edit-dialog .profile-dialog-heading h2 { overflow-wrap: anywhere; }
 .edit-dialog-body .stack { gap: .85rem; }
 .edit-dialog-body .profile-dialog-actions { margin-top: 0; }
-.savings-goal-edit-dialog { width: min(calc(100% - 2rem), 42rem); max-width: none; max-height: min(90vh, 48rem); max-height: min(90dvh, 48rem); overflow-x: hidden; overflow-y: auto; background: linear-gradient(155deg, var(--surface), color-mix(in srgb, var(--primary) 3%, var(--surface))); }
-.savings-goal-edit-dialog .profile-dialog-heading { margin-bottom: 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid var(--line); }
+.income-edit-dialog { width: min(calc(100% - 2rem), 38rem); max-width: none; max-height: min(90vh, 48rem); max-height: min(90dvh, 48rem); overflow-x: hidden; overflow-y: auto; padding: 1rem; }
+.income-edit-dialog .profile-dialog-heading { margin-bottom: .75rem; padding-bottom: .75rem; border-bottom: 1px solid var(--line); }
+.income-edit-dialog .profile-dialog-heading h2 { display: inline-flex; align-items: center; padding: .35rem .65rem; border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--line)); border-radius: 999px; background: color-mix(in srgb, var(--primary) 7%, var(--surface)); color: var(--primary); font-family: var(--font-body); font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; box-shadow: 0 2px 8px color-mix(in srgb, var(--primary) 10%, transparent); }
+.income-edit-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem .75rem; }
+.income-edit-form > * { min-width: 0; }
+.income-edit-form > .income-edit-category,
+.income-edit-form > .income-edit-fields,
+.income-edit-form > .income-edit-description,
+.income-edit-form > .error { grid-column: 1 / -1; }
+.income-edit-form label { display: grid; gap: .35rem; font-size: .88rem; font-weight: 600; }
+.income-edit-form label > span:first-child { display: flex; align-items: baseline; gap: .2rem .35rem; }
+.income-edit-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.income-edit-form > .income-edit-description { padding: .75rem; border: 1px solid color-mix(in srgb, var(--primary) 16%, var(--line)); border-radius: .75rem; background: color-mix(in srgb, var(--primary) 4%, var(--surface)); }
+.income-edit-form textarea { min-height: 4.5rem; resize: vertical; background: var(--surface); }
+.income-edit-form > .current-password-field { grid-column: 1; gap: .35rem; }
+.income-edit-form > .btn { grid-column: 2; justify-self: end; align-self: end; min-height: 2.75rem; }
+.savings-goal-edit-dialog { width: min(calc(100% - 2rem), 38rem); max-width: none; max-height: min(90vh, 48rem); max-height: min(90dvh, 48rem); overflow-x: hidden; overflow-y: auto; padding: 1rem; background: linear-gradient(155deg, var(--surface), color-mix(in srgb, var(--primary) 3%, var(--surface))); }
+.savings-goal-edit-dialog .profile-dialog-heading { margin-bottom: .75rem; padding-bottom: .75rem; border-bottom: 1px solid var(--line); }
 .savings-goal-edit-dialog .profile-dialog-heading .eyebrow { color: var(--primary); font-weight: 700; letter-spacing: .08em; }
-.savings-goal-edit-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.savings-goal-edit-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem .75rem; }
 .savings-goal-edit-form > * { min-width: 0; }
 .savings-goal-edit-form > label { grid-template-columns: minmax(0, 1fr); gap: .4rem; color: var(--ink); font-size: .88rem; font-weight: 600; }
 .savings-goal-edit-form > label > span:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .35rem; }
 .savings-goal-edit-form input { min-height: 2.75rem; }
-.savings-goal-edit-form textarea { min-height: 7rem; resize: vertical; }
-.savings-goal-edit-form > .savings-goal-note-field,
+.savings-goal-edit-form textarea { min-height: 4.5rem; resize: vertical; }
+.savings-goal-edit-form > .savings-goal-note-field { grid-column: 1 / -1; padding: .75rem; border: 1px solid color-mix(in srgb, var(--primary) 16%, var(--line)); border-radius: .75rem; background: color-mix(in srgb, var(--primary) 4%, var(--surface)); }
+.savings-goal-edit-form > .savings-goal-note-field textarea { background: var(--surface); }
 .savings-goal-edit-form > .error { grid-column: 1 / -1; }
 .savings-goal-edit-form > .current-password-field { grid-template-columns: minmax(0, 1fr); gap: .4rem; }
 .savings-goal-edit-form > .btn { grid-column: 2; justify-self: end; align-self: end; min-height: 2.75rem; padding-inline: 1.25rem; }
 @media (max-width: 640px) {
+  .income-edit-dialog { width: calc(100% - 1rem); max-height: calc(100vh - 1rem); max-height: calc(100dvh - 1rem); }
+  .income-edit-fields { grid-template-columns: minmax(0, 1fr); }
+  .income-edit-form { grid-template-columns: minmax(0, 1fr); }
+  .income-edit-form > .income-edit-category,
+  .income-edit-form > .income-edit-fields,
+  .income-edit-form > .income-edit-description,
+  .income-edit-form > .error,
+  .income-edit-form > .current-password-field,
+  .income-edit-form > .btn { grid-column: 1; }
   .savings-goal-edit-dialog { width: calc(100% - 1rem); max-height: calc(100vh - 1rem); max-height: calc(100dvh - 1rem); padding: 1rem; }
   .savings-goal-edit-form { grid-template-columns: minmax(0, 1fr); gap: .85rem; }
+  .savings-goal-edit-form > .savings-goal-note-field { grid-column: 1; }
   .savings-goal-edit-form > .current-password-field,
   .savings-goal-edit-form > .btn { grid-column: 1; }
 }
@@ -1201,7 +1268,9 @@ textarea { min-height: 7rem; resize: vertical; }
 .slider-upload-progress progress { width: min(100%, 22rem); height: .65rem; accent-color: var(--primary); }
 .slider-photos-manager > .error, .slider-photos-manager > .good { margin: 0; }
 @media (max-width: 600px) {
+  .income-entry-dialog { width: calc(100% - 1rem); max-height: calc(100vh - 1rem); max-height: calc(100dvh - 1rem); }
   .income-entry-fields { grid-template-columns: minmax(0, 1fr); }
+  .income-entry-fields > .income-entry-description { grid-column: 1; }
   .expense-quick-entry-form { grid-template-columns: minmax(0, 1fr); }
   .expense-quick-entry-form > .expense-category-field,
   .expense-quick-entry-form > .expense-amount-field,
@@ -1566,6 +1635,7 @@ textarea { min-height: 7rem; resize: vertical; }
 .expense-activity-card header .eyebrow { margin-bottom: .35rem; }
 .expense-activity-card header .section-copy { margin: .25rem 0 0; font-size: .85rem; }
 .expense-insight-chart-scroll { overflow-x: auto; }
+.expense-daily-chart-scroll { position: relative; }
 .expense-insight-chart { display: block; width: 100%; min-width: 28rem; height: auto; }
 .expense-insight-gridline line { stroke: var(--line); stroke-dasharray: 3 5; }
 .expense-insight-gridline text, .expense-insight-label { fill: var(--muted); font-family: var(--font-body), system-ui, sans-serif; font-size: 11px; }
@@ -1575,12 +1645,42 @@ textarea { min-height: 7rem; resize: vertical; }
 .expense-monthly-line { stroke: var(--expense-series-color); }
 .expense-daily-point, .expense-income-point, .expense-monthly-point { fill: var(--surface); stroke-width: 2; }
 .expense-daily-point { stroke: var(--chart-color); }
+.expense-daily-data-point { cursor: pointer; outline: none; }
+.expense-daily-data-point:hover .expense-daily-point, .expense-daily-data-point:focus-visible .expense-daily-point { r: 5; stroke-width: 3; }
+.expense-chart-tooltip { position: absolute; z-index: 2; display: grid; min-width: 8.5rem; gap: .1rem; padding: .55rem .7rem; transform: translate(-50%, calc(-100% - .65rem)); border: 1px solid color-mix(in srgb, var(--chart-color) 36%, var(--line)); border-radius: .65rem; background: color-mix(in srgb, var(--chart-color) 8%, var(--surface)); color: var(--ink); box-shadow: 0 .5rem 1.25rem rgb(22 36 43 / 14%); font-size: .78rem; pointer-events: none; }
+.expense-chart-tooltip::after { position: absolute; top: 100%; left: 50%; width: 0; height: 0; border: .35rem solid transparent; border-top-color: color-mix(in srgb, var(--chart-color) 36%, var(--line)); content: ""; transform: translateX(-50%); }
+.expense-chart-tooltip-below { transform: translate(-50%, .65rem); }
+.expense-chart-tooltip-below::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: color-mix(in srgb, var(--chart-color) 36%, var(--line)); }
+.expense-chart-tooltip strong { font-size: .76rem; font-weight: 700; }
+.expense-chart-tooltip span { font-size: .9rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.expense-chart-tooltip small { color: var(--muted); font-size: .68rem; }
 .expense-income-point { stroke: var(--income-series-color); }
 .expense-monthly-point { stroke: var(--expense-series-color); }
 .expense-income-point:focus-visible, .expense-monthly-point:focus-visible { stroke-width: 4; }
 .expense-series-legend { display: flex; flex-wrap: wrap; gap: 1rem; color: var(--muted); font-size: .82rem; }
 .expense-series-legend span { display: inline-flex; align-items: center; gap: .4rem; }
 .expense-series-legend i { width: .65rem; height: .65rem; border-radius: 50%; }
+.expense-series-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
+.expense-series-summary > div { display: grid; min-width: 0; gap: .2rem; padding: .65rem .7rem; border: 1px solid color-mix(in srgb, var(--primary) 14%, var(--line)); border-radius: .65rem; background: color-mix(in srgb, var(--primary) 4%, var(--surface)); }
+.expense-series-summary span { color: var(--muted); font-size: .68rem; font-weight: 600; }
+.expense-series-summary strong { min-width: 0; color: var(--ink); font-size: .82rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.expense-series-summary strong.is-positive { color: var(--good); }
+.expense-series-summary strong.is-negative { color: var(--bad); }
+.expense-series-note { margin: -.25rem 0 0; color: var(--muted); font-size: .72rem; }
+.finance-kpi-comparison { min-height: 0; background: linear-gradient(145deg, var(--surface), color-mix(in srgb, var(--primary) 4%, var(--surface))); }
+.finance-kpi-chart { display: grid; gap: .72rem; padding: .85rem; border: 1px solid color-mix(in srgb, var(--primary) 14%, var(--line)); border-radius: .85rem; background: color-mix(in srgb, var(--primary) 3%, var(--surface)); }
+.finance-kpi-row { --kpi-color: var(--primary); display: grid; gap: .35rem; }
+.finance-kpi-row.income { --kpi-color: var(--income-series-color); }
+.finance-kpi-row.expense { --kpi-color: var(--expense-series-color); }
+.finance-kpi-row.balance { --kpi-color: var(--good); }
+.finance-kpi-row.deficit { --kpi-color: var(--bad); }
+.finance-kpi-row.savings { --kpi-color: var(--chart-category-4); }
+.finance-kpi-row-heading { display: flex; min-width: 0; align-items: baseline; justify-content: space-between; gap: .75rem; }
+.finance-kpi-row-heading span { color: var(--muted); font-size: .78rem; font-weight: 600; }
+.finance-kpi-row-heading strong { min-width: 0; color: var(--ink); font-size: .88rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.finance-kpi-track { height: .62rem; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--kpi-color) 10%, var(--line)); }
+.finance-kpi-track > span { display: block; height: 100%; min-width: .25rem; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--kpi-color) 72%, white), var(--kpi-color)); box-shadow: 0 2px 7px color-mix(in srgb, var(--kpi-color) 24%, transparent); transition: width .25s ease; }
+.finance-kpi-note { margin: 0; padding: .65rem .75rem; border-left: 3px solid var(--primary); border-radius: 0 .65rem .65rem 0; background: color-mix(in srgb, var(--primary) 5%, var(--surface)); color: var(--muted); font-size: .75rem; line-height: 1.45; }
 .income-series-swatch { background: var(--income-series-color); }
 .expense-series-swatch { background: var(--expense-series-color); }
 .single-column-kpi-card { grid-column: 1 / -1; }
@@ -1614,19 +1714,24 @@ textarea { min-height: 7rem; resize: vertical; }
 .expense-category-heading h3 { margin: 0; font-size: 1.05rem; }
 .expense-category-heading .section-copy { margin: .25rem 0 0; font-size: .85rem; }
 .expense-category-heading > span { flex: 0 0 auto; padding: .3rem .6rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted); font-size: .78rem; }
-.expense-category-content { display: grid; grid-template-columns: minmax(10rem, .7fr) minmax(0, 1.3fr); align-items: center; gap: 1.25rem; }
-.expense-category-donut { display: grid; width: min(100%, 12rem); aspect-ratio: 1; place-items: center; justify-self: center; border-radius: 50%; }
-.expense-category-donut > span { display: grid; width: 62%; aspect-ratio: 1; align-content: center; justify-items: center; gap: .15rem; overflow: hidden; border-radius: 50%; background: var(--surface); text-align: center; }
+.expense-category-content { display: grid; grid-template-columns: minmax(12rem, .55fr) minmax(0, 1.45fr); align-items: start; gap: 1rem; }
+.expense-category-donut { position: sticky; top: .5rem; display: grid; width: min(100%, 13.5rem); aspect-ratio: 1; place-items: center; justify-self: center; border-radius: 50%; }
+.expense-category-donut > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.expense-category-donut-slice { cursor: pointer; transition: stroke-width .15s ease, filter .15s ease; }
+.expense-category-donut-slice:hover, .expense-category-donut-slice:focus-visible { stroke-width: 25; filter: drop-shadow(0 2px 4px rgb(22 36 43 / 18%)); outline: none; }
+.expense-category-donut > span { z-index: 1; display: grid; width: 62%; aspect-ratio: 1; align-content: center; justify-items: center; gap: .15rem; overflow: hidden; border-radius: 50%; background: var(--surface); text-align: center; pointer-events: none; }
 .expense-category-donut small { color: var(--muted); font-size: .72rem; }
 .expense-category-donut strong { max-width: 100%; overflow: hidden; color: var(--ink); font-size: .9rem; text-overflow: ellipsis; white-space: nowrap; }
-.expense-category-legend { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.expense-category-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem; margin: 0; padding: .1rem; list-style: none; }
 .expense-category-legend li, .expense-category-name { display: flex; min-width: 0; align-items: center; gap: .55rem; }
-.expense-category-legend li { justify-content: space-between; padding-bottom: .45rem; border-bottom: 1px solid var(--line); }
+.expense-category-legend li { justify-content: space-between; padding: .45rem .65rem; border: 1px solid color-mix(in srgb, var(--primary) 12%, var(--line)); border-radius: .65rem; background: color-mix(in srgb, var(--primary) 3%, var(--surface)); box-shadow: 0 2px 8px color-mix(in srgb, var(--ink) 4%, transparent); transition: border-color .18s ease, background .18s ease, box-shadow .18s ease, transform .18s ease; }
+.expense-category-legend li:hover { border-color: color-mix(in srgb, var(--primary) 28%, var(--line)); background: color-mix(in srgb, var(--primary) 7%, var(--surface)); box-shadow: 0 6px 16px color-mix(in srgb, var(--ink) 8%, transparent); transform: translateY(-1px); }
 .expense-category-name { flex: 1; overflow: hidden; color: var(--muted); font-size: .85rem; }
 .expense-category-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.expense-category-swatch { width: .7rem; height: .7rem; flex: 0 0 auto; border-radius: 50%; }
+.expense-category-swatch { width: .75rem; height: .75rem; flex: 0 0 auto; border: 2px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 50%; box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 5%, transparent); }
 .expense-category-metrics { display: grid; justify-items: end; gap: .1rem; white-space: nowrap; }
 .expense-category-metrics strong { color: var(--ink); font-size: .88rem; font-variant-numeric: tabular-nums; }
+.expense-category-metrics span { color: var(--muted); font-size: .72rem; }
 .expense-category-metrics span { color: var(--muted); font-size: .72rem; }
 .empty-state { display: grid; justify-items: center; gap: .5rem; padding: 2.5rem 1rem; border: 1px dashed var(--line); border-radius: var(--radius); text-align: center; }
 .empty-state p { margin: 0; color: var(--muted); }
@@ -1780,6 +1885,7 @@ textarea { min-height: 7rem; resize: vertical; }
   .trend-heading { align-items: flex-start; flex-direction: column; }
   .expense-history-panel .scroll { margin: 0 -.5rem; }
   .expense-category-content { grid-template-columns: minmax(7rem, .7fr) minmax(0, 1.3fr); gap: .75rem; }
+  .expense-category-legend { grid-template-columns: minmax(0, 1fr); }
   .expense-category-heading > span { display: none; }
 }
 @media (max-width: 420px) {

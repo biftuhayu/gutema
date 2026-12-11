@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { GraphExpandButton } from "@/components/common/GraphExpandButton";
 import { api, money } from "@/lib/api";
 import type {
   Resource,
@@ -196,10 +197,14 @@ export default async function AssetsPage({
           <article
             key={stat.label}
             className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+            data-expandable-graph
           >
-            <p className="min-h-10 text-sm font-medium leading-5 text-[var(--muted)]">
-              {stat.label}
-            </p>
+            <div className="flex items-start justify-between gap-3">
+              <p className="min-h-10 text-sm font-medium leading-5 text-[var(--muted)]">
+                {stat.label}
+              </p>
+              <GraphExpandButton viewName={stat.label} />
+            </div>
             <p className={`mt-2 text-xl font-bold tabular-nums ${stat.accent}`}>
               {money(stat.value)}
             </p>
@@ -208,14 +213,20 @@ export default async function AssetsPage({
       </section>
 
       <section className="grid gap-5 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-        <article className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-sm sm:p-6">
-          <div className="mb-5">
+        <article
+          className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-sm sm:p-6"
+          data-expandable-graph
+        >
+          <div className="mb-5 flex items-start justify-between gap-3">
+            <div>
             <p className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--muted)]">
               Portfolio mix
             </p>
             <h2 className="mt-1 text-xl font-semibold text-[var(--ink)]">
               Where your assets are held
             </h2>
+            </div>
+            <GraphExpandButton viewName="asset portfolio mix" />
           </div>
           <div className="flex flex-col items-center gap-6 sm:flex-row sm:justify-center">
             <svg
@@ -311,7 +322,10 @@ export default async function AssetsPage({
           </div>
         </article>
 
-        <article className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-sm sm:p-6">
+        <article
+          className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-sm sm:p-6"
+          data-expandable-graph
+        >
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--muted)]">
@@ -327,24 +341,27 @@ export default async function AssetsPage({
                 </strong>
               </p>
             </div>
-            <div
-              className="inline-flex rounded-xl border border-[var(--line)] bg-[var(--bg)] p-1"
-              aria-label="Savings trend period"
-            >
-              {(["monthly", "annual"] as const).map((option) => (
-                <Link
-                  key={option}
-                  href={`/dashboard/assets?period=${option}`}
-                  aria-current={period === option ? "page" : undefined}
-                  className={`rounded-lg px-3 py-2 text-sm font-semibold capitalize transition ${
-                    period === option
-                      ? "bg-[var(--surface)] text-[var(--primary)] shadow-sm"
-                      : "text-[var(--muted)] hover:text-[var(--ink)]"
-                  }`}
-                >
-                  {option}
-                </Link>
-              ))}
+            <div className="flex items-center gap-2">
+              <div
+                className="inline-flex rounded-xl border border-[var(--line)] bg-[var(--bg)] p-1"
+                aria-label="Savings trend period"
+              >
+                {(["monthly", "annual"] as const).map((option) => (
+                  <Link
+                    key={option}
+                    href={`/dashboard/assets?period=${option}`}
+                    aria-current={period === option ? "page" : undefined}
+                    className={`rounded-lg px-3 py-2 text-sm font-semibold capitalize transition ${
+                      period === option
+                        ? "bg-[var(--surface)] text-[var(--primary)] shadow-sm"
+                        : "text-[var(--muted)] hover:text-[var(--ink)]"
+                    }`}
+                  >
+                    {option}
+                  </Link>
+                ))}
+              </div>
+              <GraphExpandButton viewName="savings trend" />
             </div>
           </div>
           <div
@@ -376,10 +393,16 @@ export default async function AssetsPage({
       </section>
 
       <section className="grid gap-5 xl:grid-cols-2">
-        <article className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-sm sm:p-6">
-          <h2 className="text-xl font-semibold text-[var(--ink)]">
-            Inventory value by type
-          </h2>
+        <article
+          className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-sm sm:p-6"
+          data-expandable-graph
+        >
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="text-xl font-semibold text-[var(--ink)]">
+              Inventory value by type
+            </h2>
+            <GraphExpandButton viewName="inventory value by type" />
+          </div>
           <p className="mt-1 text-sm text-[var(--muted)]">
             Active stock grouped by its recorded purchase price.
           </p>
@@ -420,10 +443,16 @@ export default async function AssetsPage({
           )}
         </article>
 
-        <article className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-sm sm:p-6">
-          <h2 className="text-xl font-semibold text-[var(--ink)]">
-            Asset composition
-          </h2>
+        <article
+          className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-sm sm:p-6"
+          data-expandable-graph
+        >
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="text-xl font-semibold text-[var(--ink)]">
+              Asset composition
+            </h2>
+            <GraphExpandButton viewName="asset composition" />
+          </div>
           <p className="mt-1 text-sm text-[var(--muted)]">
             Summary of the two asset sources included in this view.
           </p>
@@ -475,10 +504,16 @@ export default async function AssetsPage({
       </section>
 
       <section className="grid gap-5 xl:grid-cols-2">
-        <article className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-sm sm:p-6">
-          <h2 className="text-xl font-semibold text-[var(--ink)]">
-            Savings account balances
-          </h2>
+        <article
+          className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-sm sm:p-6"
+          data-expandable-graph
+        >
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="text-xl font-semibold text-[var(--ink)]">
+              Savings account balances
+            </h2>
+            <GraphExpandButton viewName="savings account balances" />
+          </div>
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[30rem] border-collapse text-left text-sm">
               <thead>
@@ -520,7 +555,10 @@ export default async function AssetsPage({
           </div>
         </article>
 
-        <article className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-sm sm:p-6">
+        <article
+          className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-sm sm:p-6"
+          data-expandable-graph
+        >
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 className="text-xl font-semibold text-[var(--ink)]">
@@ -531,12 +569,15 @@ export default async function AssetsPage({
                 recorded value
               </p>
             </div>
-            <Link
-              href="/dashboard/resources"
-              className="text-sm font-semibold text-[var(--primary)] hover:underline"
-            >
-              Manage inventory
-            </Link>
+            <div className="flex items-center gap-2">
+              <Link
+                href="/dashboard/resources"
+                className="text-sm font-semibold text-[var(--primary)] hover:underline"
+              >
+                Manage inventory
+              </Link>
+              <GraphExpandButton viewName="inventory items by price" />
+            </div>
           </div>
           <div className="mt-4 max-h-[34rem] overflow-auto rounded-xl border border-[var(--line)]">
             <table className="w-full min-w-[42rem] border-collapse text-left text-sm">
