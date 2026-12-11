@@ -23,6 +23,14 @@ export class UpdateOtherSavingDto {
   @IsOptional() @IsEnum(SavingsDatePrecision) datePrecision?: SavingsDatePrecision;
 }
 
+export class CreateEdirNameDto {
+  @IsString() @MinLength(2) @MaxLength(255) name: string;
+}
+
+export class UpdateEdirNameDto {
+  @IsString() @MinLength(2) @MaxLength(255) name: string;
+}
+
 export class CreateSavingsGoalDto {
   @IsString() @MinLength(2) name: string;
   @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) targetAmount?: number;

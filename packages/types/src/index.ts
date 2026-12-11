@@ -221,6 +221,11 @@ export type OtherSaving = {
   createdById?: number | null;
   createdAt: string;
 };
+export type EdirName = {
+  id: number;
+  name: string;
+  createdAt: string;
+};
 export type DebtDirection = "borrowed" | "lent";
 export type DebtPayment = {
   id: number;

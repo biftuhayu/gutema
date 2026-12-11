@@ -113,7 +113,6 @@ export function Nav({
             <NavigationIcon name="settings" />
             Settings
           </Link>
-          <a href="/logout" onClick={closeMoreMenu}><NavigationIcon name="sign-out" />Sign out</a>
         </div>
       </details>
     </nav>

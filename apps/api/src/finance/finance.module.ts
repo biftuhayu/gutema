@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Delete, Get, Injectable, Module, NotFoundException, Param, ParseIntPipe, Patch, Post, Query, Req, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Delete, Get, Injectable, Module, NotFoundException, Param, ParseIntPipe, Patch, Post, Query, Req, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { InjectRepository, TypeOrmModule } from '@nestjs/typeorm';
 import type { Response } from 'express';
@@ -7,7 +7,7 @@ import { CrudService } from '../common/crud.service';
 import { Roles } from '../common/decorators';
 import { getImageMimeType } from '../common/image.util';
 import { Role } from '../common/roles';
-import { CreateBusinessInitiativeDto, CreateDebtDto, CreateDebtPaymentDto, CreateInvestmentDto, CreateOtherSavingDto, CreateSavingsContributionDto, CreateSavingsGoalDto, CreateTransactionDto, UpdateBusinessInitiativeDto, UpdateDebtDto, UpdateInvestmentDto, UpdateOtherSavingDto, UpdateSavingsAccountDto, UpdateSavingsContributionMonthDto, UpdateSavingsGoalDto, UpdateTransactionDto } from './finance.dto';
+import { CreateBusinessInitiativeDto, CreateDebtDto, CreateDebtPaymentDto, CreateEdirNameDto, CreateInvestmentDto, CreateOtherSavingDto, CreateSavingsContributionDto, CreateSavingsGoalDto, CreateTransactionDto, UpdateBusinessInitiativeDto, UpdateDebtDto, UpdateEdirNameDto, UpdateInvestmentDto, UpdateOtherSavingDto, UpdateSavingsAccountDto, UpdateSavingsContributionMonthDto, UpdateSavingsGoalDto, UpdateTransactionDto } from './finance.dto';
 import { Debt } from './debt.entity';
 import { DebtPayment } from './debt-payment.entity';
 import {
@@ -20,6 +20,7 @@ import {
 } from './business-initiative.entity';
 import { SavingsContribution, SavingsDatePrecision } from './savings-contribution.entity';
 import { OtherSaving } from './other-saving.entity';
+import { EdirName } from './edir-name.entity';
 import { SavingsGoal } from './savings-goal.entity';
 import { Transaction, TxType } from './transaction.entity';
 
@@ -29,6 +30,7 @@ export class FinanceService extends CrudService<Transaction> {
     @InjectRepository(Transaction) repo: Repository<Transaction>,
     @InjectRepository(SavingsGoal) private savingsRepo: Repository<SavingsGoal>,
     @InjectRepository(OtherSaving) private otherSavingsRepo: Repository<OtherSaving>,
+    @InjectRepository(EdirName) private edirNamesRepo: Repository<EdirName>,
     @InjectRepository(SavingsContribution) private contributionsRepo: Repository<SavingsContribution>,
     @InjectRepository(Debt) private debtsRepo: Repository<Debt>,
     @InjectRepository(InvestmentInitiative) private investmentsRepo: Repository<InvestmentInitiative>,
@@ -287,10 +289,47 @@ export class FinanceService extends CrudService<Transaction> {
     return this.otherSavingsRepo.find({ order: { date: 'DESC', createdAt: 'DESC', id: 'DESC' } });
   }
 
-  createOtherSaving(data: CreateOtherSavingDto, createdById: number, createdBy: string) {
+  listEdirNames() {
+    return this.edirNamesRepo.find({ order: { name: 'ASC' } });
+  }
+
+  async createEdirName(data: CreateEdirNameDto) {
+    const name = data.name.trim();
+    if (await this.edirNamesRepo.findOne({ where: { name } })) {
+      throw new ConflictException('An Edir with this name already exists');
+    }
+    return this.edirNamesRepo.save(this.edirNamesRepo.create({ name }));
+  }
+
+  async updateEdirName(id: number, data: UpdateEdirNameDto) {
+    const edirName = await this.edirNamesRepo.findOne({ where: { id } });
+    if (!edirName) throw new NotFoundException('Edir name not found');
+    const name = data.name.trim();
+    const duplicate = await this.edirNamesRepo.findOne({ where: { name } });
+    if (duplicate && duplicate.id !== id) {
+      throw new ConflictException('An Edir with this name already exists');
+    }
+    const previousName = edirName.name;
+    edirName.name = name;
+    await this.edirNamesRepo.save(edirName);
+    if (previousName !== name) {
+      await this.otherSavingsRepo.update({ name: previousName }, { name });
+    }
+    return edirName;
+  }
+
+  async removeEdirName(id: number) {
+    const edirName = await this.edirNamesRepo.findOne({ where: { id } });
+    if (!edirName) throw new NotFoundException('Edir name not found');
+    await this.edirNamesRepo.remove(edirName);
+    return { deleted: true };
+  }
+
+  async createOtherSaving(data: CreateOtherSavingDto, createdById: number, createdBy: string) {
     const period = this.normalizeSavingsPeriod(data.period, data.datePrecision);
+    await this.assertNoOverlappingOtherSaving(data.name.trim(), period);
     return this.otherSavingsRepo.save(this.otherSavingsRepo.create({
-      name: data.name,
+      name: data.name.trim(),
       amount: data.amount,
       description: data.description ?? null,
       date: period.date,
@@ -303,18 +342,71 @@ export class FinanceService extends CrudService<Transaction> {
   async updateOtherSaving(id: number, data: UpdateOtherSavingDto) {
     const saving = await this.otherSavingsRepo.findOne({ where: { id } });
     if (!saving) throw new NotFoundException('Other saving not found');
+    const previousName = saving.name;
     if (data.name !== undefined) saving.name = data.name.trim();
     if (data.amount !== undefined) saving.amount = data.amount;
     if (data.description !== undefined) saving.description = data.description?.trim() || null;
-    if (data.period !== undefined || data.datePrecision !== undefined) {
-      const datePrecision = data.datePrecision ?? saving.datePrecision ?? SavingsDatePrecision.Day;
-      const existingDate = saving.date ?? saving.createdAt.toISOString().slice(0, 10);
-      const period = data.period ?? this.savingsPeriodInput(existingDate, datePrecision);
-      const normalized = this.normalizeSavingsPeriod(period, datePrecision);
-      saving.date = normalized.date;
-      saving.datePrecision = normalized.datePrecision;
+    const datePrecision = data.datePrecision ?? saving.datePrecision ?? SavingsDatePrecision.Day;
+    const existingDate = saving.date ?? saving.createdAt.toISOString().slice(0, 10);
+    const period = data.period ?? this.savingsPeriodInput(existingDate, datePrecision);
+    const normalized = this.normalizeSavingsPeriod(period, datePrecision);
+    if (
+      saving.name !== previousName ||
+      normalized.date !== existingDate ||
+      normalized.datePrecision !== (saving.datePrecision ?? SavingsDatePrecision.Day)
+    ) {
+      await this.assertNoOverlappingOtherSaving(saving.name, normalized, saving.id);
     }
+    saving.date = normalized.date;
+    saving.datePrecision = normalized.datePrecision;
     return this.otherSavingsRepo.save(saving);
+  }
+
+  private async assertNoOverlappingOtherSaving(
+    name: string,
+    period: { date: string; datePrecision: SavingsDatePrecision },
+    excludeId?: number,
+  ) {
+    const currentRange = this.otherSavingPeriodRange(
+      period.date,
+      period.datePrecision,
+    );
+    const existingSavings = await this.otherSavingsRepo.find({ where: { name } });
+
+    for (const existing of existingSavings) {
+      if (existing.id === excludeId) continue;
+      const existingRange = this.otherSavingPeriodRange(
+        existing.date ?? existing.createdAt.toISOString().slice(0, 10),
+        existing.datePrecision ?? SavingsDatePrecision.Day,
+      );
+      if (
+        currentRange.start <= existingRange.end &&
+        existingRange.start <= currentRange.end
+      ) {
+        throw new ConflictException(
+          `An Edir contribution for "${name}" already overlaps this period.`,
+        );
+      }
+    }
+  }
+
+  private otherSavingPeriodRange(
+    date: string,
+    precision: SavingsDatePrecision,
+  ) {
+    const year = Number(date.slice(0, 4));
+    const month = Number(date.slice(5, 7));
+    if (precision === SavingsDatePrecision.Year) {
+      return { start: `${year}-01-01`, end: `${year}-12-31` };
+    }
+    if (precision === SavingsDatePrecision.Month) {
+      const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+      return {
+        start: `${year}-${String(month).padStart(2, '0')}-01`,
+        end: `${year}-${String(month).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`,
+      };
+    }
+    return { start: date.slice(0, 10), end: date.slice(0, 10) };
   }
 
   async removeOtherSaving(id: number) {
@@ -768,6 +860,26 @@ export class FinanceController {
 
   @Get('savings/other') listOtherSavings() { return this.svc.listOtherSavings(); }
 
+  @Get('savings/edir-names') listEdirNames() { return this.svc.listEdirNames(); }
+
+  @Post('savings/edir-names') @Roles(Role.Admin, Role.Operator)
+  createEdirName(@Body() dto: CreateEdirNameDto) {
+    return this.svc.createEdirName(dto);
+  }
+
+  @Patch('savings/edir-names/:id') @Roles(Role.Admin, Role.Operator)
+  updateEdirName(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateEdirNameDto,
+  ) {
+    return this.svc.updateEdirName(id, dto);
+  }
+
+  @Delete('savings/edir-names/:id') @Roles(Role.Admin)
+  removeEdirName(@Param('id', ParseIntPipe) id: number) {
+    return this.svc.removeEdirName(id);
+  }
+
   @Post('savings/other') @Roles(Role.Admin, Role.Operator)
   createOtherSaving(@Body() dto: CreateOtherSavingDto, @Req() req: any) {
     return this.svc.createOtherSaving(dto, req.user.id, req.user.name);
@@ -893,7 +1005,7 @@ export class FinanceController {
 }
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Transaction, SavingsGoal, OtherSaving, SavingsContribution, Debt, DebtPayment, InvestmentInitiative, BusinessInitiative])],
+  imports: [TypeOrmModule.forFeature([Transaction, SavingsGoal, OtherSaving, EdirName, SavingsContribution, Debt, DebtPayment, InvestmentInitiative, BusinessInitiative])],
   controllers: [FinanceController],
   providers: [FinanceService],
 })

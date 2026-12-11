@@ -74,7 +74,14 @@ async function DashboardHeader() {
             <Link href="/dashboard" className="dashboard-user-link" aria-label="Dashboard">
               <ProfilePhoto name={me.name} src="/dashboard/profile/photo" className="dashboard-user-photo" />
             </Link>
-            <span>{me.name}</span>
+            <span className="dashboard-user-name">{me.name}</span>
+            <Link href="/logout" className="dashboard-logout" aria-label="Log out" title="Log out">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M10 17l5-5-5-5" />
+                <path d="M15 12H3" />
+                <path d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5" />
+              </svg>
+            </Link>
           </div>
         </div>
       </header>

@@ -34,5 +34,4 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 export const getMe = cache(() => api<Me>('/auth/me'));
 export const getBlogSettings = cache(() => api<BlogSettings>('/blog/settings'));
 
-export const money = (n: number) =>
-  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'ETB' }).format(n);
+export { money } from "./money";

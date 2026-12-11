@@ -1,13 +1,14 @@
 import { DashboardSettings } from '@/components/common/DashboardSettings';
 import { DataExportMenu } from '@/components/common/DataExportMenu';
 import { api, getMe } from '@/lib/api';
-import type { ResourceLocation, User } from '@app/types';
+import type { EdirName, ResourceLocation, User } from '@app/types';
 
 export default async function SettingsPage() {
   const me = await getMe();
-  const [resourceLocations, users] = await Promise.all([
+  const [resourceLocations, users, edirNames] = await Promise.all([
     api<ResourceLocation[]>(me.role === 'admin' ? '/resource-locations/manage' : '/resource-locations'),
     me.role === 'admin' ? api<User[]>('/users') : Promise.resolve([]),
+    api<EdirName[]>('/finance/savings/edir-names'),
   ]);
   return (
     <>
@@ -37,7 +38,12 @@ export default async function SettingsPage() {
           ]}
         />
       </div>
-      <DashboardSettings role={me.role} resourceLocations={resourceLocations} users={users} />
+      <DashboardSettings
+        role={me.role}
+        resourceLocations={resourceLocations}
+        users={users}
+        edirNames={edirNames}
+      />
     </>
   );
 }

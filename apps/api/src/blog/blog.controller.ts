@@ -148,6 +148,25 @@ export class PostsController {
   updateSettings(@Body() dto: UpdateBlogSettingsDto) { return this.blog.updateSettings(dto); }
   @Patch('social-settings') @Roles(Role.Admin)
   updateSocialSettings(@Body() dto: UpdateSocialMediaSettingsDto) { return this.blog.updateSocialMediaSettings(dto); }
+  @Patch('slider-order') @Roles(Role.Admin)
+  updateSliderPhotoOrder(@Body() body: { audience?: string; ids?: string[] } | null) {
+    const audience = body?.audience;
+    const ids = body?.ids;
+    if (audience !== 'homepage' && audience !== 'dashboard') {
+      throw new BadRequestException('Slider audience must be homepage or dashboard.');
+    }
+    if (
+      !Array.isArray(ids) ||
+      !ids.every((id) =>
+        typeof id === 'string' &&
+        (/^photo-[1-9]\d*$/.test(id) || /^legacy-[1-9]\d*$/.test(id)),
+      ) ||
+      new Set(ids).size !== ids.length
+    ) {
+      throw new BadRequestException('Provide a unique ordered list of valid slider photo IDs.');
+    }
+    return this.blog.updateSliderPhotoOrder(audience, ids);
+  }
   @Post('slider-photos') @Roles(Role.Admin)
   @UseInterceptors(FilesInterceptor('photos', 10, { limits: { fileSize: 5 * 1024 * 1024, files: 10 } }))
   async uploadIndependentSliderPhotos(

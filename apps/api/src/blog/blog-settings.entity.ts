@@ -18,6 +18,7 @@ export class BlogSettings {
   @Column({ type: 'varchar', length: 255, nullable: true }) xUrl: string | null;
   @Column({ type: 'simple-json', nullable: true }) customSocialLinks: CustomSocialLink[] | null;
   @Column({ type: 'text', nullable: true }) sliderPostIds: string | null;
+  @Column({ type: 'text', nullable: true }) sliderOrder: string | null;
   @Column({ type: 'longblob', nullable: true, select: false }) siteLogo: Buffer | null;
   @Column({ type: 'varchar', length: 32, nullable: true, select: false }) siteLogoMimeType: string | null;
   @Column({ type: 'longblob', nullable: true, select: false }) siteFavicon: Buffer | null;

@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { ResourceLocation, Role, User } from "@app/types";
+import type { EdirName, ResourceLocation, Role, User } from "@app/types";
 import { ResourceLocationSettings } from "./ResourceLocationSettings";
+import { EdirSavingSettings } from "../tours/EdirSavingSettings";
 import { CollapsibleSideNav } from "./CollapsibleSideNav";
 import { NavigationIcon } from "./NavigationIcon";
 import {
@@ -34,10 +35,12 @@ export function DashboardSettings({
   role,
   resourceLocations,
   users,
+  edirNames,
 }: {
   role: Role;
   resourceLocations: ResourceLocation[];
   users: User[];
+  edirNames: EdirName[];
 }) {
   const {
     theme,
@@ -155,12 +158,11 @@ export function DashboardSettings({
           className="panel settings-section"
           aria-labelledby="social-management-heading"
         >
-          <div>
-            <h2 id="social-management-heading">Social management</h2>
-            <p className="meta">
-              Social management settings will be available here.
-            </p>
-          </div>
+          <EdirSavingSettings
+            names={edirNames}
+            canManage={role === "admin" || role === "operator"}
+            canDelete={role === "admin"}
+          />
         </section>
 
         <section

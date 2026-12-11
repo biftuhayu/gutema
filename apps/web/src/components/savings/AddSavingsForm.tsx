@@ -57,11 +57,17 @@ export function SavingsPeriodFields({
   return (
     <div className="grid gap-3 sm:grid-cols-2 savings-period-fields">
       <label className="grid gap-1.5 text-sm font-medium">
-        Period type
+        <span>
+          Period type
+          <span className="required-field-marker" aria-hidden="true">
+            *
+          </span>
+        </span>
         <select
           className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
           name="datePrecision"
           value={precision}
+          required
           onChange={(event) => {
             const nextPrecision = event.currentTarget.value;
             if (!isSavingsDatePrecision(nextPrecision)) return;
@@ -75,7 +81,12 @@ export function SavingsPeriodFields({
         </select>
       </label>
       <label className="grid gap-1.5 text-sm font-medium">
-        {periodLabel}
+        <span>
+          {periodLabel}
+          <span className="required-field-marker" aria-hidden="true">
+            *
+          </span>
+        </span>
         <input
           className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
           name="period"

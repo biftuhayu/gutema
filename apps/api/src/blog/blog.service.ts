@@ -116,6 +116,7 @@ export class BlogService extends CrudService<Post> {
   }
 
   async getSliderPhotos(audience: SliderAudience = 'homepage') {
+    const settings = await this.getSettings();
     const selectedPostIds = audience === 'homepage' ? await this.getSliderPostIds() : [];
     const selectedPosts = selectedPostIds.length
       ? await this.repo.createQueryBuilder('post')
@@ -166,12 +167,70 @@ export class BlogService extends CrudService<Post> {
         isPinned: false,
       }];
     });
-    return [...independentSlides, ...legacySlides].sort((first, second) => {
+    const slides = [...independentSlides, ...legacySlides];
+    let orderedIds: string[] = [];
+    if (settings.sliderOrder) {
+      let savedOrder: unknown;
+      try {
+        savedOrder = JSON.parse(settings.sliderOrder);
+      } catch {
+        throw new Error('Saved slider photo order is invalid.');
+      }
+      if (
+        !savedOrder ||
+        typeof savedOrder !== 'object' ||
+        !('homepage' in savedOrder) ||
+        !('dashboard' in savedOrder) ||
+        !this.isStringArray(savedOrder.homepage) ||
+        !this.isStringArray(savedOrder.dashboard)
+      ) {
+        throw new Error('Saved slider photo order is invalid.');
+      }
+      orderedIds = audience === 'homepage' ? savedOrder.homepage : savedOrder.dashboard;
+    }
+    const orderIndex = new Map(orderedIds.map((id, index) => [id, index]));
+    return slides.sort((first, second) => {
+      const pinnedDifference = Number(second.isPinned) - Number(first.isPinned);
+      if (pinnedDifference !== 0) return pinnedDifference;
+      const firstOrder = orderIndex.get(first.id);
+      const secondOrder = orderIndex.get(second.id);
+      if (firstOrder !== undefined && secondOrder !== undefined) {
+        return firstOrder - secondOrder;
+      }
+      if (firstOrder === undefined && secondOrder !== undefined) return -1;
+      if (firstOrder !== undefined && secondOrder === undefined) return 1;
       const createdAtDifference = second.createdAt.getTime() - first.createdAt.getTime();
       if (createdAtDifference !== 0) return createdAtDifference;
       return (second.photoId ?? second.legacyPostId ?? 0) -
         (first.photoId ?? first.legacyPostId ?? 0);
     });
+  }
+
+  async updateSliderPhotoOrder(audience: SliderAudience, orderedIds: string[]) {
+    const currentSlides = await this.getSliderPhotos(audience);
+    const currentIds = new Set(currentSlides.map(({ id }) => id));
+    if (
+      orderedIds.length !== currentIds.size ||
+      new Set(orderedIds).size !== orderedIds.length ||
+      orderedIds.some((id) => !currentIds.has(id))
+    ) {
+      throw new BadRequestException('The slider order must include each current slide exactly once.');
+    }
+
+    const settings = await this.getSettings();
+    let savedOrder: { homepage: string[]; dashboard: string[] } = {
+      homepage: [],
+      dashboard: [],
+    };
+    if (settings.sliderOrder) {
+      savedOrder = JSON.parse(settings.sliderOrder);
+    }
+    savedOrder[audience] = orderedIds;
+    await this.settingsRepo.update(1, { sliderOrder: JSON.stringify(savedOrder) });
+  }
+
+  private isStringArray(value: unknown): value is string[] {
+    return Array.isArray(value) && value.every((id) => typeof id === 'string');
   }
 
   async getSliderPhoto(id: number) {

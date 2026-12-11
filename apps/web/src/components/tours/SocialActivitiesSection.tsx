@@ -1,17 +1,11 @@
 import { ActionForm } from "@/components/common/ActionForm";
-import { DeleteButton, EditButton } from "@/components/common/Buttons";
 import { CurrencyInput } from "@/components/common/CurrencyInput";
-import { CurrentPasswordField } from "@/components/common/CurrentPasswordField";
-import { SavingsPeriodFields } from "@/components/savings/AddSavingsForm";
+import { EdirContributionsTable } from "@/components/tours/EdirContributionsTable";
 import { OtherSavingDialog } from "@/components/tours/OtherSavingDialog";
 import { SocialActivitiesTabs } from "@/components/tours/SocialActivitiesTabs";
-import {
-  createExpense,
-  deleteOtherSaving,
-  updateOtherSaving,
-} from "@/app/dashboard/actions";
+import { createExpense } from "@/app/dashboard/actions";
 import { money } from "@/lib/api";
-import type { OtherSaving, Transaction } from "@app/types";
+import type { EdirName, OtherSaving, Transaction } from "@app/types";
 
 const expenseCategories = [
   {
@@ -46,31 +40,32 @@ function formatDate(value: string) {
   }).format(new Date(Date.UTC(year, month - 1, day)));
 }
 
-function formatSavingsPeriod(saving: OtherSaving) {
-  const date = (saving.date ?? saving.createdAt).slice(0, 10);
-  const precision = saving.datePrecision ?? "day";
-  if (precision === "year") return date.slice(0, 4);
-  const [year, month, day] = date.split("-").map(Number);
-  const options: Intl.DateTimeFormatOptions = {
-    month: precision === "month" ? "long" : "short",
-    year: "numeric",
-    timeZone: "UTC",
-    ...(precision === "day" ? { day: "numeric" } : {}),
-  };
-  return new Intl.DateTimeFormat("en-US", {
-    ...options,
-  }).format(new Date(Date.UTC(year, month - 1, day)));
+function ordinalSuffix(value: number) {
+  const remainder100 = value % 100;
+  if (remainder100 >= 11 && remainder100 <= 13) return "th";
+  switch (value % 10) {
+    case 1:
+      return "st";
+    case 2:
+      return "nd";
+    case 3:
+      return "rd";
+    default:
+      return "th";
+  }
 }
 
 export function SocialActivitiesSection({
   expenses,
   otherSavings,
+  edirNames,
   selectedDate,
   monthLabel,
   isAdmin,
 }: {
   expenses: Transaction[];
   otherSavings: OtherSaving[];
+  edirNames: EdirName[];
   selectedDate: string;
   monthLabel: string;
   isAdmin: boolean;
@@ -91,6 +86,25 @@ export function SocialActivitiesSection({
     (total, saving) => total + Number(saving.amount),
     0,
   );
+  const contributionRounds = Array.from(
+    otherSavings
+      .reduce((counts, saving) => {
+        const key = saving.name.trim().toLowerCase();
+        const existing = counts.get(key);
+        if (existing) {
+          existing.count += 1;
+          existing.total += Number(saving.amount);
+        } else {
+          counts.set(key, {
+            name: saving.name.trim(),
+            count: 1,
+            total: Number(saving.amount),
+          });
+        }
+        return counts;
+      }, new Map<string, { name: string; count: number; total: number }>())
+      .values(),
+  ).sort((first, second) => first.name.localeCompare(second.name));
   const categoryTotals = expenseCategories.map((category) => ({
     ...category,
     total: socialExpenses
@@ -112,138 +126,57 @@ export function SocialActivitiesSection({
       <SocialActivitiesTabs
         traditionalSaving={
           <section className="rounded-xl border border-[var(--line)] p-4 sm:p-5">
-          <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h3 className="font-semibold">Edir</h3>
-              <p className="mt-1 text-sm text-[var(--muted)]">
-                Record the current balance for an Edir community group. It is
-                included in savings outside your goals.
-              </p>
-            </div>
-            <OtherSavingDialog />
-          </div>
-          <section className="mt-5 border-t border-[var(--line)] pt-4">
-            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-3">
-              <div>
-                <h4 id="other-savings-heading" className="text-sm font-semibold">
-                  Other savings
-                </h4>
-                <p className="mt-1 text-sm text-[var(--muted)]">
-                  Savings recorded outside of a savings goal.
-                </p>
+          <section>
+            <div className="mb-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h4 id="other-savings-heading" className="text-sm font-semibold">
+                    Other savings
+                  </h4>
+                  <p className="mt-1 text-sm text-[var(--muted)]">
+                    Savings recorded outside of a savings goal.
+                  </p>
+                </div>
+                <OtherSavingDialog
+                  names={edirNames.map(({ name }) => name)}
+                />
               </div>
-              <strong className="text-sm">{money(otherSavingsTotal)}</strong>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                {contributionRounds.map(({ name, count, total }) => (
+                  <span
+                    key={name}
+                    className="edir-round-badge"
+                    aria-label={`${name}: ${count}${ordinalSuffix(count)} contribution round, total ${money(total)}`}
+                    title={`${name}: ${count}${ordinalSuffix(count)} contribution round, total ${money(total)}`}
+                  >
+                    <span className="edir-round-name">{name}</span>
+                    <span className="edir-round-description">
+                      <span className="edir-round-number">
+                        {count}
+                        <sup>{ordinalSuffix(count)}</sup>
+                      </span>
+                      <span className="edir-round-label">round</span>
+                    </span>
+                    <strong className="edir-round-total">{money(total)}</strong>
+                  </span>
+                ))}
+                <span
+                  className="edir-round-badge edir-overall-total"
+                  aria-label={`Overall Edir contributions: ${money(otherSavingsTotal)}`}
+                >
+                  <span className="edir-round-name">Overall</span>
+                  <strong className="edir-round-total">
+                    {money(otherSavingsTotal)}
+                  </strong>
+                </span>
+              </div>
             </div>
             {otherSavings.length === 0 ? (
               <p className="rounded-lg border border-dashed border-[var(--line)] p-4 text-sm text-[var(--muted)]">
                 No other savings recorded yet.
               </p>
             ) : (
-              <div className="overflow-x-auto rounded-xl border border-[var(--line)]">
-                <table className="w-full min-w-[640px] border-collapse text-left text-sm">
-                  <caption className="sr-only">
-                    Savings recorded outside of a goal
-                  </caption>
-                  <thead className="bg-[color-mix(in_srgb,var(--primary)_6%,var(--surface))] text-xs uppercase tracking-wide text-[var(--muted)]">
-                    <tr>
-                      <th scope="col" className="px-4 py-3 font-semibold">
-                        Saving
-                      </th>
-                      <th scope="col" className="px-4 py-3 font-semibold">
-                        Note
-                      </th>
-                      <th scope="col" className="px-4 py-3 font-semibold">
-                        Period
-                      </th>
-                      <th scope="col" className="px-4 py-3 font-semibold">
-                        Amount
-                      </th>
-                      <th scope="col" className="px-4 py-3 font-semibold">
-                        Actions
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--line)]">
-                    {otherSavings.map((saving) => (
-                      <tr
-                        key={saving.id}
-                        className="transition-colors hover:bg-[color-mix(in_srgb,var(--primary)_3%,var(--surface))]"
-                      >
-                        <th scope="row" className="px-4 py-3 font-semibold">
-                          {saving.name}
-                        </th>
-                        <td className="px-4 py-3 text-[var(--muted)]">
-                          {saving.description || "—"}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-[var(--muted)]">
-                          {formatSavingsPeriod(saving)}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 font-semibold">
-                          {money(Number(saving.amount))}
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <EditButton title={`Edit ${saving.name} saving`}>
-                              <ActionForm
-                                action={updateOtherSaving.bind(
-                                  null,
-                                  saving.id,
-                                )}
-                                submit="Save changes"
-                              >
-                                <label className="grid gap-1.5 text-sm font-medium">
-                                  Saving name
-                                  <input
-                                    className="min-h-10 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
-                                    name="name"
-                                    defaultValue={saving.name}
-                                    minLength={2}
-                                    maxLength={120}
-                                    required
-                                  />
-                                </label>
-                                <label className="grid gap-1.5 text-sm font-medium">
-                                  Amount
-                                  <CurrencyInput
-                                    name="amount"
-                                    type="number"
-                                    min="0.01"
-                                    step="0.01"
-                                    defaultValue={Number(saving.amount)}
-                                    required
-                                  />
-                                </label>
-                                <SavingsPeriodFields
-                                  date={saving.date ?? saving.createdAt}
-                                  datePrecision={saving.datePrecision ?? "day"}
-                                />
-                                <label className="grid gap-1.5 text-sm font-medium">
-                                  Note
-                                  <input
-                                    className="min-h-10 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
-                                    name="description"
-                                    defaultValue={saving.description ?? ""}
-                                  />
-                                </label>
-                                <CurrentPasswordField />
-                              </ActionForm>
-                            </EditButton>
-                            {isAdmin && (
-                              <DeleteButton
-                                action={deleteOtherSaving.bind(
-                                  null,
-                                  saving.id,
-                                )}
-                                what={`other saving "${saving.name}"`}
-                              />
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <EdirContributionsTable savings={otherSavings} isAdmin={isAdmin} />
             )}
           </section>
           </section>

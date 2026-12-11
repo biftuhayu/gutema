@@ -293,6 +293,22 @@ export async function createOtherSaving(_: FormState, f: FormData) {
     period: str(f, 'period'), datePrecision: str(f, 'datePrecision'),
   }, '/dashboard/finance');
 }
+export async function createEdirName(_: FormState, f: FormData) {
+  const result = await run('/finance/savings/edir-names', 'POST', {
+    name: str(f, 'name'),
+  }, '/dashboard/settings');
+  if (result?.ok) revalidatePath('/dashboard/finance');
+  return result;
+}
+export async function updateEdirName(id: number, _: FormState, f: FormData) {
+  const passwordError = await verifyCurrentPassword(f);
+  if (passwordError) return passwordError;
+  const result = await run(`/finance/savings/edir-names/${id}`, 'PATCH', {
+    name: str(f, 'name'),
+  }, '/dashboard/settings');
+  if (result?.ok) revalidatePath('/dashboard/finance');
+  return result;
+}
 export async function updateOtherSaving(id: number, _: FormState, f: FormData) {
   const passwordError = await verifyCurrentPassword(f);
   if (passwordError) return passwordError;
@@ -377,6 +393,18 @@ export async function deleteSavingsGoal(id: number, _: FormState, formData: Form
 }
 export async function deleteOtherSaving(id: number, _: FormState, formData: FormData) {
   return deleteWithPassword(`/finance/savings/other/${id}`, formData, '/dashboard/finance');
+}
+export async function deleteEdirName(id: number, _: FormState, formData: FormData) {
+  const passwordError = await verifyCurrentPassword(formData);
+  if (passwordError) return passwordError;
+  const result = await run(
+    `/finance/savings/edir-names/${id}`,
+    'DELETE',
+    undefined,
+    '/dashboard/settings',
+  );
+  if (result?.ok) revalidatePath('/dashboard/finance');
+  return result;
 }
 export async function updateTransaction(id: number, _: FormState, f: FormData) {
   const passwordError = await verifyCurrentPassword(f);

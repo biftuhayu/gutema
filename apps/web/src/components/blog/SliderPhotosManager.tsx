@@ -58,21 +58,9 @@ export function SliderPhotosManager({ slides, audience }: { slides: SliderPhoto[
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [pinningId, setPinningId] = useState<string | null>(null);
+  const [reordering, setReordering] = useState(false);
   const previewUrls = useMemo(() => files.map((file) => URL.createObjectURL(file)), [files]);
-  const newestFirstSlides = useMemo(
-    () => [...slides].sort(
-      (first, second) => {
-        const pinnedDifference = Number(second.isPinned) - Number(first.isPinned);
-        if (pinnedDifference !== 0) return pinnedDifference;
-        const createdAtDifference =
-          new Date(second.createdAt).getTime() - new Date(first.createdAt).getTime();
-        if (createdAtDifference !== 0) return createdAtDifference;
-        return (second.photoId ?? second.legacyPostId ?? 0) -
-          (first.photoId ?? first.legacyPostId ?? 0);
-      },
-    ),
-    [slides],
-  );
+  const orderedSlides = slides;
 
   useEffect(() => () => previewUrls.forEach((url) => URL.revokeObjectURL(url)), [previewUrls]);
   useEffect(() => {
@@ -250,6 +238,50 @@ export function SliderPhotosManager({ slides, audience }: { slides: SliderPhoto[
     }
   };
 
+  const moveSlide = async (slide: SliderPhoto, slideIndex: number, offset: -1 | 1) => {
+    const targetIndex = slideIndex + offset;
+    if (
+      targetIndex < 0 ||
+      targetIndex >= orderedSlides.length ||
+      orderedSlides[slideIndex].isPinned !== orderedSlides[targetIndex].isPinned
+    ) {
+      return;
+    }
+
+    const reorderedSlides = [...orderedSlides];
+    [reorderedSlides[slideIndex], reorderedSlides[targetIndex]] = [
+      reorderedSlides[targetIndex],
+      reorderedSlides[slideIndex],
+    ];
+    setReordering(true);
+    setError('');
+    setSuccess('');
+    try {
+      const response = await fetch('/dashboard/blog/slider/order', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          audience,
+          ids: reorderedSlides.map(({ id }) => id),
+        }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) {
+        const message = Array.isArray(result?.message)
+          ? result.message.join(', ')
+          : result?.message;
+        setError(message ?? `Slide order update failed (${response.status}).`);
+        return;
+      }
+      setSuccess(`“${slide.photoTitle}” moved ${offset < 0 ? 'up' : 'down'}.`);
+      router.refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Slide order update failed.');
+    } finally {
+      setReordering(false);
+    }
+  };
+
   const removePhoto = async (slide: SliderPhoto) => {
     setRemovingId(slide.id);
     setError('');
@@ -306,7 +338,7 @@ export function SliderPhotosManager({ slides, audience }: { slides: SliderPhoto[
       </div>
       {slides.length > 0 ? (
         <div className="slider-saved-photos">
-          {newestFirstSlides.map((slide) => (
+          {orderedSlides.map((slide, slideIndex) => (
             <article key={slide.id} className="slider-saved-photo">
               <div className="slider-photo-thumbnail-frame">
                 <img
@@ -390,6 +422,32 @@ export function SliderPhotosManager({ slides, audience }: { slides: SliderPhoto[
                   </button>
                 </div>
                 <div className="slider-photo-actions">
+                  <div className="slider-photo-order-actions" role="group" aria-label={`Reorder ${slide.photoTitle}`}>
+                    <button
+                      className="btn btn-secondary"
+                      type="button"
+                      aria-label={`Move ${slide.photoTitle} up`}
+                      title="Move up"
+                      disabled={reordering || slideIndex === 0 || orderedSlides[slideIndex - 1].isPinned !== slide.isPinned}
+                      onClick={() => moveSlide(slide, slideIndex, -1)}
+                    >
+                      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="m6 14 6-6 6 6" />
+                      </svg>
+                    </button>
+                    <button
+                      className="btn btn-secondary"
+                      type="button"
+                      aria-label={`Move ${slide.photoTitle} down`}
+                      title="Move down"
+                      disabled={reordering || slideIndex === orderedSlides.length - 1 || orderedSlides[slideIndex + 1].isPinned !== slide.isPinned}
+                      onClick={() => moveSlide(slide, slideIndex, 1)}
+                    >
+                      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="m6 10 6 6 6-6" />
+                      </svg>
+                    </button>
+                  </div>
                   {slide.photoId !== null && (
                     <button
                       className="btn btn-secondary"

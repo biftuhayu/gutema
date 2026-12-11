@@ -36,6 +36,7 @@ import { api, getMe, money } from "@/lib/api";
 import type {
   Debt,
   BusinessInitiative,
+  EdirName,
   Investment,
   OtherSaving,
   SavingsContributionMonth,
@@ -102,6 +103,21 @@ function shiftMonth(value: string, offset: number) {
   return localDate(new Date(year, month - 1 + offset, 1)).slice(0, 7);
 }
 
+function ordinalRank(rank: number) {
+  const remainder100 = rank % 100;
+  if (remainder100 >= 11 && remainder100 <= 13) return "th";
+  switch (rank % 10) {
+    case 1:
+      return "st";
+    case 2:
+      return "nd";
+    case 3:
+      return "rd";
+    default:
+      return "th";
+  }
+}
+
 function dateLabel(value: string) {
   const [year, month, day] = value.split("-").map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));
@@ -143,6 +159,7 @@ export default async function FinancePage({
     savingsGoals,
     savingsContributions,
     otherSavings,
+    edirNames,
     debts,
     investments,
     businessInitiatives,
@@ -159,6 +176,7 @@ export default async function FinancePage({
     api<SavingsGoal[]>("/finance/savings"),
     api<SavingsContributionMonth[]>("/finance/savings/analysis"),
     api<OtherSaving[]>("/finance/savings/other"),
+    api<EdirName[]>("/finance/savings/edir-names"),
     api<Debt[]>("/finance/debts"),
     api<Investment[]>("/finance/investments"),
     api<BusinessInitiative[]>("/finance/business-initiatives"),
@@ -983,12 +1001,19 @@ export default async function FinancePage({
               </div>
               <ul className="expense-category-legend">
                 {expenseCategorySlices.map(
-                  ({ category, total, count, share, color }) => (
+                  ({ category, total, count, share, color }, rankIndex) => (
                     <li
                       key={category}
                       title={`${expenseCategories.find(({ value }) => value === category)?.label ?? category}: ${money(total)} (${share.toFixed(1)}%)`}
                     >
                       <div className="expense-category-name">
+                        <span
+                          className="expense-category-rank"
+                          aria-label={`Rank ${rankIndex + 1}`}
+                        >
+                          {rankIndex + 1}
+                          <sup>{ordinalRank(rankIndex + 1)}</sup>
+                        </span>
                         <i
                           className="expense-category-swatch"
                           style={{ backgroundColor: color }}
@@ -1263,6 +1288,12 @@ export default async function FinancePage({
                                       title={`EDIT · ${income.category}`}
                                       eyebrow=""
                                       dialogClassName="income-edit-dialog"
+                                      buttonIcon={(
+                                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                          <path d="M12 20h9" />
+                                          <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z" />
+                                        </svg>
+                                      )}
                                     >
                                       <ActionForm
                                         action={updateTransaction.bind(
@@ -1338,6 +1369,14 @@ export default async function FinancePage({
                                           income.id,
                                         )}
                                         what={`income "${income.category}"`}
+                                        buttonIcon={(
+                                          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                            <path d="M3 6h18" />
+                                            <path d="M8 6V4h8v2" />
+                                            <path d="M19 6l-1 14H6L5 6" />
+                                            <path d="M10 11v5M14 11v5" />
+                                          </svg>
+                                        )}
                                       />
                                     )}
                                   </div>
@@ -2215,6 +2254,7 @@ export default async function FinancePage({
         <SocialActivitiesSection
           expenses={monthlyExpenses}
           otherSavings={otherSavings}
+          edirNames={edirNames}
           selectedDate={selectedDate}
           monthLabel={monthLabel}
           isAdmin={me.role === "admin"}
