@@ -1053,7 +1053,7 @@ export default async function FinancePage({
           {dailyExpenses.length === 0 ? (
             <div className="empty-state">
               <span className="empty-icon" aria-hidden="true">
-                $
+                ETB
               </span>
               <h3>No expenses for this day</h3>
               <p>Add your first expense above or choose another date.</p>

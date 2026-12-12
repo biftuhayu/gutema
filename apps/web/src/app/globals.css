@@ -910,6 +910,9 @@ textarea { min-height: 7rem; resize: vertical; }
 @media (max-width: 640px) {
   .edir-saving-edit-form { grid-template-columns: minmax(0, 1fr); }
   .edir-saving-edit-form > * { grid-column: 1; }
+  .edir-contribution-table-toolbar { flex-wrap: wrap; }
+  .edir-toolbar-left { flex-wrap: wrap; }
+  .edir-payment-reminder { max-width: 100%; }
 }
 .other-saving-note textarea { min-height: 5.25rem; resize: vertical; }
 .other-saving-empty { display: grid; justify-items: start; gap: .75rem; }
@@ -924,10 +927,26 @@ textarea { min-height: 7rem; resize: vertical; }
 .edir-round-label { color: var(--muted); font-size: .62rem; font-weight: 700; letter-spacing: .04em; }
 .edir-round-total { padding-left: .45rem; border-left: 1px solid color-mix(in srgb, var(--primary) 18%, var(--line)); color: var(--ink); font-size: .72rem; white-space: nowrap; }
 .edir-overall-total { white-space: nowrap; }
-.edir-contribution-table-toolbar { display: flex; justify-content: flex-end; margin-bottom: .55rem; }
+.edir-contribution-table-toolbar { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; margin-bottom: .35rem; }
+.edir-toolbar-left { display: flex; align-items: flex-start; gap: .55rem; min-width: 0; }
+.edir-payment-reminder { position: relative; min-width: 7rem; }
+.edir-payment-reminder-toggle { display: inline-flex; min-height: 2.45rem; align-items: center; gap: .4rem; padding: .35rem .65rem; border: 1px solid color-mix(in srgb, var(--bad) 32%, var(--line)); border-radius: .65rem; background: color-mix(in srgb, var(--bad) 7%, var(--surface)); color: var(--bad); font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; }
+.edir-payment-reminder-toggle:hover { background: color-mix(in srgb, var(--bad) 12%, var(--surface)); }
+.edir-payment-reminder-toggle:focus-visible { outline: 2px solid color-mix(in srgb, var(--bad) 55%, var(--surface)); outline-offset: 2px; }
+.edir-payment-reminder-icon { display: inline-grid; flex: 0 0 1.05rem; width: 1.05rem; height: 1.05rem; place-items: center; border-radius: 50%; background: var(--bad); color: #fff; font-size: .68rem; font-weight: 800; }
+.edir-payment-reminder-count { display: inline-grid; min-width: 1.15rem; height: 1.15rem; place-items: center; border-radius: 999px; background: var(--bad); color: #fff; font-size: .7rem; font-variant-numeric: tabular-nums; }
+.edir-payment-reminder-month-count { color: var(--bad); }
+.edir-payment-reminder-chevron { font-size: .95rem; line-height: 1; }
+.edir-payment-reminder-list { position: absolute; z-index: 3; top: calc(100% + .35rem); left: 0; display: grid; width: min(28rem, calc(100vw - 3rem)); max-height: 18rem; gap: .45rem; overflow: auto; margin: 0; padding: .7rem .85rem .7rem 1.8rem; border: 1px solid color-mix(in srgb, var(--bad) 28%, var(--line)); border-radius: .65rem; background: var(--surface); color: var(--muted); box-shadow: 0 8px 24px rgb(22 36 43 / 14%); font-size: .78rem; }
+.edir-payment-reminder-list strong { color: var(--ink); }
 .edir-contribution-filter { display: inline-flex; align-items: center; gap: .55rem; color: var(--muted); font-size: .8rem; font-weight: 650; }
 .edir-contribution-filter select { min-width: 12rem; min-height: 2.45rem; padding: .4rem .65rem; border: 1px solid color-mix(in srgb, var(--primary) 20%, var(--line)); border-radius: .65rem; background: var(--surface); color: var(--ink); font: inherit; }
 .edir-contribution-filter select:focus-visible { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 14%, transparent); }
+.edir-export { display: grid; gap: .35rem; }
+.edir-export-controls { display: flex; align-items: center; gap: .45rem; }
+.edir-export-controls select { min-height: 2.45rem; padding: .4rem .65rem; border: 1px solid var(--line); border-radius: .65rem; background: var(--surface); color: var(--ink); font: inherit; }
+.edir-export-controls .btn { width: auto; min-height: 2.45rem; padding-inline: .75rem; font-size: .85rem; }
+.edir-export-error { margin: 0; color: var(--danger); font-size: .78rem; }
 .edir-savings-table thead th:last-child { text-align: center; }
 .edir-contribution-period { display: inline-flex; align-items: center; gap: .4rem; }
 .edir-overlap-warning { display: inline-grid; width: 1rem; height: 1rem; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--bad) 12%, var(--surface)); color: var(--bad); font-size: .72rem; font-weight: 800; line-height: 1; cursor: help; }

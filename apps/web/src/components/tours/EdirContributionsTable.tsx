@@ -10,6 +10,7 @@ import { DeleteButton, EditButton } from "@/components/common/Buttons";
 import { CurrentPasswordField } from "@/components/common/CurrentPasswordField";
 import { CurrencyInput } from "@/components/common/CurrencyInput";
 import { SavingsPeriodFields } from "@/components/savings/AddSavingsForm";
+import { EdirExportButtons } from "@/components/tours/EdirExportButtons";
 import { money } from "@/lib/money";
 import type { OtherSaving } from "@app/types";
 
@@ -48,14 +49,89 @@ function getSavingsPeriodRange(saving: OtherSaving) {
   return { start: date, end: date };
 }
 
+function getPaymentReminder(
+  savings: OtherSaving[],
+  referenceDate: string,
+  edirNames: string[],
+) {
+  const [referenceYear, referenceMonth] = referenceDate
+    .slice(0, 7)
+    .split("-")
+    .map(Number);
+  const referenceMonthKey = `${referenceYear}-${String(referenceMonth).padStart(2, "0")}`;
+  const grouped = new Map<string, { name: string; paidMonths: Set<string> }>();
+  for (const name of edirNames) {
+    const trimmedName = name.trim();
+    if (trimmedName) {
+      grouped.set(trimmedName.toLowerCase(), {
+        name: trimmedName,
+        paidMonths: new Set<string>(),
+      });
+    }
+  }
+  for (const saving of savings) {
+    const name = saving.name.trim();
+    const key = name.toLowerCase();
+    const current = grouped.get(key) ?? {
+      name,
+      paidMonths: new Set<string>(),
+    };
+    const date = (saving.date ?? saving.createdAt).slice(0, 10);
+    const precision = saving.datePrecision ?? "day";
+    if (precision === "year") {
+      const year = Number(date.slice(0, 4));
+      for (let month = 1; month <= 12; month += 1) {
+        current.paidMonths.add(`${year}-${String(month).padStart(2, "0")}`);
+      }
+    } else {
+      current.paidMonths.add(date.slice(0, 7));
+    }
+    grouped.set(key, current);
+  }
+
+  return [...grouped.values()]
+    .map(({ name, paidMonths }) => {
+      const relevantPaidMonths = [...paidMonths]
+        .filter((month) => month <= referenceMonthKey)
+        .sort();
+      const earliestPaidMonth = relevantPaidMonths[0];
+      if (!earliestPaidMonth) {
+        return { name, unpaidMonths: [referenceMonthKey] };
+      }
+      let year = referenceYear;
+      let month = referenceMonth;
+      const unpaidMonths: string[] = [];
+
+      while (true) {
+        const monthKey = `${year}-${String(month).padStart(2, "0")}`;
+        if (paidMonths.has(monthKey)) break;
+        if (monthKey < earliestPaidMonth) break;
+        unpaidMonths.push(monthKey);
+        month -= 1;
+        if (month === 0) {
+          year -= 1;
+          month = 12;
+        }
+      }
+
+      return { name, unpaidMonths };
+    })
+    .filter(({ unpaidMonths }) => unpaidMonths.length > 0);
+}
+
 export function EdirContributionsTable({
   savings,
   isAdmin,
+  referenceDate,
+  edirNames,
 }: {
   savings: OtherSaving[];
   isAdmin: boolean;
+  referenceDate: string;
+  edirNames: string[];
 }) {
   const [selectedContribution, setSelectedContribution] = useState("");
+  const [remindersExpanded, setRemindersExpanded] = useState(false);
   const contributionNames = useMemo(() => {
     const names = new Map<string, string>();
     for (const saving of savings) {
@@ -78,6 +154,31 @@ export function EdirContributionsTable({
           saving.name.trim().toLowerCase() === activeContribution,
       )
     : savings;
+  const exportRows = filteredSavings.map((saving) => ({
+    edir: saving.name,
+    contribution: Number(saving.amount),
+    period: formatSavingsPeriod(saving),
+    note: saving.description?.trim() ?? "",
+  }));
+  const allEdirNames = new Map<string, string>();
+  for (const name of edirNames) {
+    const trimmedName = name.trim();
+    if (trimmedName) allEdirNames.set(trimmedName.toLowerCase(), trimmedName);
+  }
+  for (const saving of savings) {
+    const name = saving.name.trim();
+    if (name) allEdirNames.set(name.toLowerCase(), name);
+  }
+  const remindersForAllEdirs = getPaymentReminder(
+    savings,
+    referenceDate,
+    [...allEdirNames.values()],
+  );
+  const visiblePaymentReminders = activeContribution
+    ? remindersForAllEdirs.filter(
+        ({ name }) => name.trim().toLowerCase() === activeContribution,
+      )
+    : remindersForAllEdirs;
   const overlappingSavingIds = useMemo(() => {
     const ids = new Set<number>();
     for (let firstIndex = 0; firstIndex < savings.length; firstIndex += 1) {
@@ -111,8 +212,60 @@ export function EdirContributionsTable({
   return (
     <>
       <div className="edir-contribution-table-toolbar">
+        <div className="edir-toolbar-left">
+          <EdirExportButtons rows={exportRows} />
+          {visiblePaymentReminders.length > 0 && (
+            <section className="edir-payment-reminder">
+              <button
+                type="button"
+                className="edir-payment-reminder-toggle"
+                aria-expanded={remindersExpanded}
+                onClick={() => setRemindersExpanded((expanded) => !expanded)}
+              >
+                <span className="edir-payment-reminder-icon" aria-hidden="true">
+                  !
+                </span>
+                <span>Reminder!</span>
+                <span className="edir-payment-reminder-count">
+                  {visiblePaymentReminders.reduce(
+                    (total, reminder) => total + reminder.unpaidMonths.length,
+                    0,
+                  )}
+                </span>
+                <span className="edir-payment-reminder-chevron" aria-hidden="true">
+                  {remindersExpanded ? "−" : "+"}
+                </span>
+              </button>
+              {remindersExpanded && (
+                <ul className="edir-payment-reminder-list">
+                  {visiblePaymentReminders.map(({ name, unpaidMonths }) => (
+                    <li key={name}>
+                      <strong>
+                        {name}{" "}
+                        <span className="edir-payment-reminder-month-count">
+                          ({unpaidMonths.length})
+                        </span>
+                        :
+                      </strong>{" "}
+                      {unpaidMonths
+                        .map((monthKey) => {
+                          const [year, month] = monthKey.split("-").map(Number);
+                          return new Intl.DateTimeFormat("en-US", {
+                            month: "long",
+                            year: "numeric",
+                            timeZone: "UTC",
+                          }).format(new Date(Date.UTC(year, month - 1, 1)));
+                        })
+                        .join(", ")}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+        </div>
         <label className="edir-contribution-filter">
-          <span>Contribution</span>
+          <span>Edir</span>
           <select
             aria-label="Filter contributions by Edir"
             value={activeContribution}
@@ -137,10 +290,10 @@ export function EdirContributionsTable({
           <thead className="bg-[color-mix(in_srgb,var(--primary)_6%,var(--surface))] text-xs uppercase tracking-wide text-[var(--muted)]">
             <tr>
               <th scope="col" className="px-4 py-3 font-semibold">
-                Contribution
+                Edir
               </th>
               <th scope="col" className="px-4 py-3 font-semibold">
-                Amount
+                Contribution
               </th>
               <th scope="col" className="px-4 py-3 font-semibold">
                 Period
@@ -160,7 +313,9 @@ export function EdirContributionsTable({
                   colSpan={5}
                   className="px-4 py-6 text-center text-[var(--muted)]"
                 >
-                  No contributions found for this Edir.
+                  {savings.length === 0
+                    ? "No Edir contributions recorded yet."
+                    : "No contributions found for this Edir."}
                 </td>
               </tr>
             ) : (
@@ -228,7 +383,7 @@ export function EdirContributionsTable({
                           </label>
                           <label className="grid gap-1.5 text-sm font-medium">
                             <span>
-                              Amount
+                              Contribution
                               <span
                                 className="required-field-marker"
                                 aria-hidden="true"

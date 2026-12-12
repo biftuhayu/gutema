@@ -96,7 +96,7 @@ export function OtherSavingDialog({ names }: { names: string[] }) {
           </label>
           <label className="grid gap-1.5 text-sm font-medium">
             <span>
-              Amount
+              Contribution
               <span className="required-field-marker" aria-hidden="true">
                 *
               </span>

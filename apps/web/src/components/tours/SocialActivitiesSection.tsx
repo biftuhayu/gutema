@@ -127,7 +127,7 @@ export function SocialActivitiesSection({
         traditionalSaving={
           <section className="rounded-xl border border-[var(--line)] p-4 sm:p-5">
           <section>
-            <div className="mb-3">
+            <div className="mb-2">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h4 id="other-savings-heading" className="text-sm font-semibold">
@@ -141,7 +141,7 @@ export function SocialActivitiesSection({
                   names={edirNames.map(({ name }) => name)}
                 />
               </div>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
+              <div className="mt-2 flex flex-wrap items-center gap-2">
                 {contributionRounds.map(({ name, count, total }) => (
                   <span
                     key={name}
@@ -171,12 +171,17 @@ export function SocialActivitiesSection({
                 </span>
               </div>
             </div>
-            {otherSavings.length === 0 ? (
+            {otherSavings.length === 0 && edirNames.length === 0 ? (
               <p className="rounded-lg border border-dashed border-[var(--line)] p-4 text-sm text-[var(--muted)]">
                 No other savings recorded yet.
               </p>
             ) : (
-              <EdirContributionsTable savings={otherSavings} isAdmin={isAdmin} />
+              <EdirContributionsTable
+                savings={otherSavings}
+                isAdmin={isAdmin}
+                referenceDate={selectedDate}
+                edirNames={edirNames.map(({ name }) => name)}
+              />
             )}
           </section>
           </section>
