@@ -7,6 +7,8 @@ type ExportFormat = "csv" | "excel" | "pdf";
 export type EdirExportRow = {
   edir: string;
   contribution: number;
+  specialContribution: number;
+  totalContribution: number;
   period: string;
   note: string;
 };
@@ -28,8 +30,22 @@ function csvCell(value: string | number) {
 
 function downloadCsv(rows: EdirExportRow[]) {
   const content = [
-    ["Edir", "Contribution", "Period", "Note"],
-    ...rows.map((row) => [row.edir, row.contribution, row.period, row.note]),
+    [
+      "Edir",
+      "Contribution",
+      "Special contribution",
+      "Total",
+      "Period",
+      "Note",
+    ],
+    ...rows.map((row) => [
+      row.edir,
+      row.contribution,
+      row.specialContribution,
+      row.totalContribution,
+      row.period,
+      row.note,
+    ]),
   ]
     .map((row) => row.map(csvCell).join(","))
     .join("\r\n");
@@ -49,6 +65,8 @@ async function downloadExcel(rows: EdirExportRow[]) {
   sheet.columns = [
     { header: "Edir", key: "edir", width: 28 },
     { header: "Contribution", key: "contribution", width: 18, style: { numFmt: '"ETB" #,##0.00' } },
+    { header: "Special contribution", key: "specialContribution", width: 20, style: { numFmt: '"ETB" #,##0.00' } },
+    { header: "Total", key: "totalContribution", width: 18, style: { numFmt: '"ETB" #,##0.00' } },
     { header: "Period", key: "period", width: 20 },
     { header: "Note", key: "note", width: 48 },
   ];
@@ -79,37 +97,69 @@ async function downloadPdf(rows: EdirExportRow[]) {
   pdf.text(`Records: ${rows.length}`, left, y);
   y += 12;
 
-  const columns = [
-    { title: "Edir", x: left, width: 42 },
-    { title: "Contribution", x: left + 42, width: 38 },
-    { title: "Period", x: left + 80, width: 34 },
-    { title: "Note", x: left + 114, width: pageWidth - left - 114 },
+  const noteWidth = pageWidth - left - 156;
+  const columns: {
+    title: string;
+    x: number;
+    width: number;
+    key: keyof EdirExportRow;
+  }[] = [
+    { title: "Edir", x: left, width: 31, key: "edir" },
+    { title: "Contribution", x: left + 31, width: 28, key: "contribution" },
+    { title: "Special", x: left + 59, width: 28, key: "specialContribution" },
+    { title: "Total", x: left + 87, width: 28, key: "totalContribution" },
+    { title: "Period", x: left + 115, width: 27, key: "period" },
+    { title: "Note", x: left + 142, width: noteWidth, key: "note" },
   ];
 
   const drawHeader = () => {
     pdf.setFont("helvetica", "bold");
-    pdf.setFontSize(9);
-    pdf.text(columns[0].title, columns[0].x, y);
-    pdf.text(columns[1].title, columns[1].x + columns[1].width, y, { align: "right" });
-    pdf.text(columns[2].title, columns[2].x, y);
-    pdf.text(columns[3].title, columns[3].x, y);
+    pdf.setFontSize(7.5);
+    for (const column of columns) {
+      const align =
+        column.key === "contribution" ||
+        column.key === "specialContribution" ||
+        column.key === "totalContribution"
+          ? "right"
+          : "left";
+      pdf.text(
+        column.title,
+        align === "right" ? column.x + column.width : column.x,
+        y,
+        { align },
+      );
+    }
     y += 7;
     pdf.setFont("helvetica", "normal");
+    pdf.setFontSize(7.5);
   };
 
   drawHeader();
   for (const row of rows) {
-    const noteLines = pdf.splitTextToSize(row.note || "-", columns[3].width) as string[];
+    const noteLines = pdf.splitTextToSize(row.note || "-", noteWidth) as string[];
     const rowHeight = Math.max(7, noteLines.length * 4.5);
     if (y + rowHeight > pageHeight - 14) {
       pdf.addPage();
       y = 18;
       drawHeader();
     }
-    pdf.text(row.edir, columns[0].x, y, { maxWidth: columns[0].width });
-    pdf.text(`ETB ${row.contribution.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, columns[1].x + columns[1].width, y, { align: "right" });
-    pdf.text(row.period, columns[2].x, y, { maxWidth: columns[2].width });
-    pdf.text(noteLines, columns[3].x, y);
+    for (const column of columns) {
+      if (column.key === "note") {
+        pdf.text(noteLines, column.x, y);
+      } else if (column.key === "period" || column.key === "edir") {
+        pdf.text(row[column.key], column.x, y, {
+          maxWidth: column.width,
+        });
+      } else {
+        const value = row[column.key];
+        pdf.text(
+          `ETB ${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+          column.x + column.width,
+          y,
+          { align: "right" },
+        );
+      }
+    }
     y += rowHeight;
   }
 

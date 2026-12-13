@@ -1,11 +1,11 @@
-import { ActionForm } from "@/components/common/ActionForm";
-import { CurrencyInput } from "@/components/common/CurrencyInput";
 import { EdirContributionsTable } from "@/components/tours/EdirContributionsTable";
 import { OtherSavingDialog } from "@/components/tours/OtherSavingDialog";
+import { SocialExpenseDialog } from "@/components/tours/SocialExpenseDialog";
 import { SocialActivitiesTabs } from "@/components/tours/SocialActivitiesTabs";
-import { createExpense } from "@/app/dashboard/actions";
+import { DataExportMenu } from "@/components/common/DataExportMenu";
+import { GraphExpandButton } from "@/components/common/GraphExpandButton";
 import { money } from "@/lib/api";
-import type { EdirName, OtherSaving, Transaction } from "@app/types";
+import type { Debt, EdirName, OtherSaving, Transaction } from "@app/types";
 
 const expenseCategories = [
   {
@@ -59,6 +59,7 @@ export function SocialActivitiesSection({
   expenses,
   otherSavings,
   edirNames,
+  debts,
   selectedDate,
   monthLabel,
   isAdmin,
@@ -66,6 +67,7 @@ export function SocialActivitiesSection({
   expenses: Transaction[];
   otherSavings: OtherSaving[];
   edirNames: EdirName[];
+  debts: Debt[];
   selectedDate: string;
   monthLabel: string;
   isAdmin: boolean;
@@ -78,27 +80,45 @@ export function SocialActivitiesSection({
       socialExpenseKeys.has(expense.category.trim().toLowerCase()),
     )
     .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+  const socialExpenseExportSections = [
+    {
+      title: `Social expenses for ${monthLabel}`,
+      columns: ["Activity", "Amount (ETB)", "Date", "Note"],
+      rows: socialExpenses.map((expense) => [
+        expense.category,
+        -Number(expense.amount),
+        formatDate(expense.date),
+        expense.description ?? "",
+      ]),
+    },
+  ];
   const socialExpenseTotal = socialExpenses.reduce(
     (total, expense) => total + Number(expense.amount),
     0,
   );
   const otherSavingsTotal = otherSavings.reduce(
-    (total, saving) => total + Number(saving.amount),
+    (total, saving) =>
+      total +
+      Number(saving.amount) +
+      Number(saving.specialContributionAmount ?? 0),
     0,
   );
   const contributionRounds = Array.from(
     otherSavings
       .reduce((counts, saving) => {
         const key = saving.name.trim().toLowerCase();
+        const total =
+          Number(saving.amount) +
+          Number(saving.specialContributionAmount ?? 0);
         const existing = counts.get(key);
         if (existing) {
           existing.count += 1;
-          existing.total += Number(saving.amount);
+          existing.total += total;
         } else {
           counts.set(key, {
             name: saving.name.trim(),
             count: 1,
-            total: Number(saving.amount),
+            total,
           });
         }
         return counts;
@@ -125,120 +145,164 @@ export function SocialActivitiesSection({
     >
       <SocialActivitiesTabs
         traditionalSaving={
-          <section className="rounded-xl border border-[var(--line)] p-4 sm:p-5">
-          <section>
-            <div className="mb-2">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <h4 id="other-savings-heading" className="text-sm font-semibold">
-                    Other savings
-                  </h4>
-                  <p className="mt-1 text-sm text-[var(--muted)]">
-                    Savings recorded outside of a savings goal.
-                  </p>
+          <section
+            className="rounded-xl border border-[var(--line)] p-4 sm:p-5"
+            data-expandable-graph
+          >
+            <section>
+              <div className="mb-2">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h4
+                      id="other-savings-heading"
+                      className="text-sm font-semibold"
+                    >
+                      Social Responsibilities &amp; activities
+                    </h4>
+                    <p className="mt-1 text-sm text-[var(--muted)]">
+                      Traditional social contributions or engagements.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <GraphExpandButton viewName="Edir contributions" />
+                    <OtherSavingDialog names={edirNames} />
+                  </div>
                 </div>
-                <OtherSavingDialog
-                  names={edirNames.map(({ name }) => name)}
-                />
-              </div>
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                {contributionRounds.map(({ name, count, total }) => (
-                  <span
-                    key={name}
-                    className="edir-round-badge"
-                    aria-label={`${name}: ${count}${ordinalSuffix(count)} contribution round, total ${money(total)}`}
-                    title={`${name}: ${count}${ordinalSuffix(count)} contribution round, total ${money(total)}`}
-                  >
-                    <span className="edir-round-name">{name}</span>
-                    <span className="edir-round-description">
-                      <span className="edir-round-number">
-                        {count}
-                        <sup>{ordinalSuffix(count)}</sup>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  {contributionRounds.map(({ name, count, total }) => (
+                    <span
+                      key={name}
+                      className="edir-round-badge"
+                      aria-label={`${name}: ${count}${ordinalSuffix(count)} contribution round, total ${money(total)}`}
+                      title={`${name}: ${count}${ordinalSuffix(count)} contribution round, total ${money(total)}`}
+                    >
+                      <span className="edir-round-name">{name}</span>
+                      <span className="edir-round-description">
+                        <span className="edir-round-number">
+                          {count}
+                          <sup>{ordinalSuffix(count)}</sup>
+                        </span>
+                        <span className="edir-round-label">round</span>
                       </span>
-                      <span className="edir-round-label">round</span>
+                      <strong className="edir-round-total">
+                        {money(total)}
+                      </strong>
                     </span>
-                    <strong className="edir-round-total">{money(total)}</strong>
+                  ))}
+                  <span
+                    className="edir-round-badge edir-overall-total"
+                    aria-label={`Overall Edir contributions: ${money(otherSavingsTotal)}`}
+                  >
+                    <span className="edir-round-name">Overall</span>
+                    <strong className="edir-round-total">
+                      {money(otherSavingsTotal)}
+                    </strong>
                   </span>
-                ))}
-                <span
-                  className="edir-round-badge edir-overall-total"
-                  aria-label={`Overall Edir contributions: ${money(otherSavingsTotal)}`}
-                >
-                  <span className="edir-round-name">Overall</span>
-                  <strong className="edir-round-total">
-                    {money(otherSavingsTotal)}
-                  </strong>
-                </span>
+                </div>
               </div>
-            </div>
-            {otherSavings.length === 0 && edirNames.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-[var(--line)] p-4 text-sm text-[var(--muted)]">
-                No other savings recorded yet.
-              </p>
-            ) : (
-              <EdirContributionsTable
-                savings={otherSavings}
-                isAdmin={isAdmin}
-                referenceDate={selectedDate}
-                edirNames={edirNames.map(({ name }) => name)}
-              />
-            )}
-          </section>
+              {otherSavings.length === 0 && edirNames.length === 0 ? (
+                <p className="rounded-lg border border-dashed border-[var(--line)] p-4 text-sm text-[var(--muted)]">
+                  No other savings recorded yet.
+                </p>
+              ) : (
+                <EdirContributionsTable
+                  savings={otherSavings}
+                  isAdmin={isAdmin}
+                  referenceDate={selectedDate}
+                  edirNames={edirNames}
+                  debts={debts}
+                />
+              )}
+            </section>
           </section>
         }
         socialSupport={
-          <section className="rounded-xl border border-[var(--line)] p-4 sm:p-5">
-          <div className="mb-4">
-            <h3 className="font-semibold">Social</h3>
-            <p className="mt-1 text-sm text-[var(--muted)]">
-              Log support for social issues, community activities, and
-              encouragement.
-            </p>
+          <div className="space-y-4">
+            <header className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="font-semibold">Social Participation</h3>
+                <p className="mt-1 text-sm text-[var(--muted)]">
+                  Support for social issues, community activities, and
+                  encouragement. Note:- It is directly connected to Expense
+                  management.
+                </p>
+              </div>
+              <SocialExpenseDialog
+                categories={expenseCategories}
+                date={selectedDate}
+              />
+            </header>
+            <section className="rounded-xl border border-[var(--line)] p-4 sm:p-5">
+              <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h4 className="font-semibold">Social expense history</h4>
+                  <p className="mt-1 text-sm text-[var(--muted)]">
+                    Expenses recorded for {monthLabel}.
+                  </p>
+                </div>
+                <DataExportMenu
+                  title={`Social expenses ${monthLabel}`}
+                  sections={socialExpenseExportSections}
+                  className="social-expense-export"
+                />
+              </div>
+              <div className="overflow-x-auto rounded-xl border border-[var(--line)]">
+                <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+                  <caption className="sr-only">
+                    Social expenses for {monthLabel}
+                  </caption>
+                  <thead className="bg-[color-mix(in_srgb,var(--primary)_6%,var(--surface))] text-xs uppercase tracking-wide text-[var(--muted)]">
+                    <tr>
+                      <th scope="col" className="px-4 py-3 font-semibold">
+                        Activity
+                      </th>
+                      <th scope="col" className="px-4 py-3 font-semibold">
+                        Amount
+                      </th>
+                      <th scope="col" className="px-4 py-3 font-semibold">
+                        Date
+                      </th>
+                      <th scope="col" className="px-4 py-3 font-semibold">
+                        Note
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--line)]">
+                    {socialExpenses.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={4}
+                          className="px-4 py-6 text-center text-[var(--muted)]"
+                        >
+                          No social activities recorded for {monthLabel}.
+                        </td>
+                      </tr>
+                    ) : (
+                      socialExpenses.map((expense) => (
+                        <tr
+                          key={expense.id}
+                          className="transition-colors hover:bg-[color-mix(in_srgb,var(--primary)_3%,var(--surface))]"
+                        >
+                          <th scope="row" className="px-4 py-3 font-semibold">
+                            {expense.category}
+                          </th>
+                          <td className="whitespace-nowrap px-4 py-3 font-semibold text-[var(--bad)]">
+                            −{money(Number(expense.amount))}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3 text-[var(--muted)]">
+                            {formatDate(expense.date)}
+                          </td>
+                          <td className="px-4 py-3 text-[var(--muted)]">
+                            {expense.description || "—"}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </section>
           </div>
-          <ActionForm
-            action={createExpense}
-            submit="Record social expense"
-            className="grid gap-3"
-          >
-            <label className="grid gap-1.5 text-sm font-medium">
-              Activity
-              <select name="category" defaultValue="" required>
-                <option value="" disabled>
-                  Select an activity
-                </option>
-                {expenseCategories.map(({ value, label }) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="grid gap-1.5 text-sm font-medium">
-              Amount
-              <CurrencyInput
-                name="amount"
-                type="number"
-                min="0.01"
-                step="0.01"
-                placeholder="0.00"
-                required
-              />
-            </label>
-            <label className="grid gap-1.5 text-sm font-medium">
-              Date
-              <input
-                name="date"
-                type="date"
-                defaultValue={selectedDate}
-                required
-              />
-            </label>
-            <label className="grid gap-1.5 text-sm font-medium">
-              Note <span className="optional">(optional)</span>
-              <input name="description" maxLength={500} />
-            </label>
-          </ActionForm>
-          </section>
         }
         activities={
           <div className="space-y-5">
@@ -292,45 +356,6 @@ export function SocialActivitiesSection({
                 </article>
               ))}
             </div>
-
-            <section className="rounded-xl border border-[var(--line)] p-4 sm:p-5">
-              <div className="mb-4">
-                <h3 className="font-semibold">Activity history</h3>
-                <p className="mt-1 text-sm text-[var(--muted)]">
-                  Social issue, community, and encouragement expenses for{" "}
-                  {monthLabel}.
-                </p>
-              </div>
-              {socialExpenses.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-[var(--line)] p-4 text-sm text-[var(--muted)]">
-                  No social activities recorded for {monthLabel}.
-                </p>
-              ) : (
-                <ul className="divide-y divide-[var(--line)]">
-                  {socialExpenses.map((expense) => (
-                    <li
-                      key={expense.id}
-                      className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0"
-                    >
-                      <div className="min-w-0">
-                        <p className="break-words text-sm font-medium">
-                          {expense.category}
-                        </p>
-                        <p className="mt-1 text-xs text-[var(--muted)]">
-                          {formatDate(expense.date)}
-                          {expense.description
-                            ? ` · ${expense.description}`
-                            : ""}
-                        </p>
-                      </div>
-                      <strong className="shrink-0 text-sm text-[var(--bad)]">
-                        −{money(Number(expense.amount))}
-                      </strong>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
           </div>
         }
       />

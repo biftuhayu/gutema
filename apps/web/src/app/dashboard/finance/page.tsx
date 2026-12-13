@@ -186,7 +186,10 @@ export default async function FinancePage({
     0,
   );
   const totalOtherSaved = otherSavings.reduce(
-    (total, saving) => total + Number(saving.amount),
+    (total, saving) =>
+      total +
+      Number(saving.amount) +
+      Number(saving.specialContributionAmount ?? 0),
     0,
   );
   const totalAllSavings = totalSaved + totalOtherSaved;
@@ -579,6 +582,8 @@ export default async function FinancePage({
       columns: [
         "Name",
         "Amount",
+        "Special contribution",
+        "Total",
         "Date",
         "Date precision",
         "Description",
@@ -587,6 +592,9 @@ export default async function FinancePage({
       rows: otherSavings.map((saving) => [
         saving.name,
         saving.amount,
+        saving.specialContributionAmount ?? 0,
+        Number(saving.amount) +
+          Number(saving.specialContributionAmount ?? 0),
         saving.date,
         saving.datePrecision,
         saving.description,
@@ -2255,6 +2263,7 @@ export default async function FinancePage({
           expenses={monthlyExpenses}
           otherSavings={otherSavings}
           edirNames={edirNames}
+          debts={debts}
           selectedDate={selectedDate}
           monthLabel={monthLabel}
           isAdmin={me.role === "admin"}
@@ -2277,6 +2286,7 @@ export default async function FinancePage({
           <div data-finance-section="debt">
         <DebtManagementSection
           debts={debts}
+          edirNames={edirNames}
           today={today}
           isAdmin={me.role === "admin"}
         />

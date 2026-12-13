@@ -10,6 +10,44 @@ const tabs = [
 
 type SocialActivitiesTab = (typeof tabs)[number]["id"];
 
+function TabIcon({ children }: { children: ReactNode }) {
+  return (
+    <svg
+      className="h-4 w-4 shrink-0"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  );
+}
+
+const socialTabIcons: Record<SocialActivitiesTab, ReactNode> = {
+  "traditional-saving": (
+    <TabIcon>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M15.5 8.5c-.7-.7-1.7-1-3-1-1.8 0-3 .8-3 2s1 1.9 3 2.5 3 1.2 3 2.5-1.2 2-3 2c-1.3 0-2.5-.4-3.2-1.2M12 5.5v13" />
+    </TabIcon>
+  ),
+  "social-support": (
+    <TabIcon>
+      <path d="M20.8 8.6c0 5-8.8 10.1-8.8 10.1S3.2 13.6 3.2 8.6A4.6 4.6 0 0 1 12 6.4a4.6 4.6 0 0 1 8.8 2.2Z" />
+    </TabIcon>
+  ),
+  "social-activities": (
+    <TabIcon>
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+    </TabIcon>
+  ),
+};
+
 export function SocialActivitiesTabs({
   traditionalSaving,
   socialSupport,
@@ -48,7 +86,7 @@ export function SocialActivitiesTabs({
   return (
     <div>
       <div
-        className="flex overflow-x-auto border-b border-[var(--line)]"
+        className="social-activities-tabs"
         role="tablist"
         aria-label="Social activity sections"
       >
@@ -66,12 +104,13 @@ export function SocialActivitiesTabs({
             tabIndex={activeTab === id ? 0 : -1}
             onClick={() => setActiveTab(id)}
             onKeyDown={(event) => handleKeyDown(event, index)}
-            className={`shrink-0 border-b-2 px-4 py-3 text-sm font-semibold transition-colors ${
+            className={`social-activities-tab ${
               activeTab === id
-                ? "border-[var(--primary)] text-[var(--primary)]"
-                : "border-transparent text-[var(--muted)] hover:text-[var(--ink)]"
+                ? "is-active"
+                : ""
             }`}
           >
+            {socialTabIcons[id]}
             {label}
           </button>
         ))}

@@ -2,13 +2,13 @@ import { BadRequestException, Body, ConflictException, Controller, Delete, Get, 
 import { FileInterceptor } from '@nestjs/platform-express';
 import { InjectRepository, TypeOrmModule } from '@nestjs/typeorm';
 import type { Response } from 'express';
-import { Repository } from 'typeorm';
+import { EntityManager, In, Repository } from 'typeorm';
 import { CrudService } from '../common/crud.service';
 import { Roles } from '../common/decorators';
 import { getImageMimeType } from '../common/image.util';
 import { Role } from '../common/roles';
-import { CreateBusinessInitiativeDto, CreateDebtDto, CreateDebtPaymentDto, CreateEdirNameDto, CreateInvestmentDto, CreateOtherSavingDto, CreateSavingsContributionDto, CreateSavingsGoalDto, CreateTransactionDto, UpdateBusinessInitiativeDto, UpdateDebtDto, UpdateEdirNameDto, UpdateInvestmentDto, UpdateOtherSavingDto, UpdateSavingsAccountDto, UpdateSavingsContributionMonthDto, UpdateSavingsGoalDto, UpdateTransactionDto } from './finance.dto';
-import { Debt } from './debt.entity';
+import { CreateBusinessInitiativeDto, CreateDebtDto, CreateDebtPaymentDto, CreateEdirNameDto, CreateInvestmentDto, CreateMissedContributionDebtsDto, CreateOtherSavingDto, CreateSavingsContributionDto, CreateSavingsGoalDto, CreateTransactionDto, UpdateBusinessInitiativeDto, UpdateDebtDto, UpdateEdirNameDto, UpdateInvestmentDto, UpdateOtherSavingDto, UpdateSavingsAccountDto, UpdateSavingsContributionMonthDto, UpdateSavingsGoalDto, UpdateTransactionDto } from './finance.dto';
+import { Debt, DebtDirection, DebtSource } from './debt.entity';
 import { DebtPayment } from './debt-payment.entity';
 import {
   InvestmentInitiative,
@@ -174,7 +174,11 @@ export class FinanceService extends CrudService<Transaction> {
     }
   }
 
-  listDebts() {
+  async listDebts() {
+    const today = this.localDate();
+    await this.debtsRepo.manager.transaction((manager) =>
+      this.synchronizeOverduePenalties(manager, today),
+    );
     return this.debtsRepo
       .createQueryBuilder('debt')
       .leftJoinAndSelect('debt.payments', 'payment')
@@ -194,7 +198,9 @@ export class FinanceService extends CrudService<Transaction> {
     return this.debtsRepo.save(
       this.debtsRepo.create({
         ...data,
+        source: data.source ?? null,
         annualInterestRate: data.annualInterestRate ?? null,
+        overduePenaltyAppliedAt: null,
         dueDate: data.dueDate ?? null,
         balance: data.principalAmount,
         description: data.description?.trim() || null,
@@ -202,6 +208,72 @@ export class FinanceService extends CrudService<Transaction> {
         createdBy,
       }),
     );
+  }
+
+  async createMissedContributionDebts(
+    data: CreateMissedContributionDebtsDto,
+    createdById: number,
+    createdBy: string,
+  ) {
+    const edirName = await this.edirNamesRepo.findOne({
+      where: { id: data.edirNameId },
+    });
+    if (!edirName) throw new NotFoundException('Edir not found');
+    const monthlyAmount = Number(edirName.defaultContributionAmount);
+    if (!Number.isFinite(monthlyAmount) || monthlyAmount <= 0) {
+      throw new BadRequestException(
+        'Set a default monthly contribution for this Edir in Settings first',
+      );
+    }
+    if (edirName.name.length > 120) {
+      throw new BadRequestException(
+        'Edir name is too long to use as a debt counterparty',
+      );
+    }
+
+    const months = [...new Set(data.months)].sort();
+    const existingDebts = await this.debtsRepo.find({
+      where: {
+        source: DebtSource.MissedContribution,
+        edirNameId: edirName.id,
+        contributionMonth: In(months),
+      },
+    });
+    const existingMonths = new Set(
+      existingDebts.map((debt) => debt.contributionMonth),
+    );
+    const monthsToCreate = months.filter(
+      (month) => !existingMonths.has(month),
+    );
+
+    if (monthsToCreate.length > 0) {
+      await this.debtsRepo.save(
+        monthsToCreate.map((month) =>
+          this.debtsRepo.create({
+            direction: DebtDirection.Borrowed,
+            source: DebtSource.MissedContribution,
+            edirNameId: edirName.id,
+            contributionMonth: month,
+            title: `Missed contribution - ${month}`,
+            counterparty: edirName.name,
+            principalAmount: monthlyAmount,
+            balance: monthlyAmount,
+            annualInterestRate: edirName.defaultOverduePenaltyRate,
+            overduePenaltyAppliedAt: null,
+            startDate: `${month}-01`,
+            dueDate: null,
+            description: `Monthly Edir contribution for ${month}`,
+            createdById,
+            createdBy,
+          }),
+        ),
+      );
+    }
+
+    return {
+      createdCount: monthsToCreate.length,
+      skippedCount: months.length - monthsToCreate.length,
+    };
   }
 
   async updateDebt(id: number, data: UpdateDebtDto) {
@@ -216,6 +288,7 @@ export class FinanceService extends CrudService<Transaction> {
     if (data.counterparty !== undefined) {
       debt.counterparty = data.counterparty.trim();
     }
+    if (data.source !== undefined) debt.source = data.source;
     if (data.annualInterestRate !== undefined) {
       debt.annualInterestRate = data.annualInterestRate;
     }
@@ -242,6 +315,7 @@ export class FinanceService extends CrudService<Transaction> {
       });
       if (!debt) throw new NotFoundException('Debt not found');
 
+      this.applyOverduePenalty(debt, this.localDate());
       const balanceCents = Math.round(Number(debt.balance) * 100);
       const amountCents = Math.round(data.amount * 100);
       if (amountCents > balanceCents) {
@@ -285,6 +359,109 @@ export class FinanceService extends CrudService<Transaction> {
     }
   }
 
+  private localDate() {
+    const date = new Date();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${date.getFullYear()}-${month}-${day}`;
+  }
+
+  private applyOverduePenalty(debt: Debt, today: string) {
+    const rate = Number(debt.annualInterestRate);
+    if (
+      debt.source !== DebtSource.MissedContribution ||
+      !debt.dueDate ||
+      debt.dueDate >= today ||
+      debt.overduePenaltyAppliedAt ||
+      !Number.isFinite(rate) ||
+      rate <= 0 ||
+      Number(debt.balance) <= 0
+    ) {
+      return;
+    }
+
+    const penaltyCents = this.calculateOverduePenaltyCents(
+      debt.principalAmount,
+      rate,
+    );
+    const balanceCents = Math.round(Number(debt.balance) * 100);
+    debt.balance = (balanceCents + penaltyCents) / 100;
+    debt.overduePenaltyAppliedAt = new Date();
+  }
+
+  private calculateOverduePenaltyCents(
+    principalAmount: number,
+    rateValue: number | null,
+  ) {
+    const rate = Number(rateValue);
+    if (!Number.isFinite(rate) || rate <= 0) return 0;
+
+    const principalCents = BigInt(Math.round(Number(principalAmount) * 100));
+    const rateHundredths = BigInt(Math.round(rate * 100));
+    return Number(
+      (principalCents * rateHundredths + 5000n) / 10000n,
+    );
+  }
+
+  private async synchronizeOverduePenalties(
+    manager: EntityManager,
+    today: string,
+  ) {
+    const debtsRepo = manager.getRepository(Debt);
+    const edirNames = await manager.getRepository(EdirName).find();
+    const penaltyRatesByEdir = new Map(
+      edirNames.map(
+        ({ id, defaultOverduePenaltyRate }) =>
+          [id, defaultOverduePenaltyRate] as const,
+      ),
+    );
+    const debts = await debtsRepo
+      .createQueryBuilder('debt')
+      .setLock('pessimistic_write')
+      .where('debt.source = :source', {
+        source: DebtSource.MissedContribution,
+      })
+      .getMany();
+
+    const changedDebts: Debt[] = [];
+    for (const debt of debts) {
+      let changed = false;
+      if (debt.edirNameId !== null) {
+        const configuredRate =
+          penaltyRatesByEdir.get(debt.edirNameId) ?? null;
+        if (debt.annualInterestRate !== configuredRate) {
+          if (debt.overduePenaltyAppliedAt && Number(debt.balance) > 0) {
+            const previousPenaltyCents = this.calculateOverduePenaltyCents(
+              debt.principalAmount,
+              debt.annualInterestRate,
+            );
+            const configuredPenaltyCents = this.calculateOverduePenaltyCents(
+              debt.principalAmount,
+              configuredRate,
+            );
+            const balanceCents = Math.round(Number(debt.balance) * 100);
+            debt.balance =
+              Math.max(
+                0,
+                balanceCents +
+                  configuredPenaltyCents -
+                  previousPenaltyCents,
+              ) / 100;
+          }
+          debt.annualInterestRate = configuredRate;
+          changed = true;
+        }
+      }
+
+      const penaltyWasApplied = debt.overduePenaltyAppliedAt !== null;
+      this.applyOverduePenalty(debt, today);
+      if (changed || (!penaltyWasApplied && debt.overduePenaltyAppliedAt)) {
+        changedDebts.push(debt);
+      }
+    }
+    if (changedDebts.length > 0) await debtsRepo.save(changedDebts);
+  }
+
   listOtherSavings() {
     return this.otherSavingsRepo.find({ order: { date: 'DESC', createdAt: 'DESC', id: 'DESC' } });
   }
@@ -298,24 +475,80 @@ export class FinanceService extends CrudService<Transaction> {
     if (await this.edirNamesRepo.findOne({ where: { name } })) {
       throw new ConflictException('An Edir with this name already exists');
     }
-    return this.edirNamesRepo.save(this.edirNamesRepo.create({ name }));
+    return this.edirNamesRepo.save(
+      this.edirNamesRepo.create({
+        name,
+        defaultContributionAmount: data.defaultContributionAmount ?? null,
+        defaultSpecialContributionAmount:
+          data.defaultSpecialContributionAmount ?? null,
+        defaultOverduePenaltyRate: data.defaultOverduePenaltyRate ?? null,
+      }),
+    );
   }
 
   async updateEdirName(id: number, data: UpdateEdirNameDto) {
-    const edirName = await this.edirNamesRepo.findOne({ where: { id } });
-    if (!edirName) throw new NotFoundException('Edir name not found');
     const name = data.name.trim();
     const duplicate = await this.edirNamesRepo.findOne({ where: { name } });
     if (duplicate && duplicate.id !== id) {
       throw new ConflictException('An Edir with this name already exists');
     }
-    const previousName = edirName.name;
-    edirName.name = name;
-    await this.edirNamesRepo.save(edirName);
-    if (previousName !== name) {
-      await this.otherSavingsRepo.update({ name: previousName }, { name });
-    }
-    return edirName;
+    return this.edirNamesRepo.manager.transaction(async (manager) => {
+      const edirNamesRepo = manager.getRepository(EdirName);
+      const debtRepo = manager.getRepository(Debt);
+      const otherSavingsRepo = manager.getRepository(OtherSaving);
+      const edirName = await edirNamesRepo.findOne({ where: { id } });
+      if (!edirName) throw new NotFoundException('Edir name not found');
+
+      const previousName = edirName.name;
+      edirName.name = name;
+      if ('defaultContributionAmount' in data) {
+        edirName.defaultContributionAmount =
+          data.defaultContributionAmount ?? null;
+      }
+      if ('defaultSpecialContributionAmount' in data) {
+        edirName.defaultSpecialContributionAmount =
+          data.defaultSpecialContributionAmount ?? null;
+      }
+      if ('defaultOverduePenaltyRate' in data) {
+        edirName.defaultOverduePenaltyRate =
+          data.defaultOverduePenaltyRate ?? null;
+      }
+      await edirNamesRepo.save(edirName);
+
+      if ('defaultOverduePenaltyRate' in data) {
+        const debts = await debtRepo.find({
+          where: {
+            source: DebtSource.MissedContribution,
+            edirNameId: id,
+          },
+          lock: { mode: 'pessimistic_write' },
+        });
+        for (const debt of debts) {
+          if (debt.overduePenaltyAppliedAt && Number(debt.balance) > 0) {
+            const previousPenaltyCents = this.calculateOverduePenaltyCents(
+              debt.principalAmount,
+              debt.annualInterestRate,
+            );
+            const updatedPenaltyCents = this.calculateOverduePenaltyCents(
+              debt.principalAmount,
+              edirName.defaultOverduePenaltyRate,
+            );
+            const balanceCents = Math.round(Number(debt.balance) * 100);
+            debt.balance =
+              Math.max(
+                0,
+                balanceCents + updatedPenaltyCents - previousPenaltyCents,
+              ) / 100;
+          }
+          debt.annualInterestRate = edirName.defaultOverduePenaltyRate;
+        }
+        if (debts.length > 0) await debtRepo.save(debts);
+      }
+      if (previousName !== name) {
+        await otherSavingsRepo.update({ name: previousName }, { name });
+      }
+      return edirName;
+    });
   }
 
   async removeEdirName(id: number) {
@@ -331,6 +564,7 @@ export class FinanceService extends CrudService<Transaction> {
     return this.otherSavingsRepo.save(this.otherSavingsRepo.create({
       name: data.name.trim(),
       amount: data.amount,
+      specialContributionAmount: data.specialContributionAmount ?? null,
       description: data.description ?? null,
       date: period.date,
       datePrecision: period.datePrecision,
@@ -345,6 +579,10 @@ export class FinanceService extends CrudService<Transaction> {
     const previousName = saving.name;
     if (data.name !== undefined) saving.name = data.name.trim();
     if (data.amount !== undefined) saving.amount = data.amount;
+    if ('specialContributionAmount' in data) {
+      saving.specialContributionAmount =
+        data.specialContributionAmount ?? null;
+    }
     if (data.description !== undefined) saving.description = data.description?.trim() || null;
     const datePrecision = data.datePrecision ?? saving.datePrecision ?? SavingsDatePrecision.Day;
     const existingDate = saving.date ?? saving.createdAt.toISOString().slice(0, 10);
@@ -834,6 +1072,18 @@ export class FinanceController {
   @Post('debts') @Roles(Role.Admin, Role.Operator)
   createDebt(@Body() dto: CreateDebtDto, @Req() req: any) {
     return this.svc.createDebt(dto, req.user.id, req.user.name);
+  }
+
+  @Post('debts/missed-contributions') @Roles(Role.Admin, Role.Operator)
+  createMissedContributionDebts(
+    @Body() dto: CreateMissedContributionDebtsDto,
+    @Req() req: any,
+  ) {
+    return this.svc.createMissedContributionDebts(
+      dto,
+      req.user.id,
+      req.user.name,
+    );
   }
 
   @Patch('debts/:id') @Roles(Role.Admin, Role.Operator)

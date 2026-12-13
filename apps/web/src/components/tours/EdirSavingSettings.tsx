@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ActionForm } from "@/components/common/ActionForm";
+import { CurrencyInput } from "@/components/common/CurrencyInput";
 import { CurrentPasswordField } from "@/components/common/CurrentPasswordField";
 import { DeleteButton } from "@/components/common/Buttons";
 import {
@@ -13,6 +14,60 @@ import type { EdirName } from "@app/types";
 
 type EdirAction = "add" | "edit" | "delete";
 const NEW_EDIR_NAME = "new";
+
+function DefaultContributionAmountField({
+  fieldName,
+  label,
+  value,
+}: {
+  fieldName: string;
+  label: string;
+  value: number | null | undefined;
+}) {
+  return (
+    <label className="edir-settings-amount">
+      {label} (optional)
+      <CurrencyInput
+        name={fieldName}
+        wrapperClassName="edir-settings-currency-input"
+        type="number"
+        min="0.01"
+        max="9999999999.99"
+        step="0.01"
+        placeholder="0.00"
+        defaultValue={value ?? ""}
+      />
+      <span className="edir-settings-hint">
+        Prefills this amount in Finance. Leave blank for no default.
+      </span>
+    </label>
+  );
+}
+
+function DefaultOverduePenaltyRateField({
+  value,
+}: {
+  value: number | null | undefined;
+}) {
+  return (
+    <label className="edir-settings-amount">
+      Default overdue penalty (%) (optional)
+      <input
+        name="defaultOverduePenaltyRate"
+        type="number"
+        min="0"
+        max="999.99"
+        step="0.01"
+        placeholder="0.00"
+        defaultValue={value ?? ""}
+      />
+      <span className="edir-settings-hint">
+        Applied once after a due date is set and passes, based on the original
+        contribution.
+      </span>
+    </label>
+  );
+}
 
 export function EdirSavingSettings({
   names,
@@ -106,11 +161,23 @@ export function EdirSavingSettings({
             </span>
             <input name="name" minLength={2} maxLength={255} required />
           </label>
+          <DefaultContributionAmountField
+            fieldName="defaultContributionAmount"
+            label="Default contribution"
+            value={null}
+          />
+          <DefaultContributionAmountField
+            fieldName="defaultSpecialContributionAmount"
+            label="Default special contribution"
+            value={null}
+          />
+          <DefaultOverduePenaltyRateField value={null} />
         </ActionForm>
       )}
 
       {canManage && action === "edit" && selectedName && (
         <ActionForm
+          key={selectedName.id}
           action={updateEdirName.bind(null, selectedName.id)}
           submit="Save changes"
           className="edir-settings-form"
@@ -128,6 +195,19 @@ export function EdirSavingSettings({
               required
             />
           </label>
+          <DefaultContributionAmountField
+            fieldName="defaultContributionAmount"
+            label="Default contribution"
+            value={selectedName.defaultContributionAmount}
+          />
+          <DefaultContributionAmountField
+            fieldName="defaultSpecialContributionAmount"
+            label="Default special contribution"
+            value={selectedName.defaultSpecialContributionAmount}
+          />
+          <DefaultOverduePenaltyRateField
+            value={selectedName.defaultOverduePenaltyRate}
+          />
           <CurrentPasswordField />
         </ActionForm>
       )}

@@ -26,10 +26,10 @@ export function SessionTimeout({
           return;
         }
         if (!response.ok) {
-          console.error(`Session activity check failed (${response.status}).`);
+          console.warn(`Session activity check failed (${response.status}).`);
         }
       } catch (error) {
-        console.error("Could not refresh session activity:", error);
+        console.warn("Could not refresh session activity:", error);
       }
     };
 

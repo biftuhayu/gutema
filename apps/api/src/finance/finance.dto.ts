@@ -1,6 +1,6 @@
 import { PartialType } from '@nestjs/mapped-types';
-import { IsDateString, IsEnum, IsInt, IsNumber, IsOptional, IsPositive, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
-import { DebtDirection } from './debt.entity';
+import { ArrayNotEmpty, ArrayUnique, IsArray, IsDateString, IsEnum, IsInt, IsNumber, IsOptional, IsPositive, IsString, Matches, Max, MaxLength, Min, MinLength, ValidateIf } from 'class-validator';
+import { DebtDirection, DebtSource } from './debt.entity';
 import { SavingsAccountStatus, SavingsLogoFit, SavingsLogoScale } from './savings-goal.entity';
 import { SavingsDatePrecision } from './savings-contribution.entity';
 import { TxType } from './transaction.entity';
@@ -10,6 +10,8 @@ import { BusinessSector, BusinessStatus } from './business-initiative.entity';
 export class CreateOtherSavingDto {
   @IsString() @MinLength(2) @MaxLength(120) name: string;
   @IsNumber({ maxDecimalPlaces: 2 }) @IsPositive() amount: number;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) @Max(9999999999.99)
+  specialContributionAmount?: number | null;
   @IsOptional() @IsString() description?: string;
   @IsOptional() @IsString() period?: string;
   @IsOptional() @IsEnum(SavingsDatePrecision) datePrecision?: SavingsDatePrecision;
@@ -18,6 +20,8 @@ export class CreateOtherSavingDto {
 export class UpdateOtherSavingDto {
   @IsOptional() @IsString() @MinLength(2) @MaxLength(120) name?: string;
   @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @IsPositive() amount?: number;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) @Max(9999999999.99)
+  specialContributionAmount?: number | null;
   @IsOptional() @IsString() description?: string | null;
   @IsOptional() @IsString() period?: string;
   @IsOptional() @IsEnum(SavingsDatePrecision) datePrecision?: SavingsDatePrecision;
@@ -25,10 +29,22 @@ export class UpdateOtherSavingDto {
 
 export class CreateEdirNameDto {
   @IsString() @MinLength(2) @MaxLength(255) name: string;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @IsPositive() @Max(9999999999.99)
+  defaultContributionAmount?: number | null;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @IsPositive() @Max(9999999999.99)
+  defaultSpecialContributionAmount?: number | null;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) @Max(999.99)
+  defaultOverduePenaltyRate?: number | null;
 }
 
 export class UpdateEdirNameDto {
   @IsString() @MinLength(2) @MaxLength(255) name: string;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @IsPositive() @Max(9999999999.99)
+  defaultContributionAmount?: number | null;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @IsPositive() @Max(9999999999.99)
+  defaultSpecialContributionAmount?: number | null;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) @Max(999.99)
+  defaultOverduePenaltyRate?: number | null;
 }
 
 export class CreateSavingsGoalDto {
@@ -83,6 +99,9 @@ export class UpdateTransactionDto extends PartialType(CreateTransactionDto) {}
 
 export class CreateDebtDto {
   @IsEnum(DebtDirection) direction: DebtDirection;
+  @ValidateIf((debt: CreateDebtDto) => debt.direction === DebtDirection.Borrowed)
+  @IsEnum(DebtSource)
+  source?: DebtSource;
   @IsString() @MinLength(2) @MaxLength(120) title: string;
   @IsString() @MinLength(2) @MaxLength(120) counterparty: string;
   @IsNumber({ maxDecimalPlaces: 2 }) @IsPositive() @Max(9999999999.99) principalAmount: number;
@@ -93,6 +112,7 @@ export class CreateDebtDto {
 }
 
 export class UpdateDebtDto {
+  @IsOptional() @IsEnum(DebtSource) source?: DebtSource;
   @IsOptional() @IsString() @MinLength(2) @MaxLength(120) title?: string;
   @IsOptional() @IsString() @MinLength(2) @MaxLength(120) counterparty?: string;
   @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) @Max(999.99) annualInterestRate?: number | null;
@@ -102,9 +122,17 @@ export class UpdateDebtDto {
 }
 
 export class CreateDebtPaymentDto {
-  @IsNumber({ maxDecimalPlaces: 2 }) @IsPositive() @Max(9999999999.99) amount: number;
+  @IsNumber({ maxDecimalPlaces: 2 }) @IsPositive() @Max(999999999999.99) amount: number;
   @IsDateString() date: string;
   @IsOptional() @IsString() @MaxLength(500) note?: string | null;
+}
+
+export class CreateMissedContributionDebtsDto {
+  @IsInt() @IsPositive() edirNameId: number;
+  @IsArray() @ArrayNotEmpty() @ArrayUnique()
+  @IsString({ each: true })
+  @Matches(/^\d{4}-(0[1-9]|1[0-2])$/, { each: true })
+  months: string[];
 }
 
 export class CreateInvestmentDto {

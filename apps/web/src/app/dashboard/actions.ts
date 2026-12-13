@@ -159,6 +159,7 @@ export async function createTransaction(_: FormState, f: FormData) {
 export async function createDebt(_: FormState, f: FormData) {
   return run('/finance/debts', 'POST', {
     direction: str(f, 'direction'),
+    source: str(f, 'source'),
     title: str(f, 'title'),
     counterparty: str(f, 'counterparty'),
     principalAmount: num(f, 'principalAmount'),
@@ -168,10 +169,17 @@ export async function createDebt(_: FormState, f: FormData) {
     description: str(f, 'description') ?? null,
   }, '/dashboard/finance');
 }
+export async function createMissedContributionDebts(_: FormState, f: FormData) {
+  return run('/finance/debts/missed-contributions', 'POST', {
+    edirNameId: num(f, 'edirNameId'),
+    months: f.getAll('months').map((month) => String(month).trim()),
+  }, '/dashboard/finance');
+}
 export async function updateDebt(id: number, _: FormState, f: FormData) {
   const passwordError = await verifyCurrentPassword(f);
   if (passwordError) return passwordError;
   return run(`/finance/debts/${id}`, 'PATCH', {
+    source: str(f, 'source'),
     title: str(f, 'title'),
     counterparty: str(f, 'counterparty'),
     annualInterestRate: num(f, 'annualInterestRate') ?? null,
@@ -290,12 +298,28 @@ export async function createSavingsGoal(_: FormState, f: FormData) {
 export async function createOtherSaving(_: FormState, f: FormData) {
   return run('/finance/savings/other', 'POST', {
     name: str(f, 'name'), amount: num(f, 'amount'), description: str(f, 'description'),
+    specialContributionAmount: num(f, 'specialContributionAmount') ?? null,
     period: str(f, 'period'), datePrecision: str(f, 'datePrecision'),
   }, '/dashboard/finance');
 }
 export async function createEdirName(_: FormState, f: FormData) {
+  const defaultContributionAmount = str(f, 'defaultContributionAmount');
+  const defaultSpecialContributionAmount = str(
+    f,
+    'defaultSpecialContributionAmount',
+  );
   const result = await run('/finance/savings/edir-names', 'POST', {
     name: str(f, 'name'),
+    defaultContributionAmount:
+      defaultContributionAmount === undefined
+        ? null
+        : Number(defaultContributionAmount),
+    defaultSpecialContributionAmount:
+      defaultSpecialContributionAmount === undefined
+        ? null
+        : Number(defaultSpecialContributionAmount),
+    defaultOverduePenaltyRate:
+      num(f, 'defaultOverduePenaltyRate') ?? null,
   }, '/dashboard/settings');
   if (result?.ok) revalidatePath('/dashboard/finance');
   return result;
@@ -303,8 +327,23 @@ export async function createEdirName(_: FormState, f: FormData) {
 export async function updateEdirName(id: number, _: FormState, f: FormData) {
   const passwordError = await verifyCurrentPassword(f);
   if (passwordError) return passwordError;
+  const defaultContributionAmount = str(f, 'defaultContributionAmount');
+  const defaultSpecialContributionAmount = str(
+    f,
+    'defaultSpecialContributionAmount',
+  );
   const result = await run(`/finance/savings/edir-names/${id}`, 'PATCH', {
     name: str(f, 'name'),
+    defaultContributionAmount:
+      defaultContributionAmount === undefined
+        ? null
+        : Number(defaultContributionAmount),
+    defaultSpecialContributionAmount:
+      defaultSpecialContributionAmount === undefined
+        ? null
+        : Number(defaultSpecialContributionAmount),
+    defaultOverduePenaltyRate:
+      num(f, 'defaultOverduePenaltyRate') ?? null,
   }, '/dashboard/settings');
   if (result?.ok) revalidatePath('/dashboard/finance');
   return result;
@@ -315,6 +354,7 @@ export async function updateOtherSaving(id: number, _: FormState, f: FormData) {
   return run(`/finance/savings/other/${id}`, 'PATCH', {
     name: str(f, 'name'),
     amount: num(f, 'amount'),
+    specialContributionAmount: num(f, 'specialContributionAmount') ?? null,
     description: String(f.get('description') ?? '').trim(),
     period: str(f, 'period'),
     datePrecision: str(f, 'datePrecision'),

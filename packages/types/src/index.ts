@@ -214,6 +214,7 @@ export type OtherSaving = {
   id: number;
   name: string;
   amount: number;
+  specialContributionAmount: number | null;
   description: string | null;
   date: string | null;
   datePrecision: SavingsDatePrecision | null;
@@ -224,9 +225,18 @@ export type OtherSaving = {
 export type EdirName = {
   id: number;
   name: string;
+  defaultContributionAmount: number | null;
+  defaultSpecialContributionAmount: number | null;
+  defaultOverduePenaltyRate: number | null;
   createdAt: string;
 };
 export type DebtDirection = "borrowed" | "lent";
+export type DebtSource =
+  | "wallet"
+  | "bank"
+  | "people"
+  | "organization"
+  | "missed_contribution";
 export type DebtPayment = {
   id: number;
   debtId: number;
@@ -240,11 +250,15 @@ export type DebtPayment = {
 export type Debt = {
   id: number;
   direction: DebtDirection;
+  source: DebtSource | null;
+  edirNameId: number | null;
+  contributionMonth: string | null;
   title: string;
   counterparty: string;
   principalAmount: number;
   balance: number;
   annualInterestRate: number | null;
+  overduePenaltyAppliedAt: string | null;
   startDate: string;
   dueDate: string | null;
   description: string | null;

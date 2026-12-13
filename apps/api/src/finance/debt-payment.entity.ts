@@ -17,7 +17,7 @@ export class DebtPayment {
   @ManyToOne(() => Debt, (debt) => debt.payments, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'debtId' })
   debt: Relation<Debt>;
-  @Column({ type: 'decimal', precision: 12, scale: 2, transformer: decimal })
+  @Column({ type: 'decimal', precision: 14, scale: 2, transformer: decimal })
   amount: number;
   @Column({ type: 'date' }) date: string;
   @Column({ type: 'varchar', length: 500, nullable: true }) note: string | null;
