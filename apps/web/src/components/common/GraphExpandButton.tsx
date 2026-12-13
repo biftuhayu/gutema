@@ -34,7 +34,16 @@ export function GraphExpandButton({ viewName = "graph" }: { viewName?: string } 
       type="button"
       aria-label={expanded ? `Minimize ${viewName}` : `Maximize ${viewName}`}
       aria-pressed={expanded}
-      onClick={() => setExpanded((current) => !current)}
+      onClick={(event) => {
+        const summary = event.currentTarget.closest("summary");
+        if (summary) {
+          event.preventDefault();
+          event.stopPropagation();
+          const details = summary.closest("details");
+          if (details) details.open = true;
+        }
+        setExpanded((current) => !current);
+      }}
     >
       <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
         {expanded ? (

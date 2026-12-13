@@ -1,6 +1,7 @@
 import { ActionForm } from "@/components/common/ActionForm";
 import { DeleteButton, EditButton } from "@/components/common/Buttons";
 import { CurrentPasswordField } from "@/components/common/CurrentPasswordField";
+import { DataExportMenu, type ExportSection } from "@/components/common/DataExportMenu";
 import { GraphExpandButton } from "@/components/common/GraphExpandButton";
 import { CurrencyInput } from "@/components/common/CurrencyInput";
 import {
@@ -16,6 +17,23 @@ import {
   businessStatusLabels,
   businessStatusOptions,
 } from "./business-options";
+
+function BusinessEditIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 20h4l11-11a2.1 2.1 0 0 0-3-3L5 17v3Z" />
+      <path d="m14.5 7.5 3 3" />
+    </svg>
+  );
+}
+
+function BusinessDeleteIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5" />
+    </svg>
+  );
+}
 
 function formatDate(value: string) {
   const [year, month, day] = value.slice(0, 10).split("-").map(Number);
@@ -55,6 +73,47 @@ export function BusinessSection({
       Number(initiative.operatingCosts),
     ]),
   );
+  const businessExportSections: ExportSection[] = [
+    {
+      title: "Summary",
+      columns: ["Metric", "Value"],
+      rows: [
+        ["Total businesses", initiatives.length],
+        ["Active businesses", activeCount],
+        ["Capital invested", totals.capital],
+        ["Revenue to date", totals.revenue],
+        ["Operating costs", totals.costs],
+        ["Net profit", netProfit],
+      ],
+    },
+    {
+      title: "Businesses",
+      columns: [
+        "Business",
+        "Sector",
+        "Location",
+        "Status",
+        "Start date",
+        "Capital invested",
+        "Revenue to date",
+        "Operating costs",
+        "Net profit",
+        "Notes",
+      ],
+      rows: initiatives.map((initiative) => [
+        initiative.title,
+        businessSectorLabels[initiative.sector],
+        initiative.location ?? "",
+        businessStatusLabels[initiative.status],
+        initiative.startDate.slice(0, 10),
+        Number(initiative.capitalInvested),
+        Number(initiative.revenueToDate),
+        Number(initiative.operatingCosts),
+        Number(initiative.revenueToDate) - Number(initiative.operatingCosts),
+        initiative.description ?? "",
+      ]),
+    },
+  ];
 
   return (
     <section
@@ -193,6 +252,7 @@ export function BusinessSection({
       <section
         className="business-register mt-6"
         aria-labelledby="business-register-heading"
+        data-expandable-graph
       >
         <header className="business-register-heading">
           <div>
@@ -201,15 +261,22 @@ export function BusinessSection({
               Update financial totals as each business grows.
             </p>
           </div>
-          <span className="business-register-count">
-            {initiatives.length}{" "}
-            {initiatives.length === 1 ? "business" : "businesses"}
-          </span>
+          <div className="business-register-actions">
+            <span className="business-register-count">
+              {initiatives.length}{" "}
+              {initiatives.length === 1 ? "business" : "businesses"}
+            </span>
+            <DataExportMenu
+              title="Business register"
+              sections={businessExportSections}
+            />
+            <GraphExpandButton viewName="business register" />
+          </div>
         </header>
         {initiatives.length === 0 ? (
           <p className="empty mt-4">No business initiatives registered.</p>
         ) : (
-          <div className="mt-4 overflow-x-auto rounded-xl border border-[var(--line)]">
+          <div className="business-register-table-wrap mt-4 overflow-x-auto rounded-xl border border-[var(--line)]">
             <table className="w-full min-w-[1120px] border-collapse text-left text-sm">
               <caption className="sr-only">Registered businesses</caption>
               <thead className="bg-[color-mix(in_srgb,var(--primary)_6%,var(--surface))] text-xs uppercase tracking-wide text-[var(--muted)]">
@@ -290,8 +357,8 @@ export function BusinessSection({
                         {money(profit)}
                       </td>
                       <td className="px-4 py-3 align-middle">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <EditButton title={`Edit ${initiative.title}`}>
+                        <div className="business-row-actions flex flex-wrap items-center gap-2">
+                          <EditButton title={`Edit ${initiative.title}`} eyebrow="" dialogClassName="business-dialog" buttonIcon={<BusinessEditIcon />}>
                             <ActionForm
                               action={updateBusinessInitiative.bind(
                                 null,
@@ -301,17 +368,18 @@ export function BusinessSection({
                               className="business-form"
                             >
                               <label className="grid gap-1.5 text-sm font-medium">
-                                Business name
+                                <span>Business name <span className="required-field-marker" aria-hidden="true">*</span></span>
                                 <input
                                   name="title"
                                   defaultValue={initiative.title}
+                                  placeholder="Enter business name"
                                   minLength={2}
                                   maxLength={120}
                                   required
                                 />
                               </label>
                               <label className="grid gap-1.5 text-sm font-medium">
-                                Sector
+                                <span>Sector <span className="required-field-marker" aria-hidden="true">*</span></span>
                                 <select
                                   name="sector"
                                   defaultValue={initiative.sector}
@@ -327,15 +395,16 @@ export function BusinessSection({
                                 </select>
                               </label>
                               <label className="grid gap-1.5 text-sm font-medium">
-                                Location
+                                <span>Location</span>
                                 <input
                                   name="location"
                                   defaultValue={initiative.location ?? ""}
+                                  placeholder="Enter location"
                                   maxLength={160}
                                 />
                               </label>
                               <label className="grid gap-1.5 text-sm font-medium">
-                                Status
+                                <span>Status <span className="required-field-marker" aria-hidden="true">*</span></span>
                                 <select
                                   name="status"
                                   defaultValue={initiative.status}
@@ -351,40 +420,43 @@ export function BusinessSection({
                                 </select>
                               </label>
                               <label className="grid gap-1.5 text-sm font-medium">
-                                Capital invested
+                                <span>Capital invested <span className="required-field-marker" aria-hidden="true">*</span></span>
                                 <CurrencyInput
                                   name="capitalInvested"
                                   type="number"
                                   min="0"
                                   step="0.01"
                                   defaultValue={capital}
+                                  placeholder="Enter amount"
                                   required
                                 />
                               </label>
                               <label className="grid gap-1.5 text-sm font-medium">
-                                Revenue to date
+                                <span>Revenue to date <span className="required-field-marker" aria-hidden="true">*</span></span>
                                 <CurrencyInput
                                   name="revenueToDate"
                                   type="number"
                                   min="0"
                                   step="0.01"
                                   defaultValue={revenue}
+                                  placeholder="Enter amount"
                                   required
                                 />
                               </label>
                               <label className="grid gap-1.5 text-sm font-medium">
-                                Operating costs
+                                <span>Operating costs <span className="required-field-marker" aria-hidden="true">*</span></span>
                                 <CurrencyInput
                                   name="operatingCosts"
                                   type="number"
                                   min="0"
                                   step="0.01"
                                   defaultValue={costs}
+                                  placeholder="Enter amount"
                                   required
                                 />
                               </label>
                               <label className="grid gap-1.5 text-sm font-medium">
-                                Start date
+                                <span>Start date <span className="required-field-marker" aria-hidden="true">*</span></span>
                                 <input
                                   name="startDate"
                                   type="date"
@@ -396,12 +468,13 @@ export function BusinessSection({
                                 />
                               </label>
                               <label className="business-form-full grid gap-1.5 text-sm font-medium">
-                                Notes
+                                <span>Notes</span>
                                 <textarea
                                   name="description"
                                   rows={2}
                                   maxLength={500}
                                   defaultValue={initiative.description ?? ""}
+                                  placeholder="Enter notes"
                                 />
                               </label>
                               <CurrentPasswordField />
@@ -414,6 +487,7 @@ export function BusinessSection({
                                 initiative.id,
                               )}
                               what={`business "${initiative.title}"`}
+                              buttonIcon={<BusinessDeleteIcon />}
                             />
                           )}
                         </div>

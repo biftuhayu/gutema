@@ -49,7 +49,13 @@ export function EditButton({
         type="button"
         aria-label={buttonAriaLabel}
         title={buttonAriaLabel}
-        onClick={() => dialogRef.current?.showModal()}
+        onClick={(event) => {
+          if (event.currentTarget.closest('summary')) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+          dialogRef.current?.showModal();
+        }}
       >
         {buttonIcon}
         {buttonLabel}

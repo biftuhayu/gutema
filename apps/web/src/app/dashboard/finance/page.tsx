@@ -25,6 +25,7 @@ import { IncomeTabs } from "@/components/finance/IncomeTabs";
 import { GraphExpandButton } from "@/components/common/GraphExpandButton";
 import { DataExportMenu } from "@/components/common/DataExportMenu";
 import { InvestmentSection } from "@/components/finance/InvestmentSection";
+import { InvestmentManagementSection } from "@/components/finance/InvestmentManagementSection";
 import { BusinessSection } from "@/components/finance/BusinessSection";
 import { SavingsAnalysis } from "@/components/savings/SavingsAnalysis";
 import { SavingsAccountLogo } from "@/components/savings/SavingsAccountLogo";
@@ -38,7 +39,19 @@ import type {
   BusinessInitiative,
   EdirName,
   Investment,
+  InvestmentAssetRecord,
+  InvestmentManagementType,
+  InvestmentManagementUser,
+  InvestmentProjectRecord,
+  InvestmentReportRecord,
+  InvestmentRiskRecord,
+  InvestmentReturnRecord,
+  InvestmentTransactionRecord,
+  InvestorProfile,
+  ManagedInvestment,
   OtherSaving,
+  ProjectExpenseRecord,
+  ProjectRevenueRecord,
   SavingsContributionMonth,
   SavingsGoal,
   Summary,
@@ -180,6 +193,36 @@ export default async function FinancePage({
     api<Debt[]>("/finance/debts"),
     api<Investment[]>("/finance/investments"),
     api<BusinessInitiative[]>("/finance/business-initiatives"),
+  ]);
+  const canManageInvestments = me.role === "admin" || me.role === "operator";
+  const [
+    investmentTypes,
+    investmentUsers,
+    investorProfiles,
+    investmentProjects,
+    managedInvestments,
+    investmentTransactions,
+    projectExpenses,
+    projectRevenues,
+    investmentAssets,
+    investmentReturns,
+    investmentRisks,
+    investmentReports,
+  ] = await Promise.all([
+    api<InvestmentManagementType[]>("/investment-management/types"),
+    canManageInvestments
+      ? api<InvestmentManagementUser[]>("/investment-management/users")
+      : Promise.resolve([] as InvestmentManagementUser[]),
+    api<InvestorProfile[]>("/investment-management/investors"),
+    api<InvestmentProjectRecord[]>("/investment-management/projects"),
+    api<ManagedInvestment[]>("/investment-management/investments"),
+    api<InvestmentTransactionRecord[]>("/investment-management/transactions"),
+    api<ProjectExpenseRecord[]>("/investment-management/projects/expenses"),
+    api<ProjectRevenueRecord[]>("/investment-management/projects/revenues"),
+    api<InvestmentAssetRecord[]>("/investment-management/projects/assets"),
+    api<InvestmentReturnRecord[]>("/investment-management/returns"),
+    api<InvestmentRiskRecord[]>("/investment-management/projects/risks"),
+    api<InvestmentReportRecord[]>("/investment-management/reports"),
   ]);
   const totalSaved = savingsGoals.reduce(
     (total, goal) => total + Number(goal.currentAmount),
@@ -2274,6 +2317,23 @@ export default async function FinancePage({
           investments={investments}
           today={today}
           isAdmin={me.role === "admin"}
+        />
+        <InvestmentManagementSection
+          today={today}
+          canManage={canManageInvestments}
+          isAdmin={me.role === "admin"}
+          users={investmentUsers}
+          types={investmentTypes}
+          investors={investorProfiles}
+          projects={investmentProjects}
+          investments={managedInvestments}
+          transactions={investmentTransactions}
+          expenses={projectExpenses}
+          revenues={projectRevenues}
+          assets={investmentAssets}
+          returns={investmentReturns}
+          risks={investmentRisks}
+          reports={investmentReports}
         />
           </div>
           <div data-finance-section="business">

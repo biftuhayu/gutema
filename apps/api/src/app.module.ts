@@ -7,6 +7,7 @@ import { BlogModule } from './blog/blog.module';
 import { BooksModule } from './books/books.module';
 import { JwtAuthGuard, RolesGuard } from './common/guards';
 import { FinanceModule } from './finance/finance.module';
+import { InvestmentsModule } from './investments/investments.module';
 import { PhoneBookModule } from './phone-book/phone-book.module';
 import { ResourcesModule } from './resources/resources.module';
 import { SecurityModule } from './security/security.module';
@@ -36,6 +37,7 @@ import { UsersModule } from './users/users.module';
     ResourcesModule,
     PhoneBookModule,
     FinanceModule,
+    InvestmentsModule,
     ToursModule,
     SecurityModule,
   ],

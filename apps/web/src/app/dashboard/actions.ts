@@ -774,3 +774,225 @@ export async function updateBook(id: number, _: FormState, f: FormData) {
 export async function deleteBook(id: number, _: FormState, f: FormData) {
   return deleteWithPassword(`/books/${id}`, f, '/dashboard/books');
 }
+
+const investmentManagementPath = '/investment-management';
+const refreshInvestmentManagement = '/dashboard/finance';
+
+export async function createInvestorProfile(_: FormState, f: FormData) {
+  return run(`${investmentManagementPath}/investors`, 'POST', {
+    userId: num(f, 'userId'),
+    notes: str(f, 'notes') ?? null,
+  }, refreshInvestmentManagement);
+}
+export async function updateInvestorProfile(id: number, _: FormState, f: FormData) {
+  return run(`${investmentManagementPath}/investors/${id}`, 'PATCH', {
+    notes: str(f, 'notes') ?? null,
+  }, refreshInvestmentManagement);
+}
+export async function deleteInvestorProfile(id: number, _: FormState, f: FormData) {
+  return deleteWithPassword(`${investmentManagementPath}/investors/${id}`, f, refreshInvestmentManagement);
+}
+export async function createInvestmentProject(_: FormState, f: FormData) {
+  return run(`${investmentManagementPath}/projects`, 'POST', {
+    name: str(f, 'name'),
+    investmentTypeId: num(f, 'investmentTypeId'),
+    location: str(f, 'location') ?? null,
+    startDate: str(f, 'startDate'),
+    targetDate: str(f, 'targetDate') ?? null,
+    status: str(f, 'status'),
+    description: str(f, 'description') ?? null,
+  }, refreshInvestmentManagement);
+}
+export async function updateInvestmentProject(id: number, _: FormState, f: FormData) {
+  return run(`${investmentManagementPath}/projects/${id}`, 'PATCH', {
+    name: str(f, 'name'),
+    investmentTypeId: num(f, 'investmentTypeId'),
+    location: str(f, 'location') ?? null,
+    startDate: str(f, 'startDate'),
+    targetDate: str(f, 'targetDate') ?? null,
+    status: str(f, 'status'),
+    description: str(f, 'description') ?? null,
+  }, refreshInvestmentManagement);
+}
+export async function deleteInvestmentProject(id: number, _: FormState, f: FormData) {
+  return deleteWithPassword(`${investmentManagementPath}/projects/${id}`, f, refreshInvestmentManagement);
+}
+export async function createManagedInvestment(_: FormState, f: FormData) {
+  return run(`${investmentManagementPath}/investments`, 'POST', {
+    projectId: num(f, 'projectId'),
+    investorId: num(f, 'investorId'),
+    initialContribution: num(f, 'initialContribution'),
+    currentValue: num(f, 'currentValue'),
+    currency: str(f, 'currency') ?? 'ETB',
+    startDate: str(f, 'startDate'),
+    status: str(f, 'status'),
+    notes: str(f, 'notes') ?? null,
+  }, refreshInvestmentManagement);
+}
+export async function updateManagedInvestment(id: number, _: FormState, f: FormData) {
+  return run(`${investmentManagementPath}/investments/${id}`, 'PATCH', {
+    currentValue: num(f, 'currentValue'),
+    startDate: str(f, 'startDate'),
+    status: str(f, 'status'),
+    notes: str(f, 'notes') ?? null,
+  }, refreshInvestmentManagement);
+}
+export async function deleteManagedInvestment(id: number, _: FormState, f: FormData) {
+  return deleteWithPassword(`${investmentManagementPath}/investments/${id}`, f, refreshInvestmentManagement);
+}
+export async function createInvestmentTransaction(id: number, _: FormState, f: FormData) {
+  return run(`${investmentManagementPath}/investments/${id}/transactions`, 'POST', {
+    type: str(f, 'type'),
+    amount: num(f, 'amount'),
+    date: str(f, 'date'),
+    note: str(f, 'note') ?? null,
+  }, refreshInvestmentManagement);
+}
+export async function createInvestmentTransactionForAllocation(_: FormState, f: FormData) {
+  const id = num(f, 'investmentId');
+  if (id === undefined || !Number.isSafeInteger(id) || id <= 0) {
+    return { error: 'Select a valid investment allocation.' };
+  }
+  return run(`${investmentManagementPath}/investments/${id}/transactions`, 'POST', {
+    type: str(f, 'type'),
+    amount: num(f, 'amount'),
+    date: str(f, 'date'),
+    note: str(f, 'note') ?? null,
+  }, refreshInvestmentManagement);
+}
+export async function deleteInvestmentTransaction(id: number, _: FormState, f: FormData) {
+  return deleteWithPassword(`${investmentManagementPath}/transactions/${id}`, f, refreshInvestmentManagement);
+}
+export async function createProjectExpense(_: FormState, f: FormData) {
+  return run(`${investmentManagementPath}/projects/expenses`, 'POST', {
+    projectId: num(f, 'projectId'),
+    title: str(f, 'title'),
+    category: str(f, 'category') ?? null,
+    amount: num(f, 'amount'),
+    date: str(f, 'date'),
+    payee: str(f, 'payee') ?? null,
+    notes: str(f, 'notes') ?? null,
+  }, refreshInvestmentManagement);
+}
+export async function updateProjectExpense(id: number, _: FormState, f: FormData) {
+  return run(`${investmentManagementPath}/projects/expenses/${id}`, 'PATCH', {
+    title: str(f, 'title'),
+    category: str(f, 'category') ?? null,
+    amount: num(f, 'amount'),
+    date: str(f, 'date'),
+    payee: str(f, 'payee') ?? null,
+    notes: str(f, 'notes') ?? null,
+  }, refreshInvestmentManagement);
+}
+export async function deleteProjectExpense(id: number, _: FormState, f: FormData) {
+  return deleteWithPassword(`${investmentManagementPath}/projects/expenses/${id}`, f, refreshInvestmentManagement);
+}
+export async function createProjectRevenue(_: FormState, f: FormData) {
+  return run(`${investmentManagementPath}/projects/revenues`, 'POST', {
+    projectId: num(f, 'projectId'),
+    title: str(f, 'title'),
+    category: str(f, 'category') ?? null,
+    amount: num(f, 'amount'),
+    date: str(f, 'date'),
+    source: str(f, 'source') ?? null,
+    notes: str(f, 'notes') ?? null,
+  }, refreshInvestmentManagement);
+}
+export async function updateProjectRevenue(id: number, _: FormState, f: FormData) {
+  return run(`${investmentManagementPath}/projects/revenues/${id}`, 'PATCH', {
+    title: str(f, 'title'),
+    category: str(f, 'category') ?? null,
+    amount: num(f, 'amount'),
+    date: str(f, 'date'),
+    source: str(f, 'source') ?? null,
+    notes: str(f, 'notes') ?? null,
+  }, refreshInvestmentManagement);
+}
+export async function deleteProjectRevenue(id: number, _: FormState, f: FormData) {
+  return deleteWithPassword(`${investmentManagementPath}/projects/revenues/${id}`, f, refreshInvestmentManagement);
+}
+export async function createInvestmentAsset(_: FormState, f: FormData) {
+  return run(`${investmentManagementPath}/projects/assets`, 'POST', {
+    projectId: num(f, 'projectId'),
+    name: str(f, 'name'),
+    category: str(f, 'category') ?? null,
+    purchaseDate: str(f, 'purchaseDate'),
+    purchaseValue: num(f, 'purchaseValue'),
+    currentValue: num(f, 'currentValue'),
+    status: str(f, 'status'),
+    notes: str(f, 'notes') ?? null,
+  }, refreshInvestmentManagement);
+}
+export async function updateInvestmentAsset(id: number, _: FormState, f: FormData) {
+  return run(`${investmentManagementPath}/projects/assets/${id}`, 'PATCH', {
+    name: str(f, 'name'),
+    category: str(f, 'category') ?? null,
+    purchaseDate: str(f, 'purchaseDate'),
+    purchaseValue: num(f, 'purchaseValue'),
+    currentValue: num(f, 'currentValue'),
+    status: str(f, 'status'),
+    notes: str(f, 'notes') ?? null,
+  }, refreshInvestmentManagement);
+}
+export async function deleteInvestmentAsset(id: number, _: FormState, f: FormData) {
+  return deleteWithPassword(`${investmentManagementPath}/projects/assets/${id}`, f, refreshInvestmentManagement);
+}
+export async function createInvestmentReturn(id: number, _: FormState, f: FormData) {
+  return run(`${investmentManagementPath}/investments/${id}/returns`, 'POST', {
+    type: str(f, 'type'),
+    amount: num(f, 'amount'),
+    date: str(f, 'date'),
+    notes: str(f, 'notes') ?? null,
+  }, refreshInvestmentManagement);
+}
+export async function createInvestmentReturnForAllocation(_: FormState, f: FormData) {
+  const id = num(f, 'investmentId');
+  if (id === undefined || !Number.isSafeInteger(id) || id <= 0) {
+    return { error: 'Select a valid investment allocation.' };
+  }
+  return run(`${investmentManagementPath}/investments/${id}/returns`, 'POST', {
+    type: str(f, 'type'),
+    amount: num(f, 'amount'),
+    date: str(f, 'date'),
+    notes: str(f, 'notes') ?? null,
+  }, refreshInvestmentManagement);
+}
+export async function deleteInvestmentReturn(id: number, _: FormState, f: FormData) {
+  return deleteWithPassword(`${investmentManagementPath}/returns/${id}`, f, refreshInvestmentManagement);
+}
+export async function createInvestmentRisk(_: FormState, f: FormData) {
+  return run(`${investmentManagementPath}/projects/risks`, 'POST', {
+    projectId: num(f, 'projectId'),
+    title: str(f, 'title'),
+    category: str(f, 'category') ?? null,
+    likelihood: num(f, 'likelihood'),
+    impact: num(f, 'impact'),
+    mitigation: str(f, 'mitigation') ?? null,
+    status: str(f, 'status'),
+    reviewDate: str(f, 'reviewDate') ?? null,
+  }, refreshInvestmentManagement);
+}
+export async function updateInvestmentRisk(id: number, _: FormState, f: FormData) {
+  return run(`${investmentManagementPath}/projects/risks/${id}`, 'PATCH', {
+    title: str(f, 'title'),
+    category: str(f, 'category') ?? null,
+    likelihood: num(f, 'likelihood'),
+    impact: num(f, 'impact'),
+    mitigation: str(f, 'mitigation') ?? null,
+    status: str(f, 'status'),
+    reviewDate: str(f, 'reviewDate') ?? null,
+  }, refreshInvestmentManagement);
+}
+export async function deleteInvestmentRisk(id: number, _: FormState, f: FormData) {
+  return deleteWithPassword(`${investmentManagementPath}/projects/risks/${id}`, f, refreshInvestmentManagement);
+}
+export async function createInvestmentReport(_: FormState, f: FormData) {
+  return run(`${investmentManagementPath}/reports`, 'POST', {
+    title: str(f, 'title'),
+    periodStart: str(f, 'periodStart') ?? null,
+    periodEnd: str(f, 'periodEnd') ?? null,
+  }, refreshInvestmentManagement);
+}
+export async function deleteInvestmentReport(id: number, _: FormState, f: FormData) {
+  return deleteWithPassword(`${investmentManagementPath}/reports/${id}`, f, refreshInvestmentManagement);
+}

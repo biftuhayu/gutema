@@ -275,6 +275,9 @@ export type InvestmentType =
   | "bonds"
   | "plc"
   | "cooperative"
+  | "energy"
+  | "import_export"
+  | "financial"
   | "other";
 export type InvestmentStatus = "planned" | "active" | "paused" | "exited";
 export type Investment = {
@@ -349,3 +352,114 @@ export type SecuritySettings = {
 };
 
 export type FormState = { error?: string; ok?: boolean } | undefined;
+
+export type InvestmentManagementType = {
+  id: number;
+  code: string;
+  name: string;
+  description: string | null;
+  active: boolean;
+  sortOrder: number;
+};
+export type InvestmentManagementUser = Pick<User, "id" | "name" | "email">;
+export type InvestorProfile = {
+  id: number;
+  userId: number | null;
+  user: InvestmentManagementUser | null;
+  notes: string | null;
+};
+export type InvestmentProjectRecord = {
+  id: number;
+  name: string;
+  investmentTypeId: number;
+  investmentType: InvestmentManagementType;
+  location: string | null;
+  startDate: string;
+  targetDate: string | null;
+  status: "planned" | "active" | "paused" | "completed" | "cancelled";
+  description: string | null;
+};
+export type ManagedInvestment = {
+  id: number;
+  projectId: number;
+  project: InvestmentProjectRecord;
+  investorId: number | null;
+  investor: InvestorProfile | null;
+  principalBalance: number;
+  currentValue: number;
+  currency: string;
+  startDate: string;
+  status: "active" | "paused" | "exited";
+  notes: string | null;
+};
+export type InvestmentTransactionRecord = {
+  id: number;
+  investmentId: number;
+  type: "contribution" | "withdrawal";
+  amount: number;
+  date: string;
+  note: string | null;
+};
+export type ProjectExpenseRecord = {
+  id: number;
+  projectId: number;
+  project: InvestmentProjectRecord;
+  title: string;
+  category: string | null;
+  amount: number;
+  date: string;
+  payee: string | null;
+  notes: string | null;
+};
+export type ProjectRevenueRecord = {
+  id: number;
+  projectId: number;
+  project: InvestmentProjectRecord;
+  title: string;
+  category: string | null;
+  amount: number;
+  date: string;
+  source: string | null;
+  notes: string | null;
+};
+export type InvestmentAssetRecord = {
+  id: number;
+  projectId: number;
+  project: InvestmentProjectRecord;
+  name: string;
+  category: string | null;
+  purchaseDate: string;
+  purchaseValue: number;
+  currentValue: number;
+  status: "active" | "disposed" | "written_off";
+  notes: string | null;
+};
+export type InvestmentReturnRecord = {
+  id: number;
+  investmentId: number;
+  type: "dividend" | "interest" | "capital_gain" | "other";
+  amount: number;
+  date: string;
+  notes: string | null;
+};
+export type InvestmentRiskRecord = {
+  id: number;
+  projectId: number;
+  project: InvestmentProjectRecord;
+  title: string;
+  category: string | null;
+  likelihood: number;
+  impact: number;
+  mitigation: string | null;
+  status: "open" | "mitigating" | "accepted" | "closed";
+  reviewDate: string | null;
+};
+export type InvestmentReportRecord = {
+  id: number;
+  title: string;
+  reportType: string;
+  periodStart: string | null;
+  periodEnd: string | null;
+  data: Record<string, unknown>;
+  createdAt: string;
+};

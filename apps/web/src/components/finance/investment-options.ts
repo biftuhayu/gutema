@@ -11,6 +11,9 @@ export const investmentTypeOptions: {
   { value: "bonds", label: "Bonds" },
   { value: "plc", label: "PLC" },
   { value: "cooperative", label: "Cooperative" },
+  { value: "energy", label: "Energy" },
+  { value: "import_export", label: "Import and export" },
+  { value: "financial", label: "Financial" },
   { value: "other", label: "Other" },
 ];
 
@@ -32,6 +35,9 @@ export const investmentTypeLabels: Record<InvestmentType, string> = {
   bonds: "Bonds",
   plc: "PLC",
   cooperative: "Cooperative",
+  energy: "Energy",
+  import_export: "Import and export",
+  financial: "Financial",
   other: "Other",
 };
 

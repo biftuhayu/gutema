@@ -187,8 +187,9 @@ export function InvestmentSection({
       </section>
 
       <section
-        className="investment-register mt-6"
+        className="investment-register investment-management-maximizable-card mt-6"
         aria-labelledby="investment-register-heading"
+        data-expandable-graph
       >
         <header className="investment-register-heading">
           <div>
@@ -197,10 +198,13 @@ export function InvestmentSection({
               Update valuations and statuses as each initiative progresses.
             </p>
           </div>
-          <span className="investment-register-count">
-            {investments.length}{" "}
-            {investments.length === 1 ? "initiative" : "initiatives"}
-          </span>
+          <div className="flex items-center gap-3">
+            <GraphExpandButton viewName="investment initiatives" />
+            <span className="investment-register-count">
+              {investments.length}{" "}
+              {investments.length === 1 ? "initiative" : "initiatives"}
+            </span>
+          </div>
         </header>
         {investments.length === 0 ? (
           <p className="empty mt-4">No investment initiatives registered.</p>
@@ -296,17 +300,41 @@ export function InvestmentSection({
                       </td>
                       <td className="px-4 py-3 align-middle">
                         <div className="flex flex-wrap items-center gap-2">
-                          <EditButton title={`Edit ${investment.title}`}>
+                          <EditButton
+                            title={`Edit ${investment.title}`}
+                            eyebrow=""
+                            buttonIcon={
+                              <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.8"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                              >
+                                <path d="m15 5 4 4M4 20l4-.8L19.6 7.6a2.1 2.1 0 0 0-3-3L5 16.2 4 20Z" />
+                              </svg>
+                            }
+                          >
                             <ActionForm
                               action={updateInvestment.bind(
                                 null,
                                 investment.id,
                               )}
                               submit="Save changes"
-                              className="stack"
+                              className="stack investment-edit-form"
                             >
                               <label className="grid gap-1.5 text-sm font-medium">
-                                Initiative name
+                                <span className="investment-field-label">
+                                  Initiative name
+                                  <span
+                                    className="required-field-marker"
+                                    aria-hidden="true"
+                                  >
+                                    *
+                                  </span>
+                                </span>
                                 <input
                                   name="title"
                                   defaultValue={investment.title}
@@ -316,7 +344,15 @@ export function InvestmentSection({
                                 />
                               </label>
                               <label className="grid gap-1.5 text-sm font-medium">
-                                Investment type
+                                <span className="investment-field-label">
+                                  Investment type
+                                  <span
+                                    className="required-field-marker"
+                                    aria-hidden="true"
+                                  >
+                                    *
+                                  </span>
+                                </span>
                                 <select
                                   name="type"
                                   defaultValue={investment.type}
@@ -340,7 +376,15 @@ export function InvestmentSection({
                                 />
                               </label>
                               <label className="grid gap-1.5 text-sm font-medium">
-                                Status
+                                <span className="investment-field-label">
+                                  Status
+                                  <span
+                                    className="required-field-marker"
+                                    aria-hidden="true"
+                                  >
+                                    *
+                                  </span>
+                                </span>
                                 <select
                                   name="status"
                                   defaultValue={investment.status}
@@ -356,7 +400,15 @@ export function InvestmentSection({
                                 </select>
                               </label>
                               <label className="grid gap-1.5 text-sm font-medium">
-                                Amount invested
+                                <span className="investment-field-label">
+                                  Amount invested
+                                  <span
+                                    className="required-field-marker"
+                                    aria-hidden="true"
+                                  >
+                                    *
+                                  </span>
+                                </span>
                                 <CurrencyInput
                                   name="investedAmount"
                                   type="number"
@@ -367,7 +419,15 @@ export function InvestmentSection({
                                 />
                               </label>
                               <label className="grid gap-1.5 text-sm font-medium">
-                                Current value
+                                <span className="investment-field-label">
+                                  Current value
+                                  <span
+                                    className="required-field-marker"
+                                    aria-hidden="true"
+                                  >
+                                    *
+                                  </span>
+                                </span>
                                 <CurrencyInput
                                   name="currentValue"
                                   type="number"
@@ -378,7 +438,15 @@ export function InvestmentSection({
                                 />
                               </label>
                               <label className="grid gap-1.5 text-sm font-medium">
-                                Start date
+                                <span className="investment-field-label">
+                                  Start date
+                                  <span
+                                    className="required-field-marker"
+                                    aria-hidden="true"
+                                  >
+                                    *
+                                  </span>
+                                </span>
                                 <input
                                   name="startDate"
                                   type="date"
@@ -418,6 +486,19 @@ export function InvestmentSection({
                                 investment.id,
                               )}
                               what={`investment "${investment.title}"`}
+                              buttonIcon={
+                                <svg
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="1.8"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  aria-hidden="true"
+                                >
+                                  <path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5" />
+                                </svg>
+                              }
                             />
                           )}
                         </div>

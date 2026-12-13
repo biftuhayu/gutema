@@ -25,7 +25,7 @@ export function BusinessDialog({ today }: { today: string }) {
       <dialog
         ref={dialogRef}
         id={dialogId}
-        className="profile-dialog overflow-y-auto"
+        className="profile-dialog business-dialog overflow-y-auto"
         aria-labelledby={`${dialogId}-title`}
         onClick={(event) => {
           const bounds = event.currentTarget.getBoundingClientRect();
@@ -58,11 +58,11 @@ export function BusinessDialog({ today }: { today: string }) {
           onSuccess={closeDialog}
         >
           <label className="grid gap-1.5 text-sm font-medium">
-            Business or initiative name
-            <input name="title" minLength={2} maxLength={120} required />
+            <span>Business name <span className="required-field-marker" aria-hidden="true">*</span></span>
+            <input name="title" minLength={2} maxLength={120} placeholder="Enter business name" required />
           </label>
           <label className="grid gap-1.5 text-sm font-medium">
-            Sector
+            <span>Sector <span className="required-field-marker" aria-hidden="true">*</span></span>
             <select name="sector" defaultValue="other" required>
               {businessSectorOptions.map(({ value, label }) => (
                 <option key={value} value={value}>
@@ -72,11 +72,11 @@ export function BusinessDialog({ today }: { today: string }) {
             </select>
           </label>
           <label className="grid gap-1.5 text-sm font-medium">
-            Location <span className="optional">(optional)</span>
-            <input name="location" maxLength={160} />
+            Location
+            <input name="location" maxLength={160} placeholder="Enter location" />
           </label>
           <label className="grid gap-1.5 text-sm font-medium">
-            Status
+            <span>Status <span className="required-field-marker" aria-hidden="true">*</span></span>
             <select name="status" defaultValue="planned" required>
               {businessStatusOptions.map(({ value, label }) => (
                 <option key={value} value={value}>
@@ -86,45 +86,48 @@ export function BusinessDialog({ today }: { today: string }) {
             </select>
           </label>
           <label className="grid gap-1.5 text-sm font-medium">
-            Capital invested
+            <span>Capital invested <span className="required-field-marker" aria-hidden="true">*</span></span>
             <CurrencyInput
               name="capitalInvested"
               type="number"
               min="0"
               step="0.01"
               defaultValue={0}
+              placeholder="Enter amount"
               required
             />
           </label>
           <label className="grid gap-1.5 text-sm font-medium">
-            Revenue to date
+            <span>Revenue to date <span className="required-field-marker" aria-hidden="true">*</span></span>
             <CurrencyInput
               name="revenueToDate"
               type="number"
               min="0"
               step="0.01"
               defaultValue={0}
+              placeholder="Enter amount"
               required
             />
           </label>
           <label className="grid gap-1.5 text-sm font-medium">
-            Operating costs to date
+            <span>Operating costs to date <span className="required-field-marker" aria-hidden="true">*</span></span>
             <CurrencyInput
               name="operatingCosts"
               type="number"
               min="0"
               step="0.01"
               defaultValue={0}
+              placeholder="Enter amount"
               required
             />
           </label>
           <label className="grid gap-1.5 text-sm font-medium">
-            Start date
+            <span>Start date <span className="required-field-marker" aria-hidden="true">*</span></span>
             <input name="startDate" type="date" defaultValue={today} required />
           </label>
           <label className="business-form-full grid gap-1.5 text-sm font-medium">
-            Notes <span className="optional">(optional)</span>
-            <textarea name="description" rows={2} maxLength={500} />
+            Notes
+            <textarea name="description" rows={2} maxLength={500} placeholder="Enter notes" />
           </label>
         </ActionForm>
       </dialog>

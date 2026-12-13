@@ -28,7 +28,7 @@ export function InvestmentDialog({ today }: { today: string }) {
       <dialog
         ref={dialogRef}
         id={dialogId}
-        className="profile-dialog overflow-y-auto"
+        className="profile-dialog overflow-y-auto investment-dialog"
         aria-labelledby={`${dialogId}-title`}
         onClick={(event) => {
           const bounds = event.currentTarget.getBoundingClientRect();
@@ -61,11 +61,21 @@ export function InvestmentDialog({ today }: { today: string }) {
           onSuccess={closeDialog}
         >
           <label className="grid gap-1.5 text-sm font-medium">
-            Initiative name
+            <span className="investment-field-label">
+              Initiative name
+              <span className="required-field-marker" aria-hidden="true">
+                *
+              </span>
+            </span>
             <input name="title" minLength={2} maxLength={120} required />
           </label>
           <label className="grid gap-1.5 text-sm font-medium">
-            Investment type
+            <span className="investment-field-label">
+              Investment type
+              <span className="required-field-marker" aria-hidden="true">
+                *
+              </span>
+            </span>
             <select name="type" defaultValue="business" required>
               {investmentTypeOptions.map(({ value, label }) => (
                 <option key={value} value={value}>
@@ -75,11 +85,16 @@ export function InvestmentDialog({ today }: { today: string }) {
             </select>
           </label>
           <label className="grid gap-1.5 text-sm font-medium">
-            Provider or partner <span className="optional">(optional)</span>
+            <span className="investment-field-label">Provider or partner</span>
             <input name="provider" maxLength={120} />
           </label>
           <label className="grid gap-1.5 text-sm font-medium">
-            Status
+            <span className="investment-field-label">
+              Status
+              <span className="required-field-marker" aria-hidden="true">
+                *
+              </span>
+            </span>
             <select name="status" defaultValue="active" required>
               {investmentStatusOptions.map(({ value, label }) => (
                 <option key={value} value={value}>
@@ -89,7 +104,12 @@ export function InvestmentDialog({ today }: { today: string }) {
             </select>
           </label>
           <label className="grid gap-1.5 text-sm font-medium">
-            Amount invested
+            <span className="investment-field-label">
+              Amount invested
+              <span className="required-field-marker" aria-hidden="true">
+                *
+              </span>
+            </span>
             <CurrencyInput
               name="investedAmount"
               type="number"
@@ -100,8 +120,10 @@ export function InvestmentDialog({ today }: { today: string }) {
             />
           </label>
           <label className="grid gap-1.5 text-sm font-medium">
-            Current value{" "}
-            <span className="optional">(defaults to amount invested)</span>
+            <span className="investment-field-label">
+              Current value{" "}
+              <span className="optional">(defaults to amount invested)</span>
+            </span>
             <CurrencyInput
               name="currentValue"
               type="number"
@@ -111,16 +133,22 @@ export function InvestmentDialog({ today }: { today: string }) {
             />
           </label>
           <label className="grid gap-1.5 text-sm font-medium">
-            Start date
+            <span className="investment-field-label">
+              Start date
+              <span className="required-field-marker" aria-hidden="true">
+                *
+              </span>
+            </span>
             <input name="startDate" type="date" defaultValue={today} required />
           </label>
           <label className="grid gap-1.5 text-sm font-medium">
-            Expected review or exit date{" "}
-            <span className="optional">(optional)</span>
+            <span className="investment-field-label">
+              Expected review or exit date
+            </span>
             <input name="targetDate" type="date" />
           </label>
           <label className="investment-form-full grid gap-1.5 text-sm font-medium">
-            Notes <span className="optional">(optional)</span>
+            <span className="investment-field-label">Notes</span>
             <textarea name="description" rows={2} maxLength={500} />
           </label>
         </ActionForm>

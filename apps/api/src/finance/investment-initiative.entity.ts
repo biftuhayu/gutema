@@ -15,6 +15,9 @@ export enum InvestmentType {
   Bonds = 'bonds',
   Plc = 'plc',
   Cooperative = 'cooperative',
+  Energy = 'energy',
+  ImportExport = 'import_export',
+  Financial = 'financial',
   Other = 'other',
 }
 

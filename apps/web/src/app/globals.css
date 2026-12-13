@@ -75,6 +75,11 @@
     --button-bg: #9fc2eb; --button-hover: #b5d0ee;
     --primary: #dfe3ef; --primary-ink: #090b14; --accent: #090b18; --good: #67c993; --bad: #ef8c84; }
 }
+:root { --surface-muted: #f1f3f5; }
+:root[data-theme='dark'] { --surface-muted: #1b1f2b; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) { --surface-muted: #1b1f2b; }
+}
 * { box-sizing: border-box; }
 html { min-height: 100%; background: var(--bg); }
 body {
@@ -844,6 +849,7 @@ textarea { min-height: 7rem; resize: vertical; }
 .expense-edit-secondary textarea { min-height: 7rem; height: 7rem; resize: vertical; }
 .expense-edit-form > .btn { justify-self: end; min-height: 2.75rem; padding-inline: 1.25rem; }
 @media (max-width: 640px) {
+  .business-dialog { width: calc(100% - 1rem); }
   .expense-edit-dialog { width: calc(100% - 1rem); padding: 1rem; }
   .expense-edit-details, .expense-edit-secondary { grid-template-columns: minmax(0, 1fr); }
   .expense-edit-secondary { padding: .75rem; }
@@ -1046,20 +1052,134 @@ textarea { min-height: 7rem; resize: vertical; }
 .edir-contribution-period { display: inline-flex; align-items: center; gap: .4rem; }
 .edir-overlap-warning { display: inline-grid; width: 1rem; height: 1rem; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--bad) 12%, var(--surface)); color: var(--bad); font-size: .72rem; font-weight: 800; line-height: 1; cursor: help; }
 .savings-period-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
-.investment-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.investment-management-section { min-width: 0; }
+.investment-management-header { position: relative; padding-right: 2.75rem; }
+:where(.investment-management-section:not(.graph-card-expanded)) .investment-management-header > .graph-expand-button { position: absolute; top: .15rem; right: 0; }
+.investment-management-section .grid { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.investment-management-section .investment-project-create-form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.investment-management-section .investment-investor-create-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.investment-management-section .investment-allocation-create-form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.investment-management-section .investment-movement-create-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.investment-management-section .investment-project-create-form textarea { min-height: 5rem; max-height: 8rem; }
+.investment-management-section .investment-project-edit-form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.investment-management-section .investment-project-edit-form > .investment-project-description,
+.investment-management-section .investment-project-edit-form > .error,
+.investment-management-section .investment-project-edit-form > .btn { grid-column: 1 / -1; }
+.investment-management-section .investment-project-edit-form > .btn { justify-self: end; }
+.investment-management-section .investment-project-edit-form textarea { min-height: 4rem; max-height: 6rem; }
+.investment-management-section .investment-project-create-form > .investment-project-description,
+.investment-management-section .investment-project-create-form > .error,
+.investment-management-section .investment-investor-create-form > .error { grid-column: 1 / -1; }
+.investment-management-section .investment-project-create-form > .btn,
+.investment-management-section .investment-investor-create-form > .btn,
+.investment-management-section .investment-movement-create-form > .btn,
+.investment-management-section .investment-allocation-create-form > .btn { grid-column: 1 / -1; justify-self: end; }
+.investment-management-section .investment-movement-create-form > .error { grid-column: 1 / -1; }
+.investment-management-section .investment-allocation-create-form > .error { grid-column: 1 / -1; }
+.investment-management-section .investment-management-metrics { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.investment-management-section .investment-management-counts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.investment-management-section .investment-management-metrics > *,
+.investment-management-section .investment-management-counts > * { min-width: 0; overflow-wrap: anywhere; }
+.investment-management-section .investment-management-card-list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
+.investment-management-sections { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.investment-management-sections > details { min-width: 0; }
+.investment-management-maximizable-card:not(.graph-card-expanded) { padding-top: 2.8rem; }
+.investment-management-maximizable-card:not(.graph-card-expanded) > .graph-expand-button { position: absolute; top: .55rem; right: .55rem; z-index: 1; margin: 0; }
+.graph-card-expanded.investment-management-maximizable-card { padding: 1.25rem; }
+.investment-investor-edit-form > .btn { justify-self: end; }
+.investment-management-expandable-summary { position: relative; padding-right: 2.75rem; }
+.investment-management-summary-with-actions { display: flex; align-items: center; gap: .5rem; padding-right: 0; list-style: none; }
+.investment-management-summary-with-actions::-webkit-details-marker { display: none; }
+.investment-management-summary-with-actions::before { width: .5rem; height: .5rem; flex: 0 0 auto; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; content: ""; transform: rotate(-45deg); transition: transform .18s; }
+.investment-management-sections details[open] > .investment-management-summary-with-actions::before { transform: rotate(45deg); }
+.investment-management-summary-actions { display: inline-flex; align-items: center; gap: .5rem; margin-left: auto; }
+.investment-management-section .action-link {
+  width: auto;
+  min-width: 0;
+  min-height: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 auto;
+  align-self: center;
+  padding: .45rem .75rem;
+  border-radius: .6rem;
+  line-height: 1;
+}
+.investment-management-section .action-link:not(.action-link-danger) {
+  border-color: color-mix(in srgb, var(--ink) 22%, var(--line));
+  background: color-mix(in srgb, var(--ink) 5%, var(--surface));
+  color: var(--ink);
+}
+.investment-management-section .action-link:not(.action-link-danger):hover,
+.investment-management-section .action-link:not(.action-link-danger):focus-visible {
+  border-color: color-mix(in srgb, var(--ink) 38%, var(--line));
+  background: color-mix(in srgb, var(--ink) 9%, var(--surface));
+}
+.investment-management-summary-with-movements { padding-right: 2.75rem; }
+.btn.plus-icon-button.investment-management-add-button { width: 2.25rem; height: 2.25rem; flex: 0 0 auto; border-radius: .6rem; }
+.investment-management-add-button svg { width: 1.1rem; height: 1.1rem; }
+.investment-management-sections details:not(.graph-card-expanded) .investment-management-expandable-summary > .graph-expand-button { position: absolute; top: 50%; right: 0; margin: 0; transform: translateY(-50%); }
+.investment-management-section input, .investment-management-section select, .investment-management-section textarea { min-width: 0; }
+@media (max-width: 1100px) {
+  .investment-management-section .investment-management-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .investment-management-section .investment-management-metrics,
+  .investment-management-section .investment-management-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .investment-management-summary-with-movements { flex-wrap: wrap; }
+  .investment-management-summary-with-movements .investment-management-summary-actions { flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
+}
+@media (max-width: 480px) {
+  .investment-management-section .investment-management-metrics,
+  .investment-management-section .investment-management-counts { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .investment-management-section .investment-project-create-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .investment-management-section .investment-project-edit-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .investment-management-section .investment-allocation-create-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .investment-management-section .investment-investor-create-form { grid-template-columns: minmax(0, 1fr); }
+  .investment-management-section .investment-movement-create-form { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) {
+  .investment-management-section .investment-project-create-form { grid-template-columns: minmax(0, 1fr); }
+  .investment-management-section .investment-project-create-form > .investment-project-description { grid-column: auto; }
+  .investment-management-section .investment-project-edit-form { grid-template-columns: minmax(0, 1fr); }
+  .investment-management-section .investment-project-edit-form > .investment-project-description { grid-column: auto; }
+  .investment-management-section .investment-allocation-create-form { grid-template-columns: minmax(0, 1fr); }
+}
+.investment-dialog { width: min(calc(100% - 2rem), 58rem); max-width: none; max-height: min(92vh, 52rem); max-height: min(92dvh, 52rem); overflow-x: hidden; overflow-y: auto; padding: 1.1rem 1.25rem; }
+.investment-dialog .profile-dialog-heading { margin-bottom: .75rem; }
+.investment-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: .55rem .75rem; }
 .investment-form > * { min-width: 0; }
 .investment-form label { grid-template-columns: minmax(0, 1fr); }
+.investment-field-label { display: inline-flex; min-width: 0; flex-wrap: wrap; align-items: baseline; gap: .1rem .25rem; }
 .investment-form-full,
 .investment-form > .error,
 .investment-form > .btn { grid-column: 1 / -1; }
-.investment-form > .btn { justify-self: start; }
+.investment-form textarea { min-height: 4.5rem; max-height: 10rem; resize: vertical; }
+.investment-form > .btn { min-width: 12rem; justify-self: end; }
+.investment-edit-form { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem 1rem; }
+.investment-edit-form > * { min-width: 0; }
+.investment-edit-form > label,
+.investment-edit-form > .current-password-field { grid-template-columns: minmax(0, 1fr); align-content: start; gap: .35rem; }
+.investment-edit-form > .error { grid-column: 1 / -1; }
+.investment-edit-form > .btn { grid-column: 1 / -1; justify-self: end; }
+.investment-edit-form textarea { min-height: 4.5rem; max-height: 8rem; }
+.business-dialog { width: min(calc(100% - 2rem), 48rem); max-width: none; }
 .business-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
 .business-form > * { min-width: 0; }
-.business-form label { grid-template-columns: minmax(0, 1fr); }
+.business-form label { grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: .65rem; }
+.business-form label > span:first-child { min-width: 0; }
+.business-form label .optional { white-space: nowrap; }
+.business-form label input,
+.business-form label select,
+.business-form label textarea { min-width: 0; width: 100%; }
+.business-form-full { grid-template-columns: max-content minmax(0, 1fr); }
 .business-form-full,
 .business-form > .error,
 .business-form > .btn { grid-column: 1 / -1; }
-.business-form > .btn { justify-self: start; }
+.business-form > .btn { justify-self: end; }
 .profile-edit-dialog { width: min(calc(100% - 2rem), 48rem); max-height: min(96vh, 54rem); max-height: min(96dvh, 54rem); overflow-x: hidden; overflow-y: auto; padding: .85rem; }
 .profile-edit-dialog .profile-dialog-heading { margin-bottom: .55rem; }
 .profile-edit-dialog .profile-photo-form { gap: .6rem; margin-bottom: .55rem; padding-bottom: .55rem; }
@@ -1105,7 +1225,11 @@ textarea { min-height: 7rem; resize: vertical; }
 .resource-edit-form textarea { min-height: 3rem; max-height: 5rem; padding: .35rem .5rem; }
 .resource-edit-form > .current-password-field { grid-column: 1; }
 .resource-edit-form > .btn { grid-column: 2; justify-self: end; align-self: end; min-height: 2.35rem; padding: .4rem .75rem; }
+@media (max-width: 900px) {
+  .investment-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 640px) {
+  .investment-dialog { width: calc(100% - 1rem); max-height: min(92vh, 48rem); max-height: min(92dvh, 48rem); padding: .85rem; }
   .add-saving-dialog { width: calc(100% - 1rem); max-height: calc(100vh - 1rem); max-height: calc(100dvh - 1rem); padding: 1rem; }
   .create-savings-plan-dialog { width: calc(100% - 1rem); max-height: calc(100vh - 1rem); max-height: calc(100dvh - 1rem); }
   .create-savings-plan-form { grid-template-columns: minmax(0, 1fr); }
@@ -1120,7 +1244,12 @@ textarea { min-height: 7rem; resize: vertical; }
   .investment-form-full,
   .investment-form > .error,
   .investment-form > .btn { grid-column: 1; }
+  .investment-edit-form { grid-template-columns: minmax(0, 1fr); }
+  .investment-edit-form > .error,
+  .investment-edit-form > .btn { grid-column: 1; }
   .business-form { grid-template-columns: minmax(0, 1fr); }
+  .business-form label,
+  .business-form-full { grid-template-columns: minmax(0, 1fr); gap: .35rem; }
   .business-form-full,
   .business-form > .error,
   .business-form > .btn { grid-column: 1; }
@@ -1764,6 +1893,7 @@ textarea { min-height: 7rem; resize: vertical; }
 .investment-metric span { color: var(--muted); font-size: .82rem; }
 .investment-metric strong { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
 .investment-analysis { display: grid; gap: 1rem; padding: 1rem; border: 1px solid var(--line); border-radius: 1rem; }
+.graph-card-expanded.investment-analysis { align-content: start; grid-auto-rows: max-content; }
 .investment-chart-legend { display: flex; flex-wrap: wrap; gap: 1rem; color: var(--muted); font-size: .8rem; }
 .investment-chart-legend span { display: inline-flex; align-items: center; gap: .4rem; }
 .investment-chart-legend i { width: .65rem; height: .65rem; border-radius: 50%; }
@@ -1793,6 +1923,7 @@ textarea { min-height: 7rem; resize: vertical; }
 .business-metric span { color: var(--muted); font-size: .82rem; }
 .business-metric strong { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
 .business-analysis { display: grid; gap: 1rem; padding: 1rem; border: 1px solid var(--line); border-radius: 1rem; }
+.graph-card-expanded.business-analysis { align-content: start; grid-auto-rows: max-content; }
 .business-chart-legend { display: flex; flex-wrap: wrap; gap: 1rem; color: var(--muted); font-size: .8rem; }
 .business-chart-legend span { display: inline-flex; align-items: center; gap: .4rem; }
 .business-chart-legend i { width: .65rem; height: .65rem; border-radius: 50%; }
@@ -1808,15 +1939,25 @@ textarea { min-height: 7rem; resize: vertical; }
 .business-chart-measure > strong { min-width: 6rem; text-align: right; font-variant-numeric: tabular-nums; }
 .business-chart-track { height: .6rem; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--primary) 10%, var(--surface)); }
 .business-chart-bar { height: 100%; min-width: 0; border-radius: inherit; }
+.business-register { padding: 1rem; border: 1px solid var(--line); border-radius: 1rem; background: color-mix(in srgb, var(--primary) 2%, var(--surface)); }
+.graph-card-expanded.business-register { display: grid; align-content: start; grid-auto-rows: max-content; }
+.graph-card-expanded .business-register-table-wrap { overflow: visible; }
+.graph-card-expanded .business-register-table-wrap thead { position: sticky; top: 0; z-index: 1; }
 .business-register-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .75rem; }
 .business-register-heading h3 { margin: 0; font-size: 1.05rem; }
 .business-register-heading .section-copy { margin: .25rem 0 0; font-size: .85rem; }
+.business-register-actions { display: flex; align-items: center; gap: .65rem; }
+.business-register-actions .data-export-caret { display: none; }
 .business-register-count { color: var(--muted); font-size: .82rem; }
 .business-status { display: inline-flex; align-items: center; padding: .25rem .55rem; border: 1px solid var(--line); border-radius: 999px; font-size: .72rem; font-weight: 650; white-space: nowrap; }
 .business-status.is-active { border-color: color-mix(in srgb, var(--good) 28%, var(--line)); background: color-mix(in srgb, var(--good) 9%, var(--surface)); color: var(--good); }
 .business-status.is-planned { border-color: color-mix(in srgb, var(--primary) 22%, var(--line)); background: color-mix(in srgb, var(--primary) 6%, var(--surface)); color: var(--primary); }
 .business-status.is-paused { border-color: color-mix(in srgb, #ca8a04 28%, var(--line)); background: color-mix(in srgb, #ca8a04 9%, var(--surface)); color: #a16207; }
 .business-status.is-closed { border-color: color-mix(in srgb, var(--muted) 24%, var(--line)); background: color-mix(in srgb, var(--muted) 7%, var(--surface)); color: var(--muted); }
+.business-row-actions > .action-link { min-height: 3rem; padding: .5rem .8rem; border-radius: .7rem; font-size: .95rem; }
+.business-row-actions > .action-link:not(.action-link-danger) { border-color: color-mix(in srgb, var(--ink) 22%, var(--line)); background: color-mix(in srgb, var(--ink) 5%, var(--surface)); color: var(--ink); }
+.business-row-actions > .action-link:not(.action-link-danger):hover,
+.business-row-actions > .action-link:not(.action-link-danger):focus-visible { border-color: color-mix(in srgb, var(--ink) 38%, var(--line)); background: color-mix(in srgb, var(--ink) 9%, var(--surface)); }
 .expense-activity-card { display: grid; min-width: 0; align-content: start; gap: .75rem; padding: 1.25rem; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); background: var(--surface); }
 .expense-activity-card header h3 { margin: 0; font-size: 1.05rem; }
 .expense-activity-card header .eyebrow { margin-bottom: .35rem; }

@@ -30,7 +30,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <div className="dashboard-content">{children}</div>
         <footer className="dashboard-footer">
           <span>Copyright © {new Date().getFullYear()}</span>
-          <span>Gutema Wendimu Tokon</span>
+          <span>Gutema Wendimu Tokon 2.0</span>
         </footer>
       </main>
       <Suspense fallback={null}>
