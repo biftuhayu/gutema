@@ -3,9 +3,9 @@
 import { useActionState, useState } from 'react';
 import { login } from '@/app/login/actions';
 
-export function SignInForm() {
+export function SignInForm({ initialExpanded = false }: { initialExpanded?: boolean }) {
   const [state, action, pending] = useActionState(login, undefined);
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(initialExpanded);
 
   return (
     <div className="sign-in-form-section">
@@ -21,7 +21,7 @@ export function SignInForm() {
       </button>
       {expanded && (
         <form id="sign-in-form" action={action} className="stack sign-in-form">
-          <label>Username
+          <label>Email
             <input name="email" type="email" autoComplete="username" placeholder="you@example.com" required />
           </label>
           <label>Password

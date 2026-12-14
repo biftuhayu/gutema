@@ -1,7 +1,6 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { redirect } from 'next/navigation';
 import { API_URL, api, getToken } from '@/lib/api';
 import type { FormState } from '@app/types';
 import { verifyCurrentPassword } from '@/lib/password';
@@ -684,15 +683,85 @@ export async function updateUser(id: number, _: FormState, f: FormData) {
     name: str(f, 'name'), email: str(f, 'email'), password: str(f, 'password'), role: str(f, 'role'),
   }, '/dashboard/users/manage');
   if (!result?.ok) return result;
-  revalidatePath('/dashboard/users/manage');
   revalidatePath('/dashboard/users');
-  redirect('/dashboard/users/manage');
+  return result;
 }
+
 export async function toggleUser(id: number, active: boolean) {
   await run(`/users/${id}`, 'PATCH', { active: !active }, '/dashboard/users');
 }
 export async function deleteUser(id: number, _: FormState, formData: FormData) {
   return deleteWithPassword(`/users/${id}`, formData, '/dashboard/users');
+}
+
+// ---- DNS address book (admin) ----
+function secretValue(f: FormData) {
+  const value = f.get('secret');
+  return typeof value === 'string' && value.length > 0 ? value : undefined;
+}
+
+export async function createDnsAddress(_: FormState, f: FormData) {
+  const status = str(f, 'status');
+  if (!status) return { error: 'Select an account status.' };
+  return run('/dns-address', 'POST', {
+    name: str(f, 'name'),
+    email: str(f, 'email') ?? null,
+    provider: str(f, 'provider') ?? null,
+    status,
+    links: str(f, 'links') ?? null,
+    purpose: str(f, 'purpose') ?? null,
+    dnsDetails: null,
+    notes: str(f, 'notes') ?? null,
+    secret: secretValue(f),
+  }, '/dashboard/users/dns-address');
+}
+
+export async function updateDnsAddress(id: number, _: FormState, f: FormData) {
+  const status = str(f, 'status');
+  if (!status) return { error: 'Select an account status.' };
+  const secret = secretValue(f);
+  const clearSecret = f.get('clearSecret') === 'on';
+  if (secret !== undefined || clearSecret) {
+    const passwordError = await verifyCurrentPassword(f);
+    if (passwordError) return passwordError;
+  }
+  return run(`/dns-address/${id}`, 'PATCH', {
+    name: str(f, 'name'),
+    email: str(f, 'email') ?? null,
+    provider: str(f, 'provider') ?? null,
+    status,
+    links: str(f, 'links') ?? null,
+    purpose: str(f, 'purpose') ?? null,
+    dnsDetails: null,
+    notes: str(f, 'notes') ?? null,
+    secret,
+    clearSecret,
+  }, '/dashboard/users/dns-address');
+}
+
+export async function deleteDnsAddress(id: number, _: FormState, f: FormData) {
+  return deleteWithPassword(
+    `/dns-address/${id}`,
+    f,
+    '/dashboard/users/dns-address',
+  );
+}
+
+export async function revealDnsAddressSecret(
+  id: number,
+  _: FormState,
+  f: FormData,
+): Promise<FormState & { secret?: string }> {
+  const passwordError = await verifyCurrentPassword(f);
+  if (passwordError) return passwordError;
+  try {
+    const result = await api<{ secret: string }>(`/dns-address/${id}/secret`);
+    return { ok: true, secret: result.secret };
+  } catch (error) {
+    return {
+      error: error instanceof Error ? error.message : 'Could not reveal this secret.',
+    };
+  }
 }
 
 export async function updateProfile(_: FormState, f: FormData) {

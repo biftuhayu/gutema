@@ -148,6 +148,15 @@ p { margin: 0 0 1rem; }
 .sign-in-form input::placeholder { color: var(--muted); opacity: .65; }
 .sign-in-form .btn { width: 100%; min-height: 3rem; margin-top: .35rem; justify-self: stretch; border-radius: .7rem; font-weight: 600; }
 .sign-in-form .btn:hover { transform: translateY(-1px); }
+.password-change-dialog { position: fixed; inset: 0; width: min(calc(100% - 2rem), 30rem); max-height: min(92vh, 48rem); max-height: min(92dvh, 48rem); margin: auto; padding: 0; border: 0; background: transparent; overflow: visible; }
+.password-change-dialog::backdrop { background: rgb(22 36 43 / 56%); backdrop-filter: blur(3px); }
+.password-change-card { width: min(100%, 30rem); padding: clamp(1.5rem, 4vw, 2.25rem); border: 1px solid color-mix(in srgb, var(--primary) 12%, var(--line)); border-radius: 1.35rem; background: var(--surface); box-shadow: 0 24px 70px rgb(22 36 43 / 10%); }
+.password-change-card h1 { margin: 0 0 .65rem; font-size: clamp(1.6rem, 2.2vw, 2rem); font-weight: 650; letter-spacing: -.04em; }
+.password-change-card > p { margin: 0 0 1.5rem; color: var(--muted); }
+.password-change-form { gap: 1rem; }
+.password-change-form label { gap: .4rem; color: var(--ink); font-size: .9rem; font-weight: 500; }
+.password-change-form input { min-height: 3rem; padding: .7rem .85rem; border-color: var(--line); border-radius: .7rem; background: var(--surface); }
+.password-change-form .btn { width: 100%; min-height: 3rem; margin-top: .35rem; justify-self: stretch; border-radius: .7rem; font-weight: 600; }
 .sign-in-footer { width: min(100%, 27rem); margin: 0 auto; color: var(--muted); font-size: .8rem; text-align: center; }
 .sign-in-page:not(:has(.sign-in-form)) { position: relative; grid-template-columns: 1fr; }
 .sign-in-page:not(:has(.sign-in-form)) .sign-in-brand-panel { min-height: 100dvh; max-height: none; }
@@ -627,7 +636,6 @@ textarea { min-height: 7rem; resize: vertical; }
 .data-export-details > summary:hover, .data-export-details[open] > summary { box-shadow: 0 4px 14px color-mix(in srgb, var(--button-bg) 16%, transparent); }
 .data-export-details > summary::-webkit-details-marker { display: none; }
 .data-export-details > summary svg { width: 1rem; height: 1rem; }
-.data-export-caret { color: var(--muted); font-size: 1rem; line-height: 1; }
 .data-export-panel { position: absolute; top: calc(100% + .5rem); right: 0; z-index: 20; display: grid; width: min(15.5rem, calc(100vw - 2rem)); gap: .35rem; padding: .75rem; border: 1px solid color-mix(in srgb, var(--button-bg) 20%, var(--line)); border-radius: 1rem; background: linear-gradient(155deg, color-mix(in srgb, var(--button-bg) 4%, var(--surface)), var(--surface) 42%); box-shadow: 0 18px 42px rgb(22 36 43 / 18%), 0 3px 10px rgb(22 36 43 / 7%); }
 .data-export-panel::before { position: absolute; top: -.5rem; right: 0; left: 0; height: .5rem; content: ""; }
 .data-export-panel > p:first-child { margin: 0 0 .25rem; padding: .25rem .4rem .65rem; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .72rem; font-weight: 750; letter-spacing: .08em; line-height: 1.45; text-transform: uppercase; }
@@ -802,6 +810,113 @@ textarea { min-height: 7rem; resize: vertical; }
 .user-photo-edit-row h2 { margin-bottom: .25rem; }
 .user-photo-edit-row .section-copy { margin: 0; }
 .user-account-cell { display: inline-flex; align-items: center; gap: .65rem; }
+.register-account-form > .btn { justify-self: end; }
+.users-manage-table-section { min-width: 0; padding: .65rem; border: 1px solid color-mix(in srgb, var(--primary) 20%, var(--line)); border-radius: 1rem; background: color-mix(in srgb, var(--primary) 2%, var(--surface)); }
+.users-manage-table-toolbar { display: flex; align-items: center; justify-content: flex-end; gap: .5rem; margin-bottom: .5rem; }
+.users-manage-table-toolbar .users-manage-add-button { width: 2.5rem; height: 2.5rem; flex: 0 0 auto; border-radius: .65rem; }
+.users-manage-table-toolbar .users-manage-add-button svg { width: 1.2rem; height: 1.2rem; }
+.users-manage-table-section.graph-card-expanded { display: flex; flex-direction: column; gap: .5rem; }
+.users-manage-table-section.graph-card-expanded .users-manage-table-toolbar { position: sticky; z-index: 3; top: -1.25rem; margin-top: -.5rem; padding: .5rem 0; background: var(--surface); }
+.users-manage-table-section.graph-card-expanded .graph-expand-button { margin-left: 0; }
+.users-manage-table-wrap { width: 100%; min-width: 0; overflow-x: auto; border: 1px solid var(--line); border-radius: .9rem; background: var(--surface); }
+.users-manage-table-section.graph-card-expanded .users-manage-table-wrap { min-height: 0; flex: 1 1 auto; overflow: auto; }
+.users-manage-table { width: 100%; min-width: 62rem; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: .84rem; }
+.users-manage-table th, .users-manage-table td { min-width: 0; overflow-wrap: anywhere; text-align: left; white-space: normal; }
+.users-manage-table th:not(:last-child), .users-manage-table td:not(:last-child) { border-right: 1px solid var(--line); }
+.users-manage-table th { padding: .8rem .75rem; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--primary) 6%, var(--surface)); color: var(--ink); font-size: .76rem; font-weight: 700; }
+.users-manage-table-section.graph-card-expanded .users-manage-table th { position: sticky; z-index: 1; top: 0; }
+.users-manage-table th:nth-child(1) { width: 22%; }
+.users-manage-table th:nth-child(2) { width: 24%; }
+.users-manage-table th:nth-child(3) { width: 12%; }
+.users-manage-table th:nth-child(4) { width: 12%; }
+.users-manage-table th:nth-child(5) { width: 30%; }
+.users-manage-table td { padding: .85rem .75rem; border-bottom: 1px solid var(--line); vertical-align: middle; color: var(--ink); font-size: .84rem; }
+.users-manage-table tbody tr:last-child td { border-bottom: 0; }
+.users-manage-table tbody tr:hover td { background: color-mix(in srgb, var(--primary) 3%, var(--surface)); }
+.users-manage-row-actions { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.users-manage-row-actions form { display: flex; align-items: center; margin: 0; }
+.users-manage-access { display: inline-flex; max-width: 100%; align-items: center; padding: .3rem .55rem; border: 1px solid color-mix(in srgb, var(--muted) 24%, var(--line)); border-radius: 999px; background: color-mix(in srgb, var(--muted) 6%, var(--surface)); color: var(--muted); font-size: .75rem; font-weight: 650; }
+.users-manage-access.is-active { border-color: color-mix(in srgb, var(--good) 26%, var(--line)); background: color-mix(in srgb, var(--good) 7%, var(--surface)); color: var(--good); }
+.users-manage-empty { margin: 0; padding: 1.25rem; border: 1px dashed var(--line); border-radius: .8rem; color: var(--muted); text-align: center; }
+.user-edit-account-dialog { width: min(calc(100% - 2rem), 48rem); max-width: none; max-height: min(92vh, 52rem); max-height: min(92dvh, 52rem); overflow-x: hidden; overflow-y: auto; }
+.user-edit-account-form { display: flex; flex-direction: column; gap: .85rem; }
+.user-edit-account-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: .8rem 1rem; }
+.user-edit-account-fields > label { min-width: 0; color: var(--ink); }
+.user-edit-account-form > .error { margin: 0; }
+.user-edit-account-form > .btn { align-self: flex-end; }
+.dns-address-page { display: grid; min-width: 0; gap: 1.25rem; }
+.dns-address-page-heading { display: flex; min-width: 0; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.dns-address-page-heading h2 { margin: 0; font-size: 1.5rem; }
+.dns-address-page-heading .section-copy { max-width: 48rem; margin: .4rem 0 0; }
+.profile-dialog.dns-address-dialog { width: min(94vw, 62rem); max-width: none; max-height: min(96vh, 58rem); max-height: min(96dvh, 58rem); overflow-x: hidden; overflow-y: auto; }
+.dns-address-dialog .profile-dialog-heading { margin-bottom: 1rem; padding-bottom: .75rem; border-bottom: 1px solid color-mix(in srgb, var(--primary) 18%, var(--line)); }
+.dns-address-dialog .profile-dialog-heading h2 { color: var(--primary); }
+.dns-address-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 58rem; gap: .7rem; }
+.dns-address-form > * { min-width: 0; }
+.dns-address-form-field { display: grid; grid-template-columns: max-content minmax(0, 1fr); min-width: 0; align-items: start; gap: 0 .75rem; color: var(--ink); font-size: .88rem; font-weight: 600; }
+.dns-address-form-field > span:first-child { min-width: 0; padding-top: .7rem; }
+.dns-address-form-field > span small { display: block; margin-top: .15rem; color: var(--muted); font-size: .75rem; font-weight: 400; }
+.dns-address-form-field input, .dns-address-form-field select, .dns-address-form-field textarea { width: 100%; min-width: 0; padding: .55rem .7rem; border: 1px solid var(--line); border-radius: .65rem; background: var(--surface); color: var(--ink); }
+.dns-address-form-field input, .dns-address-form-field select { min-height: 2.75rem; }
+.dns-address-form-field textarea { min-height: 5rem; resize: vertical; }
+.dns-address-form-field input:focus-visible, .dns-address-form-field select:focus-visible, .dns-address-form-field textarea:focus-visible { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 14%, transparent); }
+.dns-address-form-full, .dns-address-form > .current-password-field, .dns-address-form > .error, .dns-address-form > .btn { grid-column: 1 / -1; }
+.dns-address-form > .current-password-field { grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 0 .75rem; }
+.dns-address-form > .btn { justify-self: end; }
+.dns-address-clear-secret { display: flex; align-items: center; gap: .5rem; color: var(--bad); font-size: .85rem; }
+.dns-address-clear-secret input { accent-color: var(--bad); }
+.dns-address-table-section { min-width: 0; padding: .65rem; border: 1px solid color-mix(in srgb, var(--primary) 20%, var(--line)); border-radius: 1rem; background: color-mix(in srgb, var(--primary) 2%, var(--surface)); }
+.dns-address-table-toolbar { display: flex; align-items: center; justify-content: flex-end; gap: .5rem; margin-bottom: .5rem; }
+.dns-address-table-toolbar .dns-address-add-button { width: 2.5rem; height: 2.5rem; flex: 0 0 auto; border-radius: .65rem; }
+.dns-address-table-toolbar .dns-address-add-button svg { width: 1.2rem; height: 1.2rem; }
+.dns-address-table-section.graph-card-expanded { display: flex; flex-direction: column; gap: .5rem; }
+.dns-address-table-section.graph-card-expanded .dns-address-table-toolbar { position: sticky; z-index: 3; top: -1.25rem; margin-top: -.5rem; padding: .5rem 0; background: var(--surface); }
+.dns-address-table-section.graph-card-expanded .graph-expand-button { margin-left: 0; }
+.dns-address-table-wrap { width: 100%; min-width: 0; overflow-x: auto; border: 1px solid var(--line); border-radius: .9rem; background: var(--surface); }
+.dns-address-table-section.graph-card-expanded .dns-address-table-wrap { min-height: 0; flex: 1 1 auto; overflow: auto; }
+.dns-address-table { width: 100%; min-width: 1300px; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+.dns-address-table th, .dns-address-table td { min-width: 0; overflow-wrap: anywhere; text-align: left; }
+.dns-address-table th:not(:last-child), .dns-address-table td:not(:last-child) { border-right: 1px solid var(--line); }
+.dns-address-table th { padding: .8rem .75rem; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--primary) 6%, var(--surface)); color: var(--ink); font-size: .76rem; font-weight: 700; }
+.dns-address-table-section.graph-card-expanded .dns-address-table th { position: sticky; z-index: 1; top: 0; }
+.dns-address-table th:nth-child(1) { width: 14%; }
+.dns-address-table th:nth-child(2) { width: 12%; }
+.dns-address-table th:nth-child(3) { width: 38%; }
+.dns-address-table th:nth-child(4) { width: 13%; }
+.dns-address-table th:nth-child(5) { width: 12%; }
+.dns-address-table th:nth-child(6) { width: 11%; }
+.dns-address-table td { padding: .85rem .75rem; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink); font-size: .84rem; white-space: normal; }
+.dns-address-table tbody tr:hover td { background: color-mix(in srgb, var(--primary) 3%, var(--surface)); }
+.dns-address-table-account, .dns-address-table-notes { display: grid; min-width: 0; gap: .25rem; }
+.dns-address-table-purpose { display: grid; min-width: 0; gap: .4rem; }
+.dns-address-table-account strong { font-size: .9rem; }
+.dns-address-table-account span, .dns-address-table-empty { color: var(--muted); font-size: .8rem; }
+.dns-address-status { display: inline-flex; max-width: 100%; align-items: center; padding: .3rem .55rem; border: 1px solid color-mix(in srgb, var(--muted) 24%, var(--line)); border-radius: 999px; background: color-mix(in srgb, var(--muted) 6%, var(--surface)); color: var(--muted); font-size: .75rem; font-weight: 650; }
+.dns-address-status.is-used, .dns-address-status.is-active { border-color: color-mix(in srgb, var(--good) 26%, var(--line)); background: color-mix(in srgb, var(--good) 7%, var(--surface)); color: var(--good); }
+.dns-address-status.is-locked { border-color: color-mix(in srgb, var(--bad) 26%, var(--line)); background: color-mix(in srgb, var(--bad) 7%, var(--surface)); color: var(--bad); }
+.dns-address-table-text { margin: 0; color: var(--muted); font-size: .82rem; white-space: pre-wrap; }
+.dns-address-table-links { display: grid; gap: .35rem; margin: 0; padding: 0; list-style: none; font-size: .82rem; }
+.dns-address-table-links a { color: var(--primary); text-decoration: underline; overflow-wrap: anywhere; }
+.dns-address-table .dns-address-reveal-button { display: block; max-width: 100%; overflow-wrap: anywhere; text-align: left; white-space: normal; }
+.dns-address-table-actions { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.dns-address-secret-form { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; padding-top: .75rem; border-top: 1px solid var(--line); }
+.dns-address-secret-form .current-password-field { min-width: min(100%, 18rem); }
+.dns-address-secret-form > .error { width: 100%; }
+.dns-address-secret { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: .65rem; padding-top: .75rem; border-top: 1px solid var(--line); }
+.dns-address-secret code { max-width: 100%; overflow-wrap: anywhere; padding: .4rem .6rem; border-radius: .45rem; background: color-mix(in srgb, var(--bad) 6%, var(--surface)); color: var(--ink); }
+.dns-address-no-secret { margin: 0; color: var(--muted); font-size: .82rem; }
+.dns-address-empty { padding: 1.25rem; border: 1px dashed var(--line); border-radius: .8rem; }
+@media (max-width: 700px) {
+  .profile-dialog.dns-address-dialog { width: calc(100% - 1rem); padding: 1rem; }
+  .dns-address-form { grid-template-columns: minmax(0, 1fr); }
+  .dns-address-form-field { grid-template-columns: minmax(0, 1fr); gap: .35rem; }
+  .dns-address-form-field > span:first-child { padding-top: 0; }
+  .dns-address-form > .current-password-field { grid-template-columns: minmax(0, 1fr); gap: .35rem; }
+  .dns-address-form-full, .dns-address-form > .current-password-field, .dns-address-form > .error, .dns-address-form > .btn { grid-column: 1; }
+}
+@media (min-width: 701px) and (max-width: 900px) {
+  .dns-address-form { grid-template-columns: minmax(0, 1fr); }
+}
 .profile-photo.user-account-photo { width: 2.25rem; height: 2.25rem; font-size: .75rem; }
 .profile-photo-expand-trigger { display: inline-flex; flex: 0 0 auto; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
 .profile-photo-expand-trigger:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
@@ -948,7 +1063,6 @@ textarea { min-height: 7rem; resize: vertical; }
 .social-activities-tab:focus-visible { outline: 2px solid color-mix(in srgb, var(--primary) 55%, var(--surface)); outline-offset: 2px; }
 .btn.plus-icon-button.social-expense-add-button { width: 2.5rem; height: 2.5rem; flex: 0 0 auto; border-radius: 50%; }
 .social-expense-add-button svg { width: 1.1rem; height: 1.1rem; }
-.social-expense-export .data-export-caret { display: none; }
 .plan-tour-dialog { width: min(calc(100% - 2rem), 48rem); max-width: none; max-height: min(92vh, 52rem); max-height: min(92dvh, 52rem); overflow-x: hidden; overflow-y: auto; }
 .plan-tour-dialog::backdrop { background: rgb(22 36 43 / 52%); backdrop-filter: blur(3px); }
 .plan-tour-dialog .profile-dialog-heading { margin-bottom: .75rem; }
@@ -1728,17 +1842,6 @@ textarea { min-height: 7rem; resize: vertical; }
 .finance-page [id] { scroll-margin-top: 7rem; }
 .tours-page-export .data-export-details > summary { min-height: 2rem; gap: .35rem; padding: .35rem .65rem; font-size: .82rem; }
 .tours-page-export .data-export-details > summary svg { width: .85rem; height: .85rem; }
-.tours-page-export .data-export-caret { display: none; }
-.finance-page-export .data-export-caret { display: none; }
-.resource-dashboard-export .data-export-caret { display: none; }
-.blog-view-export .data-export-caret { display: none; }
-.blog-posts-export .data-export-caret { display: none; }
-.slider-page-export .data-export-caret { display: none; }
-.blog-settings-export .data-export-caret { display: none; }
-.users-page-export .data-export-caret { display: none; }
-.users-manage-export .data-export-caret { display: none; }
-.profile-page-export .data-export-caret { display: none; }
-.settings-page-export .data-export-caret { display: none; }
 .finance-page:has(#expense:target, #spending-snapshot:target, #monthly-activity:target, #expense-management:target) [id] { scroll-margin-top: 11rem; }
 .finance-page:has(#expense:target, #spending-snapshot:target, #monthly-activity:target, #expense-management:target) { gap: .75rem; }
 .finance-page:has(#expense:target) [data-finance-section='expense'] > :not(.expense-tabs):not(.finance-columns) { display: none; }
@@ -1947,7 +2050,6 @@ textarea { min-height: 7rem; resize: vertical; }
 .business-register-heading h3 { margin: 0; font-size: 1.05rem; }
 .business-register-heading .section-copy { margin: .25rem 0 0; font-size: .85rem; }
 .business-register-actions { display: flex; align-items: center; gap: .65rem; }
-.business-register-actions .data-export-caret { display: none; }
 .business-register-count { color: var(--muted); font-size: .82rem; }
 .business-status { display: inline-flex; align-items: center; padding: .25rem .55rem; border: 1px solid var(--line); border-radius: 999px; font-size: .72rem; font-weight: 650; white-space: nowrap; }
 .business-status.is-active { border-color: color-mix(in srgb, var(--good) 28%, var(--line)); background: color-mix(in srgb, var(--good) 9%, var(--surface)); color: var(--good); }
@@ -2239,6 +2341,8 @@ textarea { min-height: 7rem; resize: vertical; }
   .user-sidenav { position: static; }
   .user-management-content { gap: 1rem; }
   .page-heading { align-items: flex-start; flex-direction: column; gap: .75rem; }
+  .user-edit-account-dialog { width: calc(100% - 1rem); padding: 1rem; }
+  .user-edit-account-fields { grid-template-columns: minmax(0, 1fr); }
   .finance-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
   .summary-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .finance-stats .stat { min-height: 7rem; padding: .9rem; }

@@ -43,7 +43,11 @@ export class AuthService {
       throw new Error('Unable to determine the access token expiration.');
     }
     await this.security.createSession(sessionId, user.id, new Date(tokenPayload.exp * 1000));
-    return { accessToken, user: { id: user.id, email: user.email, name: user.name, role: user.role } };
+    return {
+      accessToken,
+      passwordChangeRequired: user.mustChangePassword,
+      user: { id: user.id, email: user.email, name: user.name, role: user.role },
+    };
   }
 
   async verifyPassword(email: string, password: string) {

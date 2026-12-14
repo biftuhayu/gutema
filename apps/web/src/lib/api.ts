@@ -25,6 +25,9 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (res.status === 401 && token) redirect('/logout'); // expired or deactivated: clear cookie and sign in again
   if (!res.ok) {
     const body = await res.json().catch(() => null);
+    if (res.status === 403 && body?.code === 'PASSWORD_CHANGE_REQUIRED') {
+      redirect('/?passwordChange=required');
+    }
     const msg = Array.isArray(body?.message) ? body.message.join(', ') : body?.message;
     throw new Error(msg ?? `Request failed (${res.status})`);
   }

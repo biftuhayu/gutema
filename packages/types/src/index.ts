@@ -1,5 +1,5 @@
 export type Role = "admin" | "operator";
-export type Me = { id: number; email: string; name: string; role: Role };
+export type Me = { id: number; email: string; name: string; role: Role; mustChangePassword?: boolean };
 export const PHONE_BOOK_GROUPS = [
   { value: "family", label: "Family" },
   { value: "nearby", label: "Nearby" },
@@ -322,6 +322,33 @@ export type BusinessInitiative = {
   createdAt: string;
   updatedAt: string;
 };
+export const DNS_ADDRESS_STATUSES = [
+  "active",
+  "used",
+  "locked",
+  "other",
+] as const;
+export type DnsAddressStatus = (typeof DNS_ADDRESS_STATUSES)[number];
+export const DNS_ADDRESS_STATUS_LABELS: Record<DnsAddressStatus, string> = {
+  active: "Active",
+  used: "Used",
+  locked: "Locked",
+  other: "Other",
+};
+export type DnsAddressRecord = {
+  id: number;
+  name: string;
+  email: string | null;
+  provider: string | null;
+  status: DnsAddressStatus;
+  links: string | null;
+  purpose: string | null;
+  dnsDetails: string | null;
+  notes: string | null;
+  hasSecret: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
 export type Summary = {
   income: number;
   expense: number;
@@ -341,6 +368,7 @@ export type User = {
   name: string;
   role: Role;
   active: boolean;
+  mustChangePassword?: boolean;
   createdAt: string;
 };
 export type SecuritySettings = {
@@ -349,6 +377,7 @@ export type SecuritySettings = {
   failedLoginLimit: number;
   lockoutDurationMinutes: number;
   maxBrowserSessions: number;
+  minimumPasswordLength: number;
 };
 
 export type FormState = { error?: string; ok?: boolean } | undefined;

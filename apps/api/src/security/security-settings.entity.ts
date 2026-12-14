@@ -16,4 +16,7 @@ export class SecuritySettings {
 
   @Column({ type: 'int', default: 3 })
   maxBrowserSessions: number;
+
+  @Column({ type: 'int', default: 12 })
+  minimumPasswordLength: number;
 }

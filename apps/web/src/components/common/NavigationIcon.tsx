@@ -18,6 +18,7 @@ export type NavigationIconName =
   | 'investment'
   | 'debt'
   | 'business'
+  | 'dns'
   | 'summary'
   | 'trash';
 
@@ -80,6 +81,9 @@ export function NavigationIcon({ name }: { name: NavigationIconName }) {
       break;
     case 'business':
       shape = <><rect x="3" y="7" width="18" height="14" rx="2" /><path d="M8 7V4h8v3M3 12h18M10 12v2h4v-2" /></>;
+      break;
+    case 'dns':
+      shape = <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" /></>;
       break;
     case 'summary':
       shape = <><path d="M4 20V4M4 20h17" /><path d="M8 16v-4M12 16V8M16 16v-6M20 16V5" /></>;

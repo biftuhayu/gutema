@@ -5,7 +5,8 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from './auth/auth.module';
 import { BlogModule } from './blog/blog.module';
 import { BooksModule } from './books/books.module';
-import { JwtAuthGuard, RolesGuard } from './common/guards';
+import { JwtAuthGuard, PasswordChangeGuard, RolesGuard } from './common/guards';
+import { DnsAddressModule } from './dns-address/dns-address.module';
 import { FinanceModule } from './finance/finance.module';
 import { InvestmentsModule } from './investments/investments.module';
 import { PhoneBookModule } from './phone-book/phone-book.module';
@@ -34,6 +35,7 @@ import { UsersModule } from './users/users.module';
     AuthModule,
     BlogModule,
     BooksModule,
+    DnsAddressModule,
     ResourcesModule,
     PhoneBookModule,
     FinanceModule,
@@ -44,6 +46,7 @@ import { UsersModule } from './users/users.module';
   providers: [
     // Everything needs a login unless marked @Public(); roles are then checked per route.
     { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: PasswordChangeGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
   ],
 })

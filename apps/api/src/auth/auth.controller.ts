@@ -2,7 +2,7 @@ import { BadRequestException, Body, Controller, Get, HttpCode, Patch, Post, Req,
 import { FileInterceptor } from '@nestjs/platform-express';
 import { IsEmail, IsOptional, IsString, MinLength } from 'class-validator';
 import type { Response } from 'express';
-import { Public } from '../common/decorators';
+import { AllowPasswordChange, Public } from '../common/decorators';
 import { getImageMimeType } from '../common/image.util';
 import { UsersService } from '../users/users.service';
 import { AuthService } from './auth.service';
@@ -21,6 +21,11 @@ class UpdateProfileDto {
 
 class VerifyPasswordDto {
   @IsString() @MinLength(1) password: string;
+}
+
+class ChangePasswordDto {
+  @IsString() @MinLength(12) newPassword: string;
+  @IsString() @MinLength(12) confirmPassword: string;
 }
 
 @Controller('auth')
@@ -60,6 +65,22 @@ export class AuthController {
   @HttpCode(200)
   verifyPassword(@Req() req: any, @Body() dto: VerifyPasswordDto) {
     return this.auth.verifyPassword(req.user.email, dto.password);
+  }
+
+  @Post('me/change-password')
+  @HttpCode(200)
+  @AllowPasswordChange()
+  changePassword(@Req() req: any, @Body() dto: ChangePasswordDto) {
+    if (dto.newPassword !== dto.confirmPassword) {
+      throw new BadRequestException('New password and confirmation do not match.');
+    }
+    return this.users.changePassword(req.user.id, dto.newPassword);
+  }
+
+  @Get('password-policy')
+  @AllowPasswordChange()
+  passwordPolicy() {
+    return this.security.getPasswordPolicy();
   }
 
   @Patch('me')

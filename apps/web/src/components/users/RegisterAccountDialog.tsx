@@ -11,11 +11,13 @@ export function RegisterAccountDialog({
   triggerClassName = 'btn user-register-button',
   triggerLabel = 'Register account',
   triggerIcon,
+  triggerAriaLabel,
 }: {
   action: (prev: FormState, data: FormData) => Promise<FormState>;
   triggerClassName?: string;
   triggerLabel?: string;
   triggerIcon?: ReactNode;
+  triggerAriaLabel?: string;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const dialogId = useId();
@@ -33,6 +35,8 @@ export function RegisterAccountDialog({
         type="button"
         aria-haspopup="dialog"
         aria-controls={dialogId}
+        aria-label={triggerAriaLabel}
+        title={triggerAriaLabel}
         onClick={() => dialogRef.current?.showModal()}
       >
         {triggerIcon}

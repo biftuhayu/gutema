@@ -4,13 +4,14 @@ import type { Response } from 'express';
 import { Roles } from '../common/decorators';
 import { getImageMimeType } from '../common/image.util';
 import { Role } from '../common/roles';
+import { SecurityService } from '../security/security.service';
 import { CreateUserDto, UpdateUserDto } from './users.dto';
 import { UsersService } from './users.service';
 
 @Controller('users')
 @Roles(Role.Admin) // user management is admin-only
 export class UsersController {
-  constructor(private users: UsersService) {}
+  constructor(private users: UsersService, private security: SecurityService) {}
 
   @Get() list() { return this.users.findAll(); }
   @Get(':id/photo') @Roles(Role.Admin, Role.Operator)
@@ -41,8 +42,10 @@ export class UsersController {
       : undefined;
     return this.users.create(dto, profilePhoto);
   }
-  @Patch(':id') update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateUserDto) {
-    return this.users.update(id, dto);
+  @Patch(':id') async update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateUserDto) {
+    const updated = await this.users.update(id, dto, Boolean(dto.password));
+    if (dto.password) await this.security.revokeUserSessions(id);
+    return updated;
   }
   @Delete(':id') remove(@Param('id', ParseIntPipe) id: number, @Req() req: any) {
     if (req.user.id === id) throw new ForbiddenException('You cannot delete your own account');

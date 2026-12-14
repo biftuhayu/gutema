@@ -273,7 +273,6 @@ export function DataExportMenu({
             <path d="M12 3v11m0 0 4-4m-4 4-4-4M5 16v4h14v-4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           Export
-          <span className="data-export-caret" aria-hidden="true">⌄</span>
         </summary>
         <div className="data-export-panel">
           <p>Download {title}</p>

@@ -134,6 +134,23 @@ export function SecuritySettingsCards({
               </select>
             </label>
           </article>
+          <article className="security-setting-card">
+            <h3>Password policy</h3>
+            <p className="meta">Minimum length required when a user changes a reset password.</p>
+            <label>
+              Minimum password length
+              <input
+                type="number"
+                min={12}
+                max={64}
+                step={1}
+                value={values.minimumPasswordLength}
+                onChange={(event) =>
+                  update("minimumPasswordLength", event.currentTarget.value)
+                }
+              />
+            </label>
+          </article>
           <article className="security-setting-card security-management-card">
             <h3>User management</h3>
             <p className="meta">

@@ -23,6 +23,13 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     const user = await this.users.findOne(payload.sub).catch(() => null);
     if (!user || !user.active) throw new UnauthorizedException();
     await this.security.validateSession(payload.jti, user.id);
-    return { id: user.id, email: user.email, name: user.name, role: user.role, sessionId: payload.jti };
+    return {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      mustChangePassword: user.mustChangePassword,
+      sessionId: payload.jti,
+    };
   }
 }

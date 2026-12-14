@@ -2,15 +2,20 @@
 
 import { useEffect, useState } from "react";
 
+const normalizeTimeout = (value: number) =>
+  Number.isFinite(value) && value >= 5 && value <= 240 ? value : 30;
+
 export function SessionTimeout({
   inactivityTimeoutMinutes,
 }: {
   inactivityTimeoutMinutes: number;
 }) {
-  const [timeoutMinutes, setTimeoutMinutes] = useState(inactivityTimeoutMinutes);
+  const [timeoutMinutes, setTimeoutMinutes] = useState(() =>
+    normalizeTimeout(inactivityTimeoutMinutes),
+  );
 
   useEffect(() => {
-    setTimeoutMinutes(inactivityTimeoutMinutes);
+    setTimeoutMinutes(normalizeTimeout(inactivityTimeoutMinutes));
   }, [inactivityTimeoutMinutes]);
 
   useEffect(() => {
@@ -58,7 +63,7 @@ export function SessionTimeout({
     const updateTimeout = (event: Event) => {
       const detail = (event as CustomEvent<{ inactivityTimeoutMinutes?: number }>).detail;
       if (typeof detail.inactivityTimeoutMinutes === "number") {
-        setTimeoutMinutes(detail.inactivityTimeoutMinutes);
+        setTimeoutMinutes(normalizeTimeout(detail.inactivityTimeoutMinutes));
       }
     };
     window.addEventListener("security-settings-updated", updateTimeout);

@@ -1,6 +1,6 @@
 'use server';
 
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { API_URL, TOKEN_COOKIE } from '@/lib/api';
 
@@ -24,13 +24,25 @@ export async function login(_: { error?: string } | undefined, f: FormData) {
     return { error: 'Email or password is incorrect.' };
   }
 
-  const { accessToken } = await res.json();
+  const { accessToken, passwordChangeRequired } = await res.json();
+  const requestHeaders = await headers();
+  const forwardedProto = requestHeaders.get('x-forwarded-proto')?.split(',')[0].trim();
+  const origin = requestHeaders.get('origin');
+  const host = (requestHeaders.get('x-forwarded-host') ?? requestHeaders.get('host') ?? '')
+    .split(',')[0]
+    .trim();
+  const isLocalhost = /^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host);
+  const secureCookie = forwardedProto
+    ? forwardedProto === 'https'
+    : origin
+      ? origin.startsWith('https://')
+      : process.env.NODE_ENV === 'production' && !isLocalhost;
   (await cookies()).set(TOKEN_COOKIE, accessToken, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    secure: secureCookie,
     path: '/',
     maxAge: 60 * 60 * 8,
   });
-  redirect('/dashboard');
+  redirect(passwordChangeRequired ? '/?passwordChange=required' : '/dashboard');
 }

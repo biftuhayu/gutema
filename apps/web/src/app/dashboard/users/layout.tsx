@@ -26,6 +26,10 @@ export default async function UsersLayout({
           <NavigationIcon name="users" />
           <span className="finance-sidenav-label">Manage Accounts</span>
         </a>
+        <a href="/dashboard/users/dns-address">
+          <NavigationIcon name="dns" />
+          <span className="finance-sidenav-label">DNS Address</span>
+        </a>
         <a href="/dashboard/users#system-management">
           <NavigationIcon name="settings" />
           <span className="finance-sidenav-label">System management</span>

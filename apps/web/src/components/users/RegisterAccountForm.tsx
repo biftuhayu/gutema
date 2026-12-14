@@ -135,11 +135,20 @@ export function RegisterAccountForm({
   }, [onSuccess, state]);
 
   return (
-    <form ref={formRef} action={formAction} className="stack">
+    <form ref={formRef} action={formAction} className="stack register-account-form">
       <div className="grid">
-        <label>Name<input name="name" required minLength={2} /></label>
-        <label>Email<input name="email" type="email" required /></label>
-        <label>Temporary password<input name="password" type="password" minLength={8} required autoComplete="new-password" /></label>
+        <label>
+          <span>Name <span className="required-field-marker" aria-hidden="true">*</span></span>
+          <input name="name" required minLength={2} />
+        </label>
+        <label>
+          <span>Email <span className="required-field-marker" aria-hidden="true">*</span></span>
+          <input name="email" type="email" required />
+        </label>
+        <label>
+          <span>Temporary password <span className="required-field-marker" aria-hidden="true">*</span></span>
+          <input name="password" type="password" minLength={8} required autoComplete="new-password" />
+        </label>
         <label>Role
           <select name="role" defaultValue="operator"><option value="operator">Operator</option><option value="admin">Admin</option></select>
         </label>

@@ -62,6 +62,11 @@ apps/web/src
 - Apply `apps/api/migrations/20261129-add-tour-departure.sql` to add `departure` (`VARCHAR(255)`, default empty string) to `tours` when `DB_SYNC=false`.
 - Apply `apps/api/migrations/20261201-create-investment-initiatives.sql` to create the investment register when `DB_SYNC=false`.
 - Apply `apps/api/migrations/20261202-create-business-initiatives.sql` to create the business initiative register when `DB_SYNC=false`.
+- Apply `apps/api/migrations/20261213-create-dns-addresses.sql` to create the DNS Address account directory when `DB_SYNC=false`.
+- Apply `apps/api/migrations/20261213-update-dns-addresses-status.sql` after creating the DNS Address table when `DB_SYNC=false`.
+- Apply `apps/api/migrations/20261213-add-user-password-change-required.sql` to require users to change an administrator-reset password when `DB_SYNC=false`.
+- Apply `apps/api/migrations/20261213-add-minimum-password-length.sql` to store the configurable minimum password length when `DB_SYNC=false`.
+- Set `ACCOUNT_VAULT_KEY` to a base64-encoded random 32-byte key (generate with `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`) to save or reveal encrypted account passwords and recovery secrets. Back up this key securely; losing or changing it makes existing secrets unreadable.
 - Include all `ResourceStatus` values in the `status` enum on each resource table (`resources-home`, `resources-gutema`, `resources-biftu`, `resources-hayu`, and `resources-asanti`). The API adds any missing enum values during startup.
 - Add `failedLoginAttempts` (`INT`, default 0) and nullable `lockedUntil` (`DATETIME`) to `users`. Create `security_settings` with singleton `id`, `inactivityTimeoutMinutes`, `failedLoginLimit`, `lockoutDurationMinutes`, and `maxBrowserSessions` (`INT`) columns, and `security_sessions` with `id` (`VARCHAR(36)` primary key), `userId` (`INT`), `lastActivityAt` and `expiresAt` (`DATETIME`) columns. Seed `security_settings` row `id = 1` with `30, 5, 15, 3` respectively.
 - Add `datePrecision` (`ENUM('day','month','year')`, default `day`) to `savings_contributions`. Add nullable `date` (`DATE`) and `datePrecision` (`ENUM('day','month','year')`) to `other_savings`, and backfill existing rows from `DATE(createdAt)` with precision `day`.
