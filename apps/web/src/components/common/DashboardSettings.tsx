@@ -115,25 +115,6 @@ export function DashboardSettings({
         <a href="#other-settings"><NavigationIcon name="settings" /><span className="finance-sidenav-label">Other Settings</span></a>
       </CollapsibleSideNav>
       <div className="settings-sections">
-        <section
-          id="account-management"
-          className="panel settings-section"
-          aria-labelledby="account-management-heading"
-        >
-          <div>
-            <h2 id="account-management-heading">Account management</h2>
-            <p className="meta">Manage your profile and workspace accounts.</p>
-          </div>
-          <div className="settings-shortcuts">
-            <a className="link" href="/dashboard/profile">
-              Edit your profile
-            </a>
-            <a className="link" href="/dashboard/users/manage">
-              Manage workspace accounts
-            </a>
-          </div>
-        </section>
-
         <ResourceLocationSettings
           locations={resourceLocations}
           users={users}
