@@ -35,20 +35,32 @@ export class UsersController {
 
   @Post()
   @UseInterceptors(FileInterceptor('photo'))
-  create(@Body() dto: CreateUserDto, @UploadedFile() file?: { buffer: Buffer }) {
+  create(
+    @Body() dto: CreateUserDto,
+    @Req() req: any,
+    @UploadedFile() file?: { buffer: Buffer },
+  ) {
     if (file && file.buffer.length === 0) throw new BadRequestException('Upload a non-empty image');
     const profilePhoto = file
       ? { data: file.buffer, mimeType: getImageMimeType(file.buffer) }
       : undefined;
-    return this.users.create(dto, profilePhoto);
+    return this.users.create(dto, profilePhoto, req.user.id);
   }
-  @Patch(':id') async update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateUserDto) {
-    const updated = await this.users.update(id, dto, Boolean(dto.password));
-    if (dto.password) await this.security.revokeUserSessions(id);
+  @Patch(':id') async update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateUserDto,
+    @Req() req: any,
+  ) {
+    const updated = await this.users.update(
+      id,
+      dto,
+      Boolean(dto.password),
+      req.user.id,
+    );
     return updated;
   }
   @Delete(':id') remove(@Param('id', ParseIntPipe) id: number, @Req() req: any) {
     if (req.user.id === id) throw new ForbiddenException('You cannot delete your own account');
-    return this.users.remove(id);
+    return this.users.remove(id, req.user.id);
   }
 }

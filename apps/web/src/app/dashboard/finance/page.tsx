@@ -1246,10 +1246,11 @@ export default async function FinancePage({
                           </EditButton>
                           {me.role === "admin" && (
                             <DeleteButton
+                              key={`delete-expense-${expense.id}`}
                               action={deleteTransaction.bind(null, expense.id)}
                               what="this expense"
                               buttonIcon={(
-                                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                <svg key={`delete-expense-icon-${expense.id}`} aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                                   <path d="M3 6h18" />
                                   <path d="M8 6V4h8v2" />
                                   <path d="M19 6l-1 14H6L5 6" />
@@ -1415,13 +1416,14 @@ export default async function FinancePage({
                                     </EditButton>
                                     {me.role === "admin" && (
                                       <DeleteButton
+                                        key={`delete-income-${income.id}`}
                                         action={deleteTransaction.bind(
                                           null,
                                           income.id,
                                         )}
                                         what={`income "${income.category}"`}
                                         buttonIcon={(
-                                          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                          <svg key={`delete-income-icon-${income.id}`} aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                                             <path d="M3 6h18" />
                                             <path d="M8 6V4h8v2" />
                                             <path d="M19 6l-1 14H6L5 6" />
@@ -2136,6 +2138,7 @@ export default async function FinancePage({
                                   </EditButton>
                                   {me.role === "admin" && (
                                     <DeleteButton
+                                      key={`delete-savings-${goal.id}`}
                                       action={deleteSavingsGoal.bind(
                                         null,
                                         goal.id,

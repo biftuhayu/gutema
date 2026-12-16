@@ -1,21 +1,46 @@
 import { HttpException, HttpStatus, Injectable, OnModuleInit, UnauthorizedException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { createHmac } from 'node:crypto';
+import { LessThan, Repository } from 'typeorm';
+import { LoginRateLimit } from './login-rate-limit.entity';
 import { SecuritySession } from './security-session.entity';
 import { SecuritySettings } from './security-settings.entity';
 
 export type SecurityPolicy = Pick<
   SecuritySettings,
-  'inactivityTimeoutMinutes' | 'failedLoginLimit' | 'lockoutDurationMinutes' | 'maxBrowserSessions' | 'minimumPasswordLength'
+  | 'inactivityTimeoutMinutes'
+  | 'failedLoginLimit'
+  | 'permanentLockoutLimit'
+  | 'lockoutDurationMinutes'
+  | 'maxBrowserSessions'
+  | 'minimumPasswordLength'
+  | 'passwordHistoryCount'
+  | 'passwordRequiresUppercase'
+  | 'passwordRequiresLowercase'
+  | 'passwordRequiresNumber'
+  | 'passwordRequiresSymbol'
+  | 'signInRateLimitAttempts'
+  | 'signInRateLimitWindowMinutes'
+  | 'requireMfaForAdmins'
 >;
 
 const DEFAULT_SETTINGS: SecuritySettings = {
   id: 1,
   inactivityTimeoutMinutes: 30,
   failedLoginLimit: 5,
+  permanentLockoutLimit: 5,
   lockoutDurationMinutes: 15,
   maxBrowserSessions: 3,
   minimumPasswordLength: 12,
+  passwordHistoryCount: 5,
+  passwordRequiresUppercase: true,
+  passwordRequiresLowercase: true,
+  passwordRequiresNumber: true,
+  passwordRequiresSymbol: true,
+  signInRateLimitAttempts: 20,
+  signInRateLimitWindowMinutes: 15,
+  requireMfaForAdmins: false,
 };
 
 const normalizeInactivityTimeout = (value: number) =>
@@ -26,6 +51,8 @@ export class SecurityService implements OnModuleInit {
   constructor(
     @InjectRepository(SecuritySettings) private settingsRepo: Repository<SecuritySettings>,
     @InjectRepository(SecuritySession) private sessionsRepo: Repository<SecuritySession>,
+    @InjectRepository(LoginRateLimit) private rateLimitsRepo: Repository<LoginRateLimit>,
+    private config: ConfigService,
   ) {}
 
   async onModuleInit() {
@@ -54,8 +81,63 @@ export class SecurityService implements OnModuleInit {
   }
 
   async getPasswordPolicy() {
-    const { minimumPasswordLength } = await this.getSettings();
-    return { minimumPasswordLength };
+    const {
+      minimumPasswordLength,
+      passwordRequiresUppercase,
+      passwordRequiresLowercase,
+      passwordRequiresNumber,
+      passwordRequiresSymbol,
+    } = await this.getSettings();
+    return {
+      minimumPasswordLength,
+      passwordRequiresUppercase,
+      passwordRequiresLowercase,
+      passwordRequiresNumber,
+      passwordRequiresSymbol,
+    };
+  }
+
+  async assertSignInAllowed(ipAddress: string) {
+    const settings = await this.getSettings();
+    const ipHash = this.hashIp(ipAddress);
+    const row = await this.rateLimitsRepo.findOne({ where: { ipHash } });
+    const windowMs = settings.signInRateLimitWindowMinutes * 60_000;
+    const cutoff = new Date(Date.now() - windowMs);
+    await this.rateLimitsRepo.delete({
+      windowStartedAt: LessThan(new Date(Date.now() - 24 * 60 * 60_000)),
+    });
+    if (
+      row &&
+      row.windowStartedAt.getTime() > cutoff.getTime() &&
+      row.attempts >= settings.signInRateLimitAttempts
+    ) {
+      throw new HttpException(
+        'Too many sign-in attempts from this network. Try again after the rate-limit window.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+  }
+
+  async recordSignInFailure(ipAddress: string) {
+    const settings = await this.getSettings();
+    const now = new Date();
+    const cutoff = new Date(
+      now.getTime() - settings.signInRateLimitWindowMinutes * 60_000,
+    );
+    const ipHash = this.hashIp(ipAddress);
+    await this.rateLimitsRepo.query(
+      'INSERT INTO `login_rate_limits` (`ipHash`, `windowStartedAt`, `attempts`) VALUES (?, ?, 1) ON DUPLICATE KEY UPDATE `attempts` = IF(`windowStartedAt` <= ?, 1, `attempts` + 1), `windowStartedAt` = IF(`windowStartedAt` <= ?, VALUES(`windowStartedAt`), `windowStartedAt`)',
+      [ipHash, now, cutoff, cutoff],
+    );
+    const row = await this.rateLimitsRepo.findOne({ where: { ipHash } });
+    if (!row) throw new Error('Sign-in rate-limit record was not saved.');
+    return row.attempts >= settings.signInRateLimitAttempts;
+  }
+
+  hashIp(ipAddress: string) {
+    return createHmac('sha256', this.config.getOrThrow<string>('JWT_SECRET'))
+      .update(ipAddress)
+      .digest('hex');
   }
 
   async createSession(id: string, userId: number, expiresAt: Date) {
@@ -111,7 +193,15 @@ export class SecurityService implements OnModuleInit {
     return this.sessionsRepo.delete({ id, userId }).then(() => undefined);
   }
 
-  revokeUserSessions(userId: number) {
-    return this.sessionsRepo.delete({ userId }).then(() => undefined);
+  revokeUserSessions(userId: number, exceptSessionId?: string) {
+    const query = this.sessionsRepo
+      .createQueryBuilder()
+      .delete()
+      .from(SecuritySession)
+      .where('userId = :userId', { userId });
+    if (exceptSessionId) {
+      query.andWhere('id != :exceptSessionId', { exceptSessionId });
+    }
+    return query.execute().then(() => undefined);
   }
 }

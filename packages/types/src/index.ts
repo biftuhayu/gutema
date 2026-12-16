@@ -1,5 +1,5 @@
 export type Role = "admin" | "operator";
-export type Me = { id: number; email: string; name: string; role: Role; mustChangePassword?: boolean };
+export type Me = { id: number; email: string; name: string; role: Role; mustChangePassword?: boolean; mfaEnabled?: boolean };
 export const PHONE_BOOK_GROUPS = [
   { value: "family", label: "Family" },
   { value: "nearby", label: "Nearby" },
@@ -329,6 +329,8 @@ export const DNS_ADDRESS_STATUSES = [
   "other",
 ] as const;
 export type DnsAddressStatus = (typeof DNS_ADDRESS_STATUSES)[number];
+export const DNS_ADDRESS_CATEGORIES = ["dns", "social", "website"] as const;
+export type DnsAddressCategory = (typeof DNS_ADDRESS_CATEGORIES)[number];
 export const DNS_ADDRESS_STATUS_LABELS: Record<DnsAddressStatus, string> = {
   active: "Active",
   used: "Used",
@@ -337,9 +339,18 @@ export const DNS_ADDRESS_STATUS_LABELS: Record<DnsAddressStatus, string> = {
 };
 export type DnsAddressRecord = {
   id: number;
+  category: DnsAddressCategory;
   name: string;
   email: string | null;
   provider: string | null;
+  platform: string | null;
+  username: string | null;
+  profileUrl: string | null;
+  domain: string | null;
+  registrar: string | null;
+  hostingProvider: string | null;
+  adminUrl: string | null;
+  expiryDate: string | null;
   status: DnsAddressStatus;
   links: string | null;
   purpose: string | null;
@@ -368,6 +379,7 @@ export type User = {
   name: string;
   role: Role;
   active: boolean;
+  permanentlyLocked: boolean;
   mustChangePassword?: boolean;
   createdAt: string;
 };
@@ -375,9 +387,35 @@ export type SecuritySettings = {
   id: number;
   inactivityTimeoutMinutes: number;
   failedLoginLimit: number;
+  permanentLockoutLimit: number;
   lockoutDurationMinutes: number;
   maxBrowserSessions: number;
   minimumPasswordLength: number;
+  passwordHistoryCount: number;
+  passwordRequiresUppercase: boolean;
+  passwordRequiresLowercase: boolean;
+  passwordRequiresNumber: boolean;
+  passwordRequiresSymbol: boolean;
+  signInRateLimitAttempts: number;
+  signInRateLimitWindowMinutes: number;
+  requireMfaForAdmins: boolean;
+};
+export type PasswordPolicy = Pick<
+  SecuritySettings,
+  | "minimumPasswordLength"
+  | "passwordRequiresUppercase"
+  | "passwordRequiresLowercase"
+  | "passwordRequiresNumber"
+  | "passwordRequiresSymbol"
+>;
+export type SecurityAuditEvent = {
+  id: number;
+  actorUserId: number | null;
+  targetUserId: number | null;
+  eventType: string;
+  ipHash: string | null;
+  details: string | null;
+  createdAt: string;
 };
 
 export type FormState = { error?: string; ok?: boolean } | undefined;

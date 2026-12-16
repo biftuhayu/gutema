@@ -1719,6 +1719,7 @@ CREATE TABLE `security_settings` (
   `id` int(11) NOT NULL,
   `inactivityTimeoutMinutes` int(11) NOT NULL DEFAULT 30,
   `failedLoginLimit` int(11) NOT NULL DEFAULT 5,
+  `permanentLockoutLimit` int(11) NOT NULL DEFAULT 5,
   `lockoutDurationMinutes` int(11) NOT NULL DEFAULT 15,
   `maxBrowserSessions` int(11) NOT NULL DEFAULT 3
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -1821,6 +1822,7 @@ CREATE TABLE `users` (
   `profilePhotoMimeType` varchar(32) DEFAULT NULL,
   `role` enum('admin','operator') NOT NULL DEFAULT 'operator',
   `active` tinyint(4) NOT NULL DEFAULT 1,
+  `permanentlyLocked` tinyint(1) NOT NULL DEFAULT 0,
   `createdAt` datetime(6) NOT NULL DEFAULT current_timestamp(6),
   `failedLoginAttempts` int(11) NOT NULL DEFAULT 0,
   `lockedUntil` datetime DEFAULT NULL

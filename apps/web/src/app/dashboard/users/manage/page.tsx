@@ -44,9 +44,6 @@ export default async function ManageUsersPage() {
 
   return (
     <>
-      <header className="page-heading">
-        <h2>Manage accounts</h2>
-      </header>
       <section className="users-manage-table-section" data-expandable-graph>
         <div className="users-manage-table-toolbar">
           <RegisterAccountDialog
@@ -117,8 +114,8 @@ export default async function ManageUsersPage() {
                       <span className={`badge ${u.role}`}>{u.role}</span>
                     </td>
                     <td>
-                      <span className={`users-manage-access ${u.active ? "is-active" : "is-disabled"}`}>
-                        {u.active ? "Active" : "Disabled"}
+                      <span className={`users-manage-access ${u.permanentlyLocked ? "is-locked" : u.active ? "is-active" : "is-disabled"}`}>
+                        {u.permanentlyLocked ? "Locked" : u.active ? "Active" : "Disabled"}
                       </span>
                     </td>
                     <td>
@@ -127,7 +124,7 @@ export default async function ManageUsersPage() {
                           <form action={toggleUser.bind(null, u.id, u.active)}>
                             <button className="link action-link">
                               <UserAccessActionIcon active={u.active} />
-                              {u.active ? "Disable" : "Enable"}
+                              {u.active ? "Disable" : u.permanentlyLocked ? "Unlock" : "Enable"}
                             </button>
                           </form>
                           <EditButton

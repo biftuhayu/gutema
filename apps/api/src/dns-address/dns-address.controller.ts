@@ -8,6 +8,7 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import { Roles } from '../common/decorators';
 import { Role } from '../common/roles';
@@ -20,8 +21,8 @@ export class DnsAddressController {
   constructor(private readonly dnsAddress: DnsAddressService) {}
 
   @Get()
-  findAll() {
-    return this.dnsAddress.findAll();
+  findAll(@Query('category') category?: string) {
+    return this.dnsAddress.findAll(category);
   }
 
   @Get(':id/secret')

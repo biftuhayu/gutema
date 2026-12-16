@@ -1,16 +1,19 @@
 import {
   BadRequestException,
   Injectable,
-  InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
-import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { Repository } from 'typeorm';
-import { DNS_ADDRESS_STATUSES, type DnsAddressStatus } from '@app/types';
+import {
+  DNS_ADDRESS_CATEGORIES,
+  DNS_ADDRESS_STATUSES,
+  type DnsAddressCategory,
+  type DnsAddressStatus,
+} from '@app/types';
 import { CreateDnsAddressDto, UpdateDnsAddressDto } from './dns-address.dto';
 import { DnsAddressRecord } from './dns-address.entity';
+import { SecretVault } from '../common/secret-vault';
 
 type PublicDnsAddressRecord = Omit<DnsAddressRecord, 'secretCiphertext'> & {
   hasSecret: boolean;
@@ -21,16 +24,27 @@ export class DnsAddressService {
   constructor(
     @InjectRepository(DnsAddressRecord)
     private readonly records: Repository<DnsAddressRecord>,
-    private readonly config: ConfigService,
+    private readonly secretVault: SecretVault,
   ) {}
 
-  async findAll(): Promise<PublicDnsAddressRecord[]> {
+  async findAll(categoryValue?: string): Promise<PublicDnsAddressRecord[]> {
+    const category = this.normalizeCategory(categoryValue);
     const records = await this.records.find({
+      where: { category },
       select: [
         'id',
+        'category',
         'name',
         'email',
         'provider',
+        'platform',
+        'username',
+        'profileUrl',
+        'domain',
+        'registrar',
+        'hostingProvider',
+        'adminUrl',
+        'expiryDate',
         'status',
         'links',
         'purpose',
@@ -50,16 +64,26 @@ export class DnsAddressService {
   }
 
   async create(dto: CreateDnsAddressDto): Promise<PublicDnsAddressRecord> {
+    const category = this.normalizeCategory(dto.category);
     const record = this.records.create({
+      category,
       name: dto.name.trim(),
-      email: this.requiredEmail(dto.email),
+      email: category === 'dns' ? this.requiredEmail(dto.email) : this.optionalText(dto.email),
       provider: this.optionalText(dto.provider),
+      platform: this.requiredSocialPlatform(category, dto.platform),
+      username: this.optionalText(dto.username),
+      profileUrl: this.optionalText(dto.profileUrl),
+      domain: this.requiredWebsiteDomain(category, dto.domain),
+      registrar: this.optionalText(dto.registrar),
+      hostingProvider: this.optionalText(dto.hostingProvider),
+      adminUrl: this.optionalText(dto.adminUrl),
+      expiryDate: this.optionalText(dto.expiryDate),
       status: dto.status,
       links: this.optionalText(dto.links),
       purpose: this.optionalText(dto.purpose),
       dnsDetails: this.optionalText(dto.dnsDetails),
       notes: this.optionalText(dto.notes),
-      secretCiphertext: dto.secret ? this.encrypt(dto.secret) : null,
+      secretCiphertext: dto.secret ? this.secretVault.encrypt(dto.secret) : null,
     });
     return this.toPublicRecord(await this.records.save(record));
   }
@@ -67,9 +91,18 @@ export class DnsAddressService {
   async update(id: number, dto: UpdateDnsAddressDto): Promise<PublicDnsAddressRecord> {
     const record = await this.records.findOne({ where: { id }, select: [
       'id',
+      'category',
       'name',
       'email',
       'provider',
+      'platform',
+      'username',
+      'profileUrl',
+      'domain',
+      'registrar',
+      'hostingProvider',
+      'adminUrl',
+      'expiryDate',
       'status',
       'links',
       'purpose',
@@ -82,8 +115,27 @@ export class DnsAddressService {
     if (!record) throw new NotFoundException('DNS address record not found.');
 
     if (dto.name !== undefined) record.name = dto.name.trim();
-    if (dto.email !== undefined) record.email = this.requiredEmail(dto.email);
+    if (dto.email !== undefined) {
+      record.email =
+        record.category === 'dns'
+          ? this.requiredEmail(dto.email)
+          : this.optionalText(dto.email);
+    }
     if (dto.provider !== undefined) record.provider = this.optionalText(dto.provider);
+    if (dto.platform !== undefined) {
+      record.platform = this.requiredSocialPlatform(record.category, dto.platform);
+    }
+    if (dto.username !== undefined) record.username = this.optionalText(dto.username);
+    if (dto.profileUrl !== undefined) record.profileUrl = this.optionalText(dto.profileUrl);
+    if (dto.domain !== undefined) {
+      record.domain = this.requiredWebsiteDomain(record.category, dto.domain);
+    }
+    if (dto.registrar !== undefined) record.registrar = this.optionalText(dto.registrar);
+    if (dto.hostingProvider !== undefined) {
+      record.hostingProvider = this.optionalText(dto.hostingProvider);
+    }
+    if (dto.adminUrl !== undefined) record.adminUrl = this.optionalText(dto.adminUrl);
+    if (dto.expiryDate !== undefined) record.expiryDate = this.optionalText(dto.expiryDate);
     if (dto.status !== undefined) record.status = dto.status;
     if (dto.links !== undefined) record.links = this.optionalText(dto.links);
     if (dto.purpose !== undefined) record.purpose = this.optionalText(dto.purpose);
@@ -91,7 +143,7 @@ export class DnsAddressService {
     if (dto.notes !== undefined) record.notes = this.optionalText(dto.notes);
     if (dto.clearSecret) record.secretCiphertext = null;
     else if (dto.secret !== undefined && dto.secret !== '') {
-      record.secretCiphertext = this.encrypt(dto.secret);
+      record.secretCiphertext = this.secretVault.encrypt(dto.secret);
     }
 
     return this.toPublicRecord(await this.records.save(record));
@@ -106,7 +158,7 @@ export class DnsAddressService {
     if (!record.secretCiphertext) {
       throw new BadRequestException('No password or recovery secret is saved for this account.');
     }
-    return { secret: this.decrypt(record.secretCiphertext) };
+    return { secret: this.secretVault.decrypt(record.secretCiphertext) };
   }
 
   async remove(id: number): Promise<{ deleted: true }> {
@@ -128,6 +180,35 @@ export class DnsAddressService {
     return DNS_ADDRESS_STATUSES.find((candidate) => candidate === status) ?? 'other';
   }
 
+  private normalizeCategory(value?: string): DnsAddressCategory {
+    if (!value) return 'dns';
+    const category = DNS_ADDRESS_CATEGORIES.find((candidate) => candidate === value);
+    if (!category) throw new BadRequestException('Select a valid account category.');
+    return category;
+  }
+
+  private requiredSocialPlatform(
+    category: DnsAddressCategory,
+    value: string | null | undefined,
+  ): string | null {
+    const normalized = this.optionalText(value);
+    if (category === 'social' && !normalized) {
+      throw new BadRequestException('Social platform is required.');
+    }
+    return normalized;
+  }
+
+  private requiredWebsiteDomain(
+    category: DnsAddressCategory,
+    value: string | null | undefined,
+  ): string | null {
+    const normalized = this.optionalText(value);
+    if (category === 'website' && !normalized) {
+      throw new BadRequestException('Website domain is required.');
+    }
+    return normalized;
+  }
+
   private optionalText(value?: string | null): string | null {
     return value?.trim() || null;
   }
@@ -138,55 +219,4 @@ export class DnsAddressService {
     return email;
   }
 
-  private encryptionKey(): Buffer {
-    const configuredKey = this.config.get<string>('ACCOUNT_VAULT_KEY')?.trim();
-    if (!configuredKey) {
-      throw new InternalServerErrorException(
-        'Account secret storage is not configured. Set ACCOUNT_VAULT_KEY.',
-      );
-    }
-    const key = Buffer.from(configuredKey, 'base64');
-    const canonicalKey = key.toString('base64').replace(/=+$/, '');
-    if (
-      key.length !== 32 ||
-      canonicalKey !== configuredKey.replace(/=+$/, '')
-    ) {
-      throw new InternalServerErrorException(
-        'ACCOUNT_VAULT_KEY must be a base64-encoded 32-byte key.',
-      );
-    }
-    return key;
-  }
-
-  private encrypt(value: string): string {
-    const iv = randomBytes(12);
-    const cipher = createCipheriv('aes-256-gcm', this.encryptionKey(), iv);
-    const ciphertext = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()]);
-    return [iv, cipher.getAuthTag(), ciphertext]
-      .map((part) => part.toString('base64'))
-      .join('.');
-  }
-
-  private decrypt(payload: string): string {
-    const [encodedIv, encodedTag, encodedCiphertext, extra] = payload.split('.');
-    if (!encodedIv || !encodedTag || !encodedCiphertext || extra !== undefined) {
-      throw new InternalServerErrorException('Could not decrypt the saved account secret.');
-    }
-    try {
-      const decipher = createDecipheriv(
-        'aes-256-gcm',
-        this.encryptionKey(),
-        Buffer.from(encodedIv, 'base64'),
-      );
-      decipher.setAuthTag(Buffer.from(encodedTag, 'base64'));
-      return Buffer.concat([
-        decipher.update(Buffer.from(encodedCiphertext, 'base64')),
-        decipher.final(),
-      ]).toString('utf8');
-    } catch {
-      throw new InternalServerErrorException(
-        'Could not decrypt the saved account secret. Check ACCOUNT_VAULT_KEY.',
-      );
-    }
-  }
 }

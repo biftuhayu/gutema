@@ -1,12 +1,13 @@
 'use client';
 
 import { useActionState } from 'react';
+import type { PasswordPolicy } from '@app/types';
 import { changePassword } from '@/app/change-password/actions';
 
 export function ChangePasswordForm({
-  minimumPasswordLength,
+  passwordPolicy,
 }: {
-  minimumPasswordLength: number;
+  passwordPolicy: PasswordPolicy;
 }) {
   const [state, action, pending] = useActionState(changePassword, undefined);
 
@@ -18,7 +19,7 @@ export function ChangePasswordForm({
           name="newPassword"
           type="password"
           autoComplete="new-password"
-          minLength={minimumPasswordLength}
+          minLength={passwordPolicy.minimumPasswordLength}
           required
         />
       </label>
@@ -28,7 +29,7 @@ export function ChangePasswordForm({
           name="confirmPassword"
           type="password"
           autoComplete="new-password"
-          minLength={minimumPasswordLength}
+          minLength={passwordPolicy.minimumPasswordLength}
           required
         />
       </label>

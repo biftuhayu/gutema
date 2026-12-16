@@ -3,7 +3,7 @@ import { ChangePasswordDialog } from '@/components/users/ChangePasswordDialog';
 import { SignInForm } from '@/components/users/SignInForm';
 import { SignInMarquee } from '@/components/users/SignInMarquee';
 import { api, getToken } from '@/lib/api';
-import type { SecuritySettings, SliderPhoto } from '@app/types';
+import type { PasswordPolicy, SliderPhoto } from '@app/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,7 +27,7 @@ export default async function Home({
   const [slides, passwordPolicy] = await Promise.all([
     slidesPromise,
     showPasswordChange
-      ? api<Pick<SecuritySettings, 'minimumPasswordLength'>>('/auth/password-policy')
+      ? api<PasswordPolicy>('/auth/password-policy')
       : Promise.resolve(undefined),
   ]);
 
@@ -48,7 +48,7 @@ export default async function Home({
         </div>
       </section>
       {showPasswordChange && passwordPolicy && (
-        <ChangePasswordDialog minimumPasswordLength={passwordPolicy.minimumPasswordLength} />
+        <ChangePasswordDialog passwordPolicy={passwordPolicy} />
       )}
     </main>
   );

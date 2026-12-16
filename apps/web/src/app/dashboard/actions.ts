@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { API_URL, api, getToken } from '@/lib/api';
-import type { FormState } from '@app/types';
+import type { DnsAddressCategory, FormState } from '@app/types';
 import { verifyCurrentPassword } from '@/lib/password';
 
 const str = (f: FormData, k: string) => {
@@ -700,23 +700,39 @@ function secretValue(f: FormData) {
   return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
 
-export async function createDnsAddress(_: FormState, f: FormData) {
+const accountCategoryPath = (category: DnsAddressCategory) =>
+  `/dashboard/users/${category === 'dns' ? 'dns-address' : category}`;
+
+async function createAccountRecord(category: DnsAddressCategory, f: FormData) {
   const status = str(f, 'status');
   if (!status) return { error: 'Select an account status.' };
   return run('/dns-address', 'POST', {
+    category,
     name: str(f, 'name'),
     email: str(f, 'email') ?? null,
     provider: str(f, 'provider') ?? null,
+    platform: str(f, 'platform') ?? null,
+    username: str(f, 'username') ?? null,
+    profileUrl: str(f, 'profileUrl') ?? null,
+    domain: str(f, 'domain') ?? null,
+    registrar: str(f, 'registrar') ?? null,
+    hostingProvider: str(f, 'hostingProvider') ?? null,
+    adminUrl: str(f, 'adminUrl') ?? null,
+    expiryDate: str(f, 'expiryDate') ?? null,
     status,
     links: str(f, 'links') ?? null,
     purpose: str(f, 'purpose') ?? null,
-    dnsDetails: null,
+    dnsDetails: str(f, 'dnsDetails') ?? null,
     notes: str(f, 'notes') ?? null,
     secret: secretValue(f),
-  }, '/dashboard/users/dns-address');
+  }, accountCategoryPath(category));
 }
 
-export async function updateDnsAddress(id: number, _: FormState, f: FormData) {
+async function updateAccountRecord(
+  category: DnsAddressCategory,
+  id: number,
+  f: FormData,
+) {
   const status = str(f, 'status');
   if (!status) return { error: 'Select an account status.' };
   const secret = secretValue(f);
@@ -729,22 +745,64 @@ export async function updateDnsAddress(id: number, _: FormState, f: FormData) {
     name: str(f, 'name'),
     email: str(f, 'email') ?? null,
     provider: str(f, 'provider') ?? null,
+    platform: str(f, 'platform') ?? null,
+    username: str(f, 'username') ?? null,
+    profileUrl: str(f, 'profileUrl') ?? null,
+    domain: str(f, 'domain') ?? null,
+    registrar: str(f, 'registrar') ?? null,
+    hostingProvider: str(f, 'hostingProvider') ?? null,
+    adminUrl: str(f, 'adminUrl') ?? null,
+    expiryDate: str(f, 'expiryDate') ?? null,
     status,
     links: str(f, 'links') ?? null,
     purpose: str(f, 'purpose') ?? null,
-    dnsDetails: null,
+    dnsDetails: str(f, 'dnsDetails') ?? null,
     notes: str(f, 'notes') ?? null,
     secret,
     clearSecret,
-  }, '/dashboard/users/dns-address');
+  }, accountCategoryPath(category));
 }
 
-export async function deleteDnsAddress(id: number, _: FormState, f: FormData) {
+export async function createDnsAddress(_: FormState, f: FormData) {
+  return createAccountRecord('dns', f);
+}
+export async function createSocialAccount(_: FormState, f: FormData) {
+  return createAccountRecord('social', f);
+}
+export async function createWebsiteAccount(_: FormState, f: FormData) {
+  return createAccountRecord('website', f);
+}
+
+export async function updateDnsAddress(id: number, _: FormState, f: FormData) {
+  return updateAccountRecord('dns', id, f);
+}
+export async function updateSocialAccount(id: number, _: FormState, f: FormData) {
+  return updateAccountRecord('social', id, f);
+}
+export async function updateWebsiteAccount(id: number, _: FormState, f: FormData) {
+  return updateAccountRecord('website', id, f);
+}
+
+async function deleteAccountRecord(
+  category: DnsAddressCategory,
+  id: number,
+  f: FormData,
+) {
   return deleteWithPassword(
     `/dns-address/${id}`,
     f,
-    '/dashboard/users/dns-address',
+    accountCategoryPath(category),
   );
+}
+
+export async function deleteDnsAddress(id: number, _: FormState, f: FormData) {
+  return deleteAccountRecord('dns', id, f);
+}
+export async function deleteSocialAccount(id: number, _: FormState, f: FormData) {
+  return deleteAccountRecord('social', id, f);
+}
+export async function deleteWebsiteAccount(id: number, _: FormState, f: FormData) {
+  return deleteAccountRecord('website', id, f);
 }
 
 export async function revealDnsAddressSecret(

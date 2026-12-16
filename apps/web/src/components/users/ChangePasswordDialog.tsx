@@ -1,14 +1,21 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import type { PasswordPolicy } from '@app/types';
 import { ChangePasswordForm } from './ChangePasswordForm';
 
 export function ChangePasswordDialog({
-  minimumPasswordLength,
+  passwordPolicy,
 }: {
-  minimumPasswordLength: number;
+  passwordPolicy: PasswordPolicy;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const requirements = [
+    passwordPolicy.passwordRequiresUppercase && 'uppercase letters',
+    passwordPolicy.passwordRequiresLowercase && 'lowercase letters',
+    passwordPolicy.passwordRequiresNumber && 'a number',
+    passwordPolicy.passwordRequiresSymbol && 'a symbol',
+  ].filter((requirement): requirement is string => typeof requirement === 'string');
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -25,11 +32,12 @@ export function ChangePasswordDialog({
       <section className="password-change-card">
         <h1 id="password-change-title">Change your password</h1>
         <p>
-          Your administrator reset your password. Choose at least {minimumPasswordLength} characters with
-          uppercase and lowercase letters, a number, and a symbol. Avoid your name, username, and sequential
-          numbers.
+          Your administrator reset your password. Choose at least{" "}
+          {passwordPolicy.minimumPasswordLength} characters
+          {requirements.length > 0 ? ` with ${requirements.join(", ")}` : ""}.
+          Avoid your name, username, and sequential numbers.
         </p>
-        <ChangePasswordForm minimumPasswordLength={minimumPasswordLength} />
+        <ChangePasswordForm passwordPolicy={passwordPolicy} />
       </section>
     </dialog>
   );
