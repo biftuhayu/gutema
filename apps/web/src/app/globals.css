@@ -1547,7 +1547,14 @@ textarea { min-height: 7rem; resize: vertical; }
 .settings-sidenav-title { margin: 0 0 .4rem; padding: 0 .65rem; color: var(--muted); font-size: .75rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
 .settings-sidenav a { display: flex; align-items: center; padding: .65rem; border-radius: var(--radius); color: var(--muted); font-size: .9rem; text-decoration: none; }
 .settings-sidenav a:hover, .settings-sidenav a:focus-visible { background: color-mix(in srgb, var(--primary) 8%, var(--surface)); color: var(--primary); }
+.settings-layout:has(#attachments:target) .settings-sidenav a[href='#attachments'],
+.settings-layout:has(#log-management:target) .settings-sidenav a[href='#log-management'],
+.settings-layout:has(#social-management:target) .settings-sidenav a[href='#social-management'],
+.settings-layout:has(#other-settings:target) .settings-sidenav a[href='#other-settings'],
+.settings-layout:not(:has(.settings-section:target)) .settings-sidenav a[href='#social-management'] { background: color-mix(in srgb, var(--primary) 9%, var(--surface)); color: var(--primary); font-weight: 600; box-shadow: inset 3px 0 var(--primary); }
 .settings-sections { display: grid; gap: 1rem; min-width: 0; }
+.settings-sections:has(.settings-section:target) .settings-section:not(:target),
+.settings-sections:not(:has(.settings-section:target)) .settings-section:not(#social-management) { display: none; }
 .settings-section { display: grid; gap: 1rem; margin-bottom: 0; }
 .settings-section h2 { margin: 0 0 .35rem; }
 .settings-section h3 { margin: 0 0 .35rem; font-size: 1rem; }
