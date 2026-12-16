@@ -2344,6 +2344,7 @@ textarea { min-height: 7rem; resize: vertical; }
 .expense-history-panel .date-filter-actions { flex: 0 0 auto; }
 .expense-history-panel .graph-expand-button { width: 3rem; height: 3rem; border-radius: 1rem; }
 .expense-category-breakdown { display: grid; gap: 1rem; padding: 1.25rem; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); background: color-mix(in srgb, var(--primary) 2%, var(--surface)); }
+.expense-today-at-breakdown { align-content: start; }
 .expense-category-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
 .expense-category-heading .eyebrow { margin-bottom: .35rem; }
 .expense-category-heading h3 { margin: 0; font-size: 1.05rem; }
@@ -2370,6 +2371,14 @@ textarea { min-height: 7rem; resize: vertical; }
 .expense-category-metrics strong { color: var(--ink); font-size: .88rem; font-variant-numeric: tabular-nums; }
 .expense-category-metrics span { color: var(--muted); font-size: .72rem; }
 .expense-category-metrics span { color: var(--muted); font-size: .72rem; }
+.today-at-analysis-list { display: grid; align-content: start; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem; margin: 0; padding: .1rem; list-style: none; }
+.today-at-analysis-item { display: grid; min-width: 0; grid-template-columns: auto minmax(0, 1fr) minmax(7rem, auto); align-items: start; gap: .6rem; padding: .55rem .65rem; border: 1px solid color-mix(in srgb, var(--primary) 12%, var(--line)); border-radius: .65rem; background: color-mix(in srgb, var(--primary) 3%, var(--surface)); }
+.today-at-analysis-value { min-width: 0; color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+.today-at-analysis-metrics { display: grid; justify-items: end; gap: .1rem; text-align: right; white-space: normal; }
+.today-at-analysis-metrics strong { color: var(--ink); font-size: .88rem; font-variant-numeric: tabular-nums; }
+.today-at-analysis-metrics span { color: var(--muted); font-size: .72rem; }
+.today-at-frequency-track { grid-column: 1 / -1; height: .55rem; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--primary) 10%, var(--line)); }
+.today-at-frequency-bar { display: block; min-width: .25rem; height: 100%; border-radius: inherit; transition: width .2s ease; }
 .empty-state { display: grid; justify-items: center; gap: .5rem; padding: 2.5rem 1rem; border: 1px dashed var(--line); border-radius: var(--radius); text-align: center; }
 .empty-state p { margin: 0; color: var(--muted); }
 .expense-table { width: 100%; min-width: 52rem; table-layout: fixed; border: 1px solid var(--line); border-collapse: separate; border-spacing: 0; border-radius: .8rem; background: var(--surface); overflow: hidden; }
@@ -2532,6 +2541,7 @@ textarea { min-height: 7rem; resize: vertical; }
   .expense-history-panel .scroll { margin: 0 -.5rem; }
   .expense-category-content { grid-template-columns: minmax(7rem, .7fr) minmax(0, 1.3fr); gap: .75rem; }
   .expense-category-legend { grid-template-columns: minmax(0, 1fr); }
+  .today-at-analysis-list { grid-template-columns: minmax(0, 1fr); }
   .expense-category-heading > span { display: none; }
 }
 @media (max-width: 420px) {

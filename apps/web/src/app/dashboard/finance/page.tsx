@@ -392,6 +392,56 @@ export default async function FinancePage({
         end: expenseCategoryOffset,
       };
     });
+  const expensesByDay = new Map<
+    string,
+    { total: number; todayAt: string; todayAtAmount: number }
+  >();
+  for (const expense of monthlyExpenses) {
+    const day = expensesByDay.get(expense.date) ?? {
+      total: 0,
+      todayAt: "",
+      todayAtAmount: Number.NEGATIVE_INFINITY,
+    };
+    const amount = Number(expense.amount);
+    day.total += amount;
+    const todayAt = expense.todayAt?.trim() || "";
+    if (todayAt && amount > day.todayAtAmount) {
+      day.todayAt = todayAt;
+      day.todayAtAmount = amount;
+    }
+    expensesByDay.set(expense.date, day);
+  }
+  const todayAtDailyMetrics = new Map<
+    string,
+    { key: string; label: string; days: number; total: number }
+  >();
+  for (const day of expensesByDay.values()) {
+    const label = day.todayAt || "Not recorded";
+    const key = day.todayAt ? day.todayAt.toLowerCase() : "__not_recorded__";
+    const metrics = todayAtDailyMetrics.get(key);
+    if (metrics) {
+      metrics.days += 1;
+      metrics.total += day.total;
+    } else {
+      todayAtDailyMetrics.set(key, {
+        key,
+        label,
+        days: 1,
+        total: day.total,
+      });
+    }
+  }
+  const todayAtAnalysis = [...todayAtDailyMetrics.values()]
+    .sort(
+      (metricsA, metricsB) =>
+        metricsB.days - metricsA.days || metricsB.total - metricsA.total,
+    )
+    .map((metrics) => ({
+      ...metrics,
+      share: daysWithExpenses
+        ? (metrics.days / daysWithExpenses) * 100
+        : 0,
+    }));
   const sortedDailyExpenses = [...dailyExpenses].sort(
     (expenseA, expenseB) => Number(expenseB.amount) - Number(expenseA.amount),
   );
@@ -1094,6 +1144,62 @@ export default async function FinancePage({
                 )}
               </ul>
             </div>
+          </section>
+        )}
+
+        {todayAtAnalysis.length > 0 && (
+          <section
+            className="expense-category-breakdown expense-today-at-breakdown"
+            aria-labelledby="today-at-analysis-title"
+            data-expandable-graph
+          >
+            <div className="expense-category-heading">
+              <div>
+                <p className="eyebrow">MONTHLY ACTIVITY · FREQUENCY</p>
+                <h3 id="today-at-analysis-title">Today at analysis</h3>
+                <p className="section-copy">
+                  Frequency by registered day in {monthLabel}. Spending
+                  includes all expenses on those days.
+                </p>
+              </div>
+              <div className="graph-card-heading">
+                <span>
+                  {todayAtAnalysis.length}{" "}
+                  {todayAtAnalysis.length === 1 ? "value" : "values"}
+                </span>
+                <GraphExpandButton />
+              </div>
+            </div>
+            <ul className="today-at-analysis-list">
+              {todayAtAnalysis.map(({ key, label, days, total, share }, index) => (
+                <li key={key} className="today-at-analysis-item">
+                  <span
+                    className="expense-category-rank"
+                    aria-label={`Rank ${index + 1}`}
+                  >
+                    {index + 1}
+                    <sup>{ordinalRank(index + 1)}</sup>
+                  </span>
+                  <span className="today-at-analysis-value">{label}</span>
+                  <div className="today-at-analysis-metrics">
+                    <strong>
+                      {days} {days === 1 ? "day" : "days"}
+                    </strong>
+                    <span>{share.toFixed(1)}% of expense days</span>
+                    <span>{money(total)} spent</span>
+                  </div>
+                  <div className="today-at-frequency-track" aria-hidden="true">
+                    <span
+                      className="today-at-frequency-bar"
+                      style={{
+                        width: `${share}%`,
+                        backgroundColor: `var(--chart-category-${(index % 8) + 1})`,
+                      }}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
           </section>
         )}
 
