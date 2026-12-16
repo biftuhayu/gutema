@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import type { EdirName, ResourceLocation, Role, User } from "@app/types";
 import { ResourceLocationSettings } from "./ResourceLocationSettings";
 import { EdirSavingSettings } from "../tours/EdirSavingSettings";
@@ -110,7 +109,6 @@ export function DashboardSettings({
   return (
     <div className="settings-layout">
       <CollapsibleSideNav className="settings-sidenav" title="Settings" ariaLabel="Settings">
-        <Link href="/dashboard/users"><NavigationIcon name="users" /><span className="finance-sidenav-label">Account management</span></Link>
         <a href="#attachments"><NavigationIcon name="resources" /><span className="finance-sidenav-label">Inventory</span></a>
         <a href="#log-management"><NavigationIcon name="blog" /><span className="finance-sidenav-label">Log management</span></a>
         <a href="#social-management"><NavigationIcon name="social" /><span className="finance-sidenav-label">Social management</span></a>

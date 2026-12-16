@@ -92,7 +92,6 @@ export default async function BlogPostsPage() {
                           title="Edit post"
                           eyebrow="POST"
                           dialogClassName="blog-post-edit-dialog"
-                          buttonLabel="Edit"
                           buttonClassName="link action-link"
                         >
                           <ActionForm
@@ -187,7 +186,6 @@ export default async function BlogPostsPage() {
                       title="Edit missed idea"
                       eyebrow="IDEA BACKLOG"
                       dialogClassName="blog-idea-dialog"
-                      buttonLabel="Edit"
                       buttonClassName="link action-link"
                     >
                       <ActionForm

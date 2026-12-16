@@ -93,6 +93,8 @@ export class CreateTransactionDto {
   @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) amount: number;
   @IsOptional() @IsString() description?: string;
   @IsDateString() date: string;
+  @IsOptional() @IsString() @MaxLength(160)
+  todayAt?: string;
   @IsOptional() @IsInt() tourId?: number;
 }
 export class UpdateTransactionDto extends PartialType(CreateTransactionDto) {}

@@ -6,7 +6,13 @@ import { ActionForm } from "@/components/common/ActionForm";
 import { CurrencyInput } from "@/components/common/CurrencyInput";
 import { expenseCategories } from "@/components/finance/expenseCategories";
 
-export function ExpenseQuickEntryDialog({ date }: { date: string }) {
+export function ExpenseQuickEntryDialog({
+  date,
+  todayAtDefaultValue,
+}: {
+  date: string;
+  todayAtDefaultValue: string;
+}) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const dialogId = useId();
   const closeDialog = useCallback(() => dialogRef.current?.close(), []);
@@ -109,6 +115,22 @@ export function ExpenseQuickEntryDialog({ date }: { date: string }) {
               </span>
             </span>
             <input name="date" type="date" defaultValue={date} required />
+          </label>
+          <label className="grid gap-1.5 text-sm font-medium expense-today-at-field">
+            <span>
+              Today at
+              <span className="required-field-marker" aria-hidden="true">
+                *
+              </span>
+            </span>
+            <input
+              name="todayAt"
+              type="text"
+              maxLength={160}
+              defaultValue={todayAtDefaultValue}
+              placeholder={todayAtDefaultValue || "e.g. At home"}
+              required
+            />
           </label>
           <label className="grid gap-1.5 text-sm font-medium expense-note-field">
             Note

@@ -282,7 +282,7 @@ export async function deleteBusinessInitiative(
 export async function createExpense(_: FormState, f: FormData) {
   return run('/finance/transactions', 'POST', {
     type: 'expense', category: str(f, 'category'), amount: num(f, 'amount'),
-    date: str(f, 'date'), description: str(f, 'description'), tourId: num(f, 'tourId'),
+    date: str(f, 'date'), todayAt: str(f, 'todayAt'), description: str(f, 'description'), tourId: num(f, 'tourId'),
   }, '/dashboard/finance');
 }
 export async function createSavingsGoal(_: FormState, f: FormData) {
@@ -451,6 +451,7 @@ export async function updateTransaction(id: number, _: FormState, f: FormData) {
   const date = str(f, 'date');
   const result = await run(`/finance/transactions/${id}`, 'PATCH', {
     category: str(f, 'category'), amount: num(f, 'amount'), date,
+    todayAt: str(f, 'todayAt'),
     description: String(f.get('description') ?? '').trim() || null,
     tourId: num(f, 'tourId'),
   }, '/dashboard/finance');

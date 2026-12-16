@@ -933,21 +933,39 @@ export class FinanceService extends CrudService<Transaction> {
 
   createTransaction(data: CreateTransactionDto, createdById: number, createdBy: string) {
     this.validateTransactionAmount(data.type, data.amount);
-    return this.repo.save(this.repo.create({ ...data, createdById, createdBy }));
+    const todayAt = data.todayAt?.trim() || null;
+    this.validateTransactionTodayAt(data.type, todayAt ?? undefined);
+    return this.repo.save(this.repo.create({ ...data, todayAt, createdById, createdBy }));
   }
 
   async updateTransaction(id: number, data: UpdateTransactionDto) {
     const transaction = await this.findOne(id);
+    const type = data.type ?? transaction.type;
+    const todayAt = data.todayAt === undefined
+      ? transaction.todayAt
+      : data.todayAt?.trim() || null;
     this.validateTransactionAmount(
-      data.type ?? transaction.type,
+      type,
       data.amount ?? transaction.amount,
     );
-    return this.repo.save(this.repo.merge(transaction, data));
+    this.validateTransactionTodayAt(type, todayAt ?? undefined);
+    return this.repo.save(
+      this.repo.merge(transaction, {
+        ...data,
+        ...(data.todayAt !== undefined ? { todayAt } : {}),
+      }),
+    );
   }
 
   private validateTransactionAmount(type: TxType, amount: number) {
     if (type === TxType.Income && amount === 0) {
       throw new BadRequestException('Income amount must be greater than zero');
+    }
+  }
+
+  private validateTransactionTodayAt(type: TxType, todayAt?: string) {
+    if (type === TxType.Expense && !todayAt) {
+      throw new BadRequestException('Today at is required for expenses');
     }
   }
 

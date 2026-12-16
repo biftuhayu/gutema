@@ -13,12 +13,13 @@ import {
 } from 'react';
 import { EditDialogContext } from './EditDialogContext';
 import type { FormState } from '@app/types';
+import { NavigationIcon } from './NavigationIcon';
 
 export function EditButton({
   title = 'Edit item',
   eyebrow = 'EDIT',
   dialogClassName,
-  buttonLabel = 'Edit',
+  buttonLabel = '',
   buttonClassName = 'link action-link',
   buttonIcon,
   buttonAriaLabel,
@@ -37,6 +38,8 @@ export function EditButton({
   const dialogId = useId();
   const router = useRouter();
   const closeDialog = useCallback(() => dialogRef.current?.close(), []);
+  const accessibleLabel =
+    buttonAriaLabel ?? (buttonLabel ? undefined : title || 'Edit item');
   const returnToPage = useCallback(() => {
     closeDialog();
     router.refresh();
@@ -47,8 +50,8 @@ export function EditButton({
       <button
         className={buttonClassName}
         type="button"
-        aria-label={buttonAriaLabel}
-        title={buttonAriaLabel}
+        aria-label={accessibleLabel}
+        title={accessibleLabel}
         onClick={(event) => {
           if (event.currentTarget.closest('summary')) {
             event.preventDefault();
@@ -57,7 +60,7 @@ export function EditButton({
           dialogRef.current?.showModal();
         }}
       >
-        {buttonIcon}
+        {buttonIcon ?? (buttonLabel ? null : <NavigationIcon name="edit" />)}
         {buttonLabel}
       </button>
       <dialog
@@ -100,11 +103,9 @@ export function EditButton({
 export function DeleteButton({
   action,
   what = 'this item',
-  buttonIcon,
 }: {
   action: (prev: FormState, data: FormData) => Promise<FormState>;
   what?: string;
-  buttonIcon?: ReactNode;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const dialogId = useId();
@@ -129,10 +130,11 @@ export function DeleteButton({
       <button
         className="link danger action-link action-link-danger"
         type="button"
+        aria-label={`Delete ${what}`}
+        title={`Delete ${what}`}
         onClick={() => dialogRef.current?.showModal()}
       >
-        {buttonIcon}
-        Delete
+        <NavigationIcon name="trash" />
       </button>
       <dialog
         ref={dialogRef}

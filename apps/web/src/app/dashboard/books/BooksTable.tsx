@@ -204,7 +204,7 @@ export function BooksTable({ books, canManage }: { books: Book[]; canManage: boo
                     {canManage && (
                       <td className="phone-book-actions-cell">
                         <div className="phone-book-actions" role="group" aria-label={`${book.title} actions`}>
-                          <EditButton title={`Edit ${book.title}`} buttonLabel="Edit" buttonClassName="link">
+                          <EditButton title={`Edit ${book.title}`} buttonClassName="link">
                             <ActionForm
                               action={updateBook.bind(null, book.id)}
                               submit="Save changes"

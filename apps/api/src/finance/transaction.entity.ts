@@ -13,6 +13,7 @@ export class Transaction {
   @Column({ type: 'decimal', precision: 12, scale: 2, transformer: decimal }) amount: number;
   @Column({ type: 'varchar', nullable: true }) description: string | null;
   @Column({ type: 'date' }) date: string;
+  @Column({ type: 'varchar', length: 160, nullable: true }) todayAt: string | null;
   @Column({ type: 'int', nullable: true }) tourId: number | null;
   @ManyToOne(() => Tour, (t) => t.transactions, { nullable: true, onDelete: 'SET NULL' })
   @JoinColumn({ name: 'tourId' })

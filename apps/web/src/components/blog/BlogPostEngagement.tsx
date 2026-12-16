@@ -78,7 +78,6 @@ export function BlogPostEngagement({
                             title="Edit comment"
                             eyebrow="COMMENT"
                             dialogClassName="blog-comment-edit-dialog"
-                            buttonLabel="Edit"
                             buttonClassName="blog-comment-edit-button"
                           >
                             <ActionForm

@@ -44,22 +44,6 @@ function DnsEditIcon() {
   );
 }
 
-function DnsDeleteIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.9"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5" />
-    </svg>
-  );
-}
-
 function DnsAddressFields({
   record,
   category,
@@ -467,7 +451,6 @@ function AccountRowActions({
       <DeleteButton
         action={deleteAction.bind(null, record.id)}
         what={`${typeLabel} "${record.name}"`}
-        buttonIcon={<DnsDeleteIcon />}
       />
     </div>
   );

@@ -395,6 +395,9 @@ export default async function FinancePage({
   const sortedDailyExpenses = [...dailyExpenses].sort(
     (expenseA, expenseB) => Number(expenseB.amount) - Number(expenseA.amount),
   );
+  const todayAtDefaultValue =
+    sortedDailyExpenses.find((expense) => Boolean(expense.todayAt?.trim()))
+      ?.todayAt?.trim() ?? "";
   const daysInMonth = Number(monthEnd.slice(-2));
   const firstWeekday = new Date(`${monthStart}T12:00:00`).getDay();
   const calendarOffsetDays = Array.from(
@@ -780,7 +783,10 @@ export default async function FinancePage({
               </div>
               <div className="spending-snapshot-actions">
                 <GraphExpandButton viewName="spending snapshot" />
-                <ExpenseQuickEntryDialog date={selectedDate} />
+                <ExpenseQuickEntryDialog
+                  date={selectedDate}
+                  todayAtDefaultValue={todayAtDefaultValue}
+                />
               </div>
             </div>
             <div className="summary-metrics">
@@ -1113,22 +1119,34 @@ export default async function FinancePage({
             <div className="scroll">
               <table className="expense-table">
                 <colgroup>
+                  <col className="expense-today-at-column" />
                   <col className="expense-rank-column" />
                   <col className="expense-name-column" />
                   <col className="expense-amount-column" />
+                  <col className="expense-note-column" />
                   <col className="expense-manage-column" />
                 </colgroup>
                 <thead>
                   <tr>
+                    <th scope="col">Today at</th>
                     <th className="expense-rank-heading">Rank</th>
                     <th>Expense</th>
                     <th className="num">Amount</th>
+                    <th>Note</th>
                     <th className="actions-heading">Manage</th>
                   </tr>
                 </thead>
                 <tbody>
                   {sortedDailyExpenses.map((expense, index) => (
                     <tr key={expense.id}>
+                      {index === 0 && (
+                        <td
+                          className="expense-today-at-cell"
+                          rowSpan={sortedDailyExpenses.length}
+                        >
+                          {todayAtDefaultValue || "—"}
+                        </td>
+                      )}
                       <td className="expense-rank-cell">
                         <span className="expense-rank">{index + 1}</span>
                       </td>
@@ -1138,17 +1156,12 @@ export default async function FinancePage({
                             ({ value }) => value === expense.category,
                           )?.label ?? expense.category}
                         </span>
-                        {expense.description && (
-                          <span className="expense-note">
-                            {expense.description}
-                          </span>
-                        )}
-                        <span className="expense-mobile-meta">
-                          {dateLabel(expense.date)}
-                        </span>
                       </td>
                       <td className="num expense-amount">
                         −{money(expense.amount)}
+                      </td>
+                      <td className="expense-note-cell">
+                        {expense.description || "—"}
                       </td>
                       <td>
                         <div className="expense-actions">
@@ -1230,6 +1243,23 @@ export default async function FinancePage({
                                     required
                                   />
                                 </label>
+                                <label>
+                                  <span>
+                                    Today at
+                                    <span className="required-field-marker" aria-hidden="true">
+                                      *
+                                    </span>
+                                  </span>
+                                  <input
+                                    name="todayAt"
+                                    type="text"
+                                    maxLength={160}
+                                    defaultValue={
+                                      expense.todayAt?.trim() || todayAtDefaultValue
+                                    }
+                                    required
+                                  />
+                                </label>
                               </div>
                               <div className="expense-edit-secondary">
                                 <label>
@@ -1249,14 +1279,6 @@ export default async function FinancePage({
                               key={`delete-expense-${expense.id}`}
                               action={deleteTransaction.bind(null, expense.id)}
                               what="this expense"
-                              buttonIcon={(
-                                <svg key={`delete-expense-icon-${expense.id}`} aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                                  <path d="M3 6h18" />
-                                  <path d="M8 6V4h8v2" />
-                                  <path d="M19 6l-1 14H6L5 6" />
-                                  <path d="M10 11v5M14 11v5" />
-                                </svg>
-                              )}
                             />
                           )}
                         </div>
@@ -1267,8 +1289,10 @@ export default async function FinancePage({
                 <tfoot>
                   <tr>
                     <th />
+                    <th />
                     <th>Daily total</th>
-                    <th className="num">{money(dayTotal)}</th>
+                    <th className="num expense-total-amount">{money(dayTotal)}</th>
+                    <th />
                     <th />
                   </tr>
                 </tfoot>
@@ -1422,14 +1446,6 @@ export default async function FinancePage({
                                           income.id,
                                         )}
                                         what={`income "${income.category}"`}
-                                        buttonIcon={(
-                                          <svg key={`delete-income-icon-${income.id}`} aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                                            <path d="M3 6h18" />
-                                            <path d="M8 6V4h8v2" />
-                                            <path d="M19 6l-1 14H6L5 6" />
-                                            <path d="M10 11v5M14 11v5" />
-                                          </svg>
-                                        )}
                                       />
                                     )}
                                   </div>

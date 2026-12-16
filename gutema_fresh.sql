@@ -1778,6 +1778,7 @@ CREATE TABLE `transactions` (
   `amount` decimal(12,2) NOT NULL,
   `description` varchar(255) DEFAULT NULL,
   `date` date NOT NULL,
+  `todayAt` varchar(160) DEFAULT NULL,
   `tourId` int(11) DEFAULT NULL,
   `createdById` int(11) DEFAULT NULL,
   `createdBy` varchar(255) NOT NULL DEFAULT '',

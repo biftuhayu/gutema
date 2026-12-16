@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { SecurityAuditEvent } from "@app/types";
+import { NavigationIcon } from "./NavigationIcon";
 
 type LogCategory = "security" | "system" | "activity";
 type PendingDeletion =
@@ -295,9 +296,7 @@ export function LogManagementTabs({ canView }: { canView: boolean }) {
               })
             }
           >
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M4 7h16M10 11v6M14 11v6M6 7l1 14h10l1-14M9 7V4h6v3" />
-            </svg>
+            <NavigationIcon name="trash" />
             {clearing ? "Clearing..." : "Clear group"}
           </button>
           <form
@@ -416,9 +415,7 @@ export function LogManagementTabs({ canView }: { canView: boolean }) {
                     {deletingId === event.id ? (
                       <span className="log-management-delete-loading" aria-hidden="true" />
                     ) : (
-                      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <path d="M4 7h16M10 11v6M14 11v6M6 7l1 14h10l1-14M9 7V4h6v3" />
-                      </svg>
+                      <NavigationIcon name="trash" />
                     )}
                   </button>
                 </div>
@@ -486,9 +483,7 @@ export function LogManagementTabs({ canView }: { canView: boolean }) {
                 type="button"
                 onClick={() => void confirmDeletion()}
               >
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M4 7h16M10 11v6M14 11v6M6 7l1 14h10l1-14M9 7V4h6v3" />
-                </svg>
+                <NavigationIcon name="trash" />
                 {pendingDeletion.kind === "event" ? "Delete event" : "Clear logs"}
               </button>
             </div>

@@ -27,14 +27,6 @@ function BusinessEditIcon() {
   );
 }
 
-function BusinessDeleteIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5" />
-    </svg>
-  );
-}
-
 function formatDate(value: string) {
   const [year, month, day] = value.slice(0, 10).split("-").map(Number);
   return new Intl.DateTimeFormat("en-US", {
@@ -487,7 +479,6 @@ export function BusinessSection({
                                 initiative.id,
                               )}
                               what={`business "${initiative.title}"`}
-                              buttonIcon={<BusinessDeleteIcon />}
                             />
                           )}
                         </div>

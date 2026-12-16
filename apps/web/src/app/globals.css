@@ -604,9 +604,6 @@ textarea { min-height: 7rem; resize: vertical; }
 .clear-filter { display: inline-flex; min-height: 2.4rem; align-items: center; justify-content: center; padding: .35rem .85rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--primary); font-size: .9rem; font-weight: 600; text-decoration: none; }
 .clear-filter:hover { border-color: var(--primary); background: var(--surface); }
 .expense-category { display: block; color: var(--ink); font-size: .95rem; font-weight: 750; }
-.expense-note, .expense-mobile-meta { display: block; color: var(--muted); font-size: .85rem; }
-.expense-note { margin-top: .15rem; }
-.expense-mobile-meta { margin-top: .25rem; }
 @media (max-width: 760px) {
   .history-heading { align-items: stretch; flex-direction: column; gap: 1rem; }
   .expense-history-panel .history-heading { grid-template-columns: 1fr; }
@@ -1013,6 +1010,7 @@ textarea { min-height: 7rem; resize: vertical; }
 .expense-edit-dialog .profile-dialog-close:hover { background: color-mix(in srgb, var(--primary) 12%, var(--surface)); transform: rotate(4deg); }
 .expense-edit-form { gap: .85rem; }
 .expense-edit-details, .expense-edit-secondary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: .75rem; }
+.expense-edit-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .expense-edit-details > *, .expense-edit-secondary > * { min-width: 0; }
 .expense-edit-details label, .expense-edit-secondary label, .expense-edit-secondary .current-password-field { gap: .35rem; color: var(--ink); font-size: .88rem; font-weight: 600; }
 .expense-edit-details input, .expense-edit-details select, .expense-edit-secondary input, .expense-edit-secondary textarea { min-height: 2.75rem; border-color: color-mix(in srgb, var(--primary) 18%, var(--line)); background: var(--surface); transition: border-color .15s, box-shadow .15s; }
@@ -1041,6 +1039,7 @@ textarea { min-height: 7rem; resize: vertical; }
 .expense-quick-entry-form > .expense-category-field { grid-column: 1; }
 .expense-quick-entry-form > .expense-amount-field { grid-column: 2; }
 .expense-quick-entry-form > .expense-date-field { grid-column: 1; }
+.expense-quick-entry-form > .expense-today-at-field { grid-column: 2; }
 .expense-quick-entry-form > .expense-note-field { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr); }
 .expense-quick-entry-form > .btn { grid-column: 2; justify-self: end; align-self: end; min-height: 2.75rem; }
 .social-expense-form { display: grid; gap: .75rem; }
@@ -1669,7 +1668,7 @@ textarea { min-height: 7rem; resize: vertical; }
 .log-management-delete-button:focus-visible { outline: 2px solid color-mix(in srgb, var(--bad) 45%, var(--surface)); outline-offset: 2px; }
 .log-management-delete-loading { width: 1rem; height: 1rem; border: 2px solid color-mix(in srgb, var(--bad) 25%, transparent); border-top-color: var(--bad); border-radius: 50%; animation: log-management-spin .7s linear infinite; }
 @keyframes log-management-spin { to { transform: rotate(360deg); } }
-.log-management-confirm-dialog { width: min(28rem, calc(100% - 2rem)); max-width: none; padding: 1.5rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); color: var(--ink); text-align: center; box-shadow: 0 24px 70px rgb(22 36 43 / 25%); }
+.log-management-confirm-dialog { position: fixed; inset: 0; width: min(28rem, calc(100% - 2rem)); max-width: none; margin: auto; padding: 1.5rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); color: var(--ink); text-align: center; box-shadow: 0 24px 70px rgb(22 36 43 / 25%); }
 .log-management-confirm-dialog::backdrop { background: rgb(16 24 32 / 52%); backdrop-filter: blur(3px); }
 .log-management-confirm-icon { display: grid; width: 3.25rem; height: 3.25rem; margin: 0 auto .8rem; place-items: center; border: 1px solid color-mix(in srgb, var(--bad) 24%, var(--line)); border-radius: 50%; background: color-mix(in srgb, var(--bad) 9%, var(--surface)); color: var(--bad); }
 .log-management-confirm-icon svg { width: 1.55rem; height: 1.55rem; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -1880,6 +1879,7 @@ textarea { min-height: 7rem; resize: vertical; }
   .expense-quick-entry-form > .expense-category-field,
   .expense-quick-entry-form > .expense-amount-field,
   .expense-quick-entry-form > .expense-date-field,
+  .expense-quick-entry-form > .expense-today-at-field,
   .expense-quick-entry-form > .expense-note-field,
   .expense-quick-entry-form > .btn { grid-column: 1; }
   .social-expense-fields { grid-template-columns: minmax(0, 1fr); }
@@ -2372,32 +2372,35 @@ textarea { min-height: 7rem; resize: vertical; }
 .expense-category-metrics span { color: var(--muted); font-size: .72rem; }
 .empty-state { display: grid; justify-items: center; gap: .5rem; padding: 2.5rem 1rem; border: 1px dashed var(--line); border-radius: var(--radius); text-align: center; }
 .empty-state p { margin: 0; color: var(--muted); }
-.expense-table { width: 100%; min-width: 44rem; table-layout: fixed; border: 1px solid var(--line); border-collapse: separate; border-spacing: 0; border-radius: .8rem; background: var(--surface); overflow: hidden; }
+.expense-table { width: 100%; min-width: 52rem; table-layout: fixed; border: 1px solid var(--line); border-collapse: separate; border-spacing: 0; border-radius: .8rem; background: var(--surface); overflow: hidden; }
 .expense-table .expense-rank-column { width: 8%; }
-.expense-table .expense-name-column { width: 40%; }
-.expense-table .expense-amount-column { width: 20%; }
-.expense-table .expense-manage-column { width: 32%; }
+.expense-table .expense-today-at-column { width: 14%; }
+.expense-table .expense-name-column { width: 25%; }
+.expense-table .expense-amount-column { width: 19%; }
+.expense-table .expense-note-column { width: 20%; }
+.expense-table .expense-manage-column { width: 14%; }
 .expense-table thead th { padding: .8rem .75rem; border-bottom: 2px solid color-mix(in srgb, var(--primary) 24%, var(--line)); background: color-mix(in srgb, var(--primary) 6%, var(--surface)); color: var(--primary); font-size: .78rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
 .expense-table th:not(:last-child), .expense-table td:not(:last-child) { border-right: 1px solid color-mix(in srgb, var(--line) 78%, transparent); }
-.expense-table thead th:nth-child(3), .expense-table tbody td:nth-child(3), .expense-table tfoot th:nth-child(3) { text-align: center; }
-.expense-table thead .actions-heading { text-align: left; }
+.expense-table .num { text-align: center; }
+.expense-table thead .actions-heading { text-align: center; }
 .expense-table th, .expense-table td { padding: .85rem .75rem; }
 .expense-table .expense-rank-heading { text-align: center; }
 .expense-table .expense-rank-cell { text-align: center; }
+.expense-table .expense-today-at-cell { color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; text-align: center; vertical-align: middle; white-space: normal; }
+.expense-table .expense-note-cell { color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; white-space: pre-wrap; }
 .expense-rank { display: inline-grid; width: 2.1rem; height: 2.1rem; place-items: center; border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--line)); border-radius: 50%; background: color-mix(in srgb, var(--primary) 8%, var(--surface)); color: var(--primary); font-size: .82rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .expense-table tbody td { border-bottom: 1px solid var(--line); }
 .expense-table tbody tr:nth-child(even) { background: color-mix(in srgb, var(--primary) 2.5%, var(--surface)); }
 .expense-table tbody tr:last-child td { border-bottom: 0; }
 .expense-table tbody td:last-child { background: color-mix(in srgb, var(--primary) 2%, var(--surface)); }
-.expense-table .expense-actions { min-height: 3.5rem; }
-.expense-table .expense-actions { justify-content: flex-start; }
+.expense-table .expense-actions { min-height: 3.5rem; justify-content: center; }
 .expense-table tbody tr:hover { background: color-mix(in srgb, var(--primary) 6%, var(--surface)); }
 .expense-table tbody tr:hover td:last-child { background: color-mix(in srgb, var(--primary) 9%, var(--surface)); }
 .expense-amount { color: var(--bad); font-weight: 600; }
 .expense-table tfoot { background: color-mix(in srgb, var(--primary) 7%, var(--surface)); }
 .expense-table tfoot tr { border-top: 2px solid color-mix(in srgb, var(--primary) 24%, var(--line)); }
 .expense-table tfoot th { padding-top: 1rem; padding-bottom: 1rem; color: var(--ink); font-size: 1rem; font-weight: 800; }
-.expense-table tfoot th:nth-child(3) { color: var(--primary); font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.expense-table .expense-total-amount { color: var(--primary); font-size: 1.05rem; font-variant-numeric: tabular-nums; }
 .muted-cell { color: var(--muted); }
 .income-panel summary { cursor: pointer; }
 .income-section-tabs { min-width: 0; }

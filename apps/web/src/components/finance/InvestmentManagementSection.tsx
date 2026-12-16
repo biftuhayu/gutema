@@ -108,17 +108,6 @@ function EditIcon() {
   );
 }
 
-function DeleteIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M4 7h16" />
-      <path d="M9 7V4h6v3" />
-      <path d="M6.5 7l1 13h9l1-13" />
-      <path d="M10 11v5M14 11v5" />
-    </svg>
-  );
-}
-
 function RequiredFieldName({ children }: { children: ReactNode }) {
   return (
     <span className="investment-field-label">
@@ -137,7 +126,7 @@ function DeleteAction({
   action: (state: import("@app/types").FormState, data: FormData) => Promise<import("@app/types").FormState>;
   what: string;
 }) {
-  return isAdmin ? <DeleteButton action={action} what={what} buttonIcon={<DeleteIcon />} /> : null;
+  return isAdmin ? <DeleteButton action={action} what={what} /> : null;
 }
 
 function MaximizableCard({

@@ -179,6 +179,7 @@ export type Transaction = {
   amount: number;
   description: string | null;
   date: string;
+  todayAt: string | null;
   tourId: number | null;
   tour: Tour | null;
   createdBy: string;
