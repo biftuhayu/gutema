@@ -111,6 +111,12 @@ export class AuthController {
   @Post('logout')
   async logout(@Req() req: any) {
     await this.security.revokeSession(req.user.sessionId, req.user.id);
+    await this.audit.record('auth.logout', {
+      actorUserId: req.user.id,
+      targetUserId: req.user.id,
+      ipAddress: this.sourceIp(req),
+      sessionId: req.user.sessionId,
+    });
     return { ok: true };
   }
 

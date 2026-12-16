@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import type { EdirName, ResourceLocation, Role, User } from "@app/types";
 import { ResourceLocationSettings } from "./ResourceLocationSettings";
 import { EdirSavingSettings } from "../tours/EdirSavingSettings";
 import { CollapsibleSideNav } from "./CollapsibleSideNav";
+import { LogManagementTabs } from "./LogManagementTabs";
 import { NavigationIcon } from "./NavigationIcon";
 import {
   isBodyFontFamily,
@@ -108,7 +110,7 @@ export function DashboardSettings({
   return (
     <div className="settings-layout">
       <CollapsibleSideNav className="settings-sidenav" title="Settings" ariaLabel="Settings">
-        <a href="#account-management"><NavigationIcon name="users" /><span className="finance-sidenav-label">Account management</span></a>
+        <Link href="/dashboard/users"><NavigationIcon name="users" /><span className="finance-sidenav-label">Account management</span></Link>
         <a href="#attachments"><NavigationIcon name="resources" /><span className="finance-sidenav-label">Inventory</span></a>
         <a href="#log-management"><NavigationIcon name="blog" /><span className="finance-sidenav-label">Log management</span></a>
         <a href="#social-management"><NavigationIcon name="social" /><span className="finance-sidenav-label">Social management</span></a>
@@ -128,10 +130,8 @@ export function DashboardSettings({
         >
           <div>
             <h2 id="log-management-heading">Log management</h2>
-            <p className="meta">
-              Log management settings will be available here.
-            </p>
           </div>
+          <LogManagementTabs canView={role === "admin"} />
         </section>
 
         <section

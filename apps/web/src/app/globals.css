@@ -692,7 +692,6 @@ textarea { min-height: 7rem; resize: vertical; }
 .data-export-hint, .data-export-panel .error { margin: .2rem .4rem .3rem; font-size: .8rem; }
 .dashboard-export-toolbar, .asanti-table-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .8rem; }
 .dashboard-export-toolbar { margin: 0 0 1rem; }
-.settings-export-toolbar { justify-content: flex-end; }
 .users-export-toolbar { justify-content: flex-end; }
 .asanti-table-toolbar { margin-bottom: 1rem; }
 .asanti-table-toolbar .asanti-search { margin: 0; }
@@ -1622,6 +1621,82 @@ textarea { min-height: 7rem; resize: vertical; }
 .mfa-recovery-codes li { padding: .45rem .6rem; border: 1px solid var(--line); border-radius: .55rem; background: var(--surface); text-align: center; }
 .security-audit-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
 .security-audit-heading h2, .security-audit-heading p { margin: 0; }
+.log-management-content { display: grid; gap: 1rem; min-width: 0; }
+.log-management-overview { display: flex; align-items: center; gap: 1rem; padding: 1.15rem; border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--line)); border-radius: 1rem; background: linear-gradient(120deg, color-mix(in srgb, var(--primary) 8%, var(--surface)), var(--surface) 72%); box-shadow: 0 5px 18px rgb(22 36 43 / 4%); }
+.log-management-overview-icon { display: grid; width: 3rem; height: 3rem; flex: 0 0 auto; place-items: center; border: 1px solid color-mix(in srgb, var(--primary) 20%, var(--line)); border-radius: .9rem; background: color-mix(in srgb, var(--primary) 11%, var(--surface)); color: var(--primary); }
+.log-management-overview-icon svg { width: 1.45rem; height: 1.45rem; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.log-management-overview-copy { display: grid; gap: .2rem; min-width: 0; }
+.log-management-overview-copy h3, .log-management-overview-copy p { margin: 0; }
+.log-management-overview-copy h3 { font-size: 1.15rem; }
+.log-management-overview-copy p { color: var(--muted); font-size: .88rem; }
+.log-management-eyebrow { color: var(--primary); font-size: .68rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.log-management-count { flex: 0 0 auto; margin-left: auto; padding: .4rem .7rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted); font-size: .78rem; font-weight: 700; }
+.log-management-controls { display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .75rem; border: 1px solid var(--line); border-radius: .9rem; background: color-mix(in srgb, var(--surface) 82%, var(--bg)); }
+.log-management-tabs { display: flex; flex: 0 0 auto; flex-wrap: wrap; gap: .25rem; padding: .25rem; border: 1px solid var(--line); border-radius: .75rem; background: color-mix(in srgb, var(--primary) 3%, var(--surface)); }
+.log-management-tabs button { min-height: 2.45rem; padding: .5rem .85rem; border: 1px solid transparent; border-radius: .55rem; background: transparent; color: var(--muted); font: inherit; font-size: .88rem; font-weight: 650; cursor: pointer; transition: background .16s ease, color .16s ease, box-shadow .16s ease; }
+.log-management-tabs button:hover, .log-management-tabs button:focus-visible { color: var(--primary); }
+.log-management-tabs button[aria-selected='true'] { border-color: color-mix(in srgb, var(--primary) 20%, var(--line)); background: var(--surface); color: var(--primary); box-shadow: 0 2px 8px rgb(22 36 43 / 8%); }
+.log-management-actions { display: flex; min-width: 0; align-items: center; justify-content: flex-end; gap: .5rem; }
+.log-management-search { display: flex; width: min(100%, 28rem); align-items: center; gap: .4rem; padding: .25rem; border: 1px solid var(--line); border-radius: .7rem; background: var(--surface); }
+.log-management-search:focus-within { border-color: color-mix(in srgb, var(--primary) 55%, var(--line)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 11%, transparent); }
+.log-management-search label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+.log-management-search input { width: 100%; min-width: 6rem; padding: .55rem .6rem; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: .84rem; }
+.log-management-search input:focus { box-shadow: none; }
+.log-management-search .btn { display: inline-flex; min-height: 2.35rem; flex: 0 0 auto; align-items: center; gap: .35rem; padding: .45rem .7rem; font-size: .82rem; }
+.log-management-search .btn svg { width: 1rem; height: 1rem; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.log-management-clear-button { display: inline-flex; min-height: 2.35rem; align-items: center; gap: .35rem; padding: .45rem .65rem; border: 1px solid color-mix(in srgb, var(--bad) 22%, var(--line)); border-radius: .6rem; color: var(--bad); font-size: .82rem; }
+.log-management-clear-button:hover:not(:disabled) { border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); background: color-mix(in srgb, var(--bad) 7%, var(--surface)); }
+.log-management-clear-button svg { width: 1rem; height: 1rem; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.log-management-event-list { display: grid; gap: .65rem; max-height: 34rem; overflow: auto; margin: 0; padding: .1rem .15rem .1rem 0; list-style: none; }
+.log-management-event-list li { display: flex; align-items: flex-start; gap: .75rem; padding: .9rem 1rem; border: 1px solid var(--line); border-radius: .85rem; background: var(--surface); box-shadow: 0 2px 8px rgb(22 36 43 / 3%); transition: border-color .16s ease, transform .16s ease, box-shadow .16s ease; }
+.log-management-event-list li:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--primary) 28%, var(--line)); box-shadow: 0 6px 16px rgb(22 36 43 / 7%); }
+.log-management-event-indicator { width: .55rem; height: .55rem; flex: 0 0 auto; margin-top: .42rem; border-radius: 50%; background: var(--muted); box-shadow: 0 0 0 4px color-mix(in srgb, var(--muted) 12%, transparent); }
+.log-management-event-indicator.is-success { background: #198754; box-shadow: 0 0 0 4px rgb(25 135 84 / 12%); }
+.log-management-event-indicator.is-warning { background: #c47b0b; box-shadow: 0 0 0 4px rgb(196 123 11 / 13%); }
+.log-management-event-body { display: grid; flex: 1; gap: .3rem; min-width: 0; }
+.log-management-event-heading { display: flex; align-items: center; gap: .55rem; }
+.log-management-event-heading strong { color: var(--ink); font-size: .92rem; text-transform: capitalize; }
+.log-management-event-badge { padding: .17rem .48rem; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--muted); font-size: .65rem; font-weight: 750; letter-spacing: .03em; text-transform: uppercase; }
+.log-management-event-badge.is-success { border-color: rgb(25 135 84 / 20%); background: rgb(25 135 84 / 7%); color: #167447; }
+.log-management-event-badge.is-warning { border-color: rgb(196 123 11 / 22%); background: rgb(196 123 11 / 8%); color: #9a5e06; }
+.log-management-event-description { overflow-wrap: anywhere; color: var(--muted); font-size: .82rem; }
+.log-management-event-meta { display: flex; flex-wrap: wrap; gap: .35rem .85rem; margin-top: .15rem; color: var(--muted); font-size: .75rem; }
+.log-management-event-actions { display: flex; flex: 0 0 auto; align-items: center; gap: .6rem; }
+.log-management-event-time { flex: 0 0 auto; padding-top: .1rem; color: var(--muted); font-size: .76rem; font-variant-numeric: tabular-nums; }
+.log-management-delete-button { display: grid; width: 2.1rem; height: 2.1rem; flex: 0 0 auto; place-items: center; border: 1px solid transparent; border-radius: .6rem; background: transparent; color: var(--muted); cursor: pointer; transition: background .16s ease, color .16s ease, border-color .16s ease; }
+.log-management-delete-button svg { width: 1rem; height: 1rem; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.log-management-delete-button:hover:not(:disabled), .log-management-delete-button:focus-visible { border-color: color-mix(in srgb, var(--bad) 25%, var(--line)); background: color-mix(in srgb, var(--bad) 8%, var(--surface)); color: var(--bad); }
+.log-management-delete-button:focus-visible { outline: 2px solid color-mix(in srgb, var(--bad) 45%, var(--surface)); outline-offset: 2px; }
+.log-management-delete-loading { width: 1rem; height: 1rem; border: 2px solid color-mix(in srgb, var(--bad) 25%, transparent); border-top-color: var(--bad); border-radius: 50%; animation: log-management-spin .7s linear infinite; }
+@keyframes log-management-spin { to { transform: rotate(360deg); } }
+.log-management-confirm-dialog { width: min(28rem, calc(100% - 2rem)); max-width: none; padding: 1.5rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); color: var(--ink); text-align: center; box-shadow: 0 24px 70px rgb(22 36 43 / 25%); }
+.log-management-confirm-dialog::backdrop { background: rgb(16 24 32 / 52%); backdrop-filter: blur(3px); }
+.log-management-confirm-icon { display: grid; width: 3.25rem; height: 3.25rem; margin: 0 auto .8rem; place-items: center; border: 1px solid color-mix(in srgb, var(--bad) 24%, var(--line)); border-radius: 50%; background: color-mix(in srgb, var(--bad) 9%, var(--surface)); color: var(--bad); }
+.log-management-confirm-icon svg { width: 1.55rem; height: 1.55rem; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.log-management-confirm-dialog h3 { margin: 0; font-size: 1.15rem; }
+.log-management-confirm-dialog > p { margin: .55rem 0 1.25rem; color: var(--muted); font-size: .9rem; line-height: 1.5; }
+.log-management-confirm-actions { display: flex; justify-content: center; gap: .65rem; }
+.log-management-confirm-actions .btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; }
+.log-management-confirm-actions .btn-danger svg { width: 1rem; height: 1rem; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.log-management-empty { display: grid; justify-items: center; gap: .35rem; padding: 2.25rem 1rem; border: 1px dashed color-mix(in srgb, var(--primary) 28%, var(--line)); border-radius: .9rem; background: color-mix(in srgb, var(--primary) 3%, var(--surface)); text-align: center; }
+.log-management-empty-icon { width: 2rem; height: 2rem; margin-bottom: .2rem; stroke: var(--primary); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.log-management-empty strong { color: var(--ink); }
+.log-management-empty p { margin: 0; color: var(--muted); font-size: .85rem; }
+@media (max-width: 900px) {
+  .log-management-controls { align-items: stretch; flex-direction: column; }
+  .log-management-actions { justify-content: flex-start; }
+  .log-management-search { flex: 1; }
+}
+@media (max-width: 600px) {
+  .log-management-overview { align-items: flex-start; flex-wrap: wrap; padding: .9rem; }
+  .log-management-overview-icon { width: 2.6rem; height: 2.6rem; }
+  .log-management-count { align-self: flex-start; }
+  .log-management-actions { flex-wrap: wrap; }
+  .log-management-search { width: 100%; flex-basis: 100%; }
+  .log-management-event-list li { flex-wrap: wrap; padding: .75rem; }
+  .log-management-event-actions { width: 100%; justify-content: space-between; padding-left: 1.3rem; }
+  .log-management-event-time { width: auto; }
+}
 .security-audit-list { display: grid; gap: .5rem; max-height: 32rem; overflow: auto; margin: 1rem 0 0; padding: 0; list-style: none; }
 .security-audit-list li { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: .75rem; border: 1px solid var(--line); border-radius: .7rem; background: var(--bg); }
 .security-audit-list li > div { display: grid; gap: .25rem; min-width: 0; }

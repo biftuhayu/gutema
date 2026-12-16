@@ -165,12 +165,7 @@ export class AuthService {
       });
       return { ...challenge, mfaSetupRequired: true, ...setup };
     }
-    await this.audit.record('auth.login_succeeded', {
-      actorUserId: user.id,
-      targetUserId: user.id,
-      ipAddress,
-    });
-    return this.issueAccessToken(user);
+    return this.issueAccessToken(user, ipAddress);
   }
 
   async createLoginCaptcha() {
@@ -254,13 +249,7 @@ export class AuthService {
     await this.mfa.consumeChallenge(challenge);
     const user = await this.users.findOne(challenge.userId);
     if (!user.active) throw new UnauthorizedException('This account is disabled.');
-    await this.audit.record('auth.login_succeeded', {
-      actorUserId: user.id,
-      targetUserId: user.id,
-      ipAddress,
-      details: 'Authenticator verified',
-    });
-    return this.issueAccessToken(user);
+    return this.issueAccessToken(user, ipAddress, 'Authenticator verified');
   }
 
   async getMfaSetup(challengeToken: string) {
@@ -291,7 +280,11 @@ export class AuthService {
       targetUserId: user.id,
       ipAddress,
     });
-    const login = await this.issueAccessToken(user);
+    const login = await this.issueAccessToken(
+      user,
+      ipAddress,
+      'Authenticator enrollment completed',
+    );
     return { ...login, recoveryCodes: result.recoveryCodes };
   }
 
@@ -436,7 +429,7 @@ export class AuthService {
     name: string;
     role: string;
     mustChangePassword: boolean;
-  }) {
+  }, ipAddress: string, details?: string) {
     const sessionId = randomUUID();
     const accessToken = await this.jwt.signAsync({
       sub: user.id,
@@ -449,6 +442,13 @@ export class AuthService {
       throw new Error('Unable to determine the access token expiration.');
     }
     await this.security.createSession(sessionId, user.id, new Date(tokenPayload.exp * 1000));
+    await this.audit.record('auth.login_succeeded', {
+      actorUserId: user.id,
+      targetUserId: user.id,
+      ipAddress,
+      sessionId,
+      details,
+    });
     return {
       accessToken,
       passwordChangeRequired: user.mustChangePassword,

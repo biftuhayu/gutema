@@ -416,6 +416,7 @@ export type SecurityAuditEvent = {
   ipHash: string | null;
   details: string | null;
   createdAt: string;
+  sessionDurationMinutes?: number | null;
 };
 
 export type FormState = { error?: string; ok?: boolean } | undefined;
