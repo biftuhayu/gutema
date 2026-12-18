@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { isEmail } from 'class-validator';
 import {
   DNS_ADDRESS_CATEGORIES,
   DNS_ADDRESS_STATUSES,
@@ -46,6 +47,7 @@ export class DnsAddressService {
         'adminUrl',
         'expiryDate',
         'status',
+        'sortOrder',
         'links',
         'purpose',
         'dnsDetails',
@@ -54,7 +56,7 @@ export class DnsAddressService {
         'createdAt',
         'updatedAt',
       ],
-      order: { name: 'ASC', id: 'ASC' },
+      order: { sortOrder: 'ASC', name: 'ASC', id: 'ASC' },
     });
     return records.map(({ secretCiphertext, ...record }) => ({
       ...record,
@@ -65,10 +67,16 @@ export class DnsAddressService {
 
   async create(dto: CreateDnsAddressDto): Promise<PublicDnsAddressRecord> {
     const category = this.normalizeCategory(dto.category);
+    const lastRecord = await this.records.findOne({
+      where: { category },
+      select: ['id', 'sortOrder'],
+      order: { sortOrder: 'DESC', id: 'DESC' },
+    });
     const record = this.records.create({
       category,
+      sortOrder: (lastRecord?.sortOrder ?? -1) + 1,
       name: dto.name.trim(),
-      email: category === 'dns' ? this.requiredEmail(dto.email) : this.optionalText(dto.email),
+      email: this.normalizeEmail(category, dto.email),
       provider: this.optionalText(dto.provider),
       platform: this.requiredSocialPlatform(category, dto.platform),
       username: this.optionalText(dto.username),
@@ -104,6 +112,7 @@ export class DnsAddressService {
       'adminUrl',
       'expiryDate',
       'status',
+      'sortOrder',
       'links',
       'purpose',
       'dnsDetails',
@@ -116,10 +125,7 @@ export class DnsAddressService {
 
     if (dto.name !== undefined) record.name = dto.name.trim();
     if (dto.email !== undefined) {
-      record.email =
-        record.category === 'dns'
-          ? this.requiredEmail(dto.email)
-          : this.optionalText(dto.email);
+      record.email = this.normalizeEmail(record.category, dto.email);
     }
     if (dto.provider !== undefined) record.provider = this.optionalText(dto.provider);
     if (dto.platform !== undefined) {
@@ -147,6 +153,38 @@ export class DnsAddressService {
     }
 
     return this.toPublicRecord(await this.records.save(record));
+  }
+
+  async updateOrder(
+    categoryValue: string,
+    orderedIds: number[],
+  ): Promise<{ ok: true }> {
+    const category = this.normalizeCategory(categoryValue);
+    await this.records.manager.transaction(async (manager) => {
+      const currentRecords = await manager.find(DnsAddressRecord, {
+        where: { category },
+        select: ['id'],
+      });
+      const currentIds = new Set(currentRecords.map(({ id }) => id));
+      if (
+        orderedIds.length !== currentIds.size ||
+        new Set(orderedIds).size !== orderedIds.length ||
+        orderedIds.some((id) => !currentIds.has(id))
+      ) {
+        throw new BadRequestException(
+          'The row order must include each current account exactly once.',
+        );
+      }
+
+      for (const [sortOrder, id] of orderedIds.entries()) {
+        await manager.update(
+          DnsAddressRecord,
+          { id, category },
+          { sortOrder },
+        );
+      }
+    });
+    return { ok: true };
   }
 
   async revealSecret(id: number): Promise<{ secret: string }> {
@@ -213,9 +251,18 @@ export class DnsAddressService {
     return value?.trim() || null;
   }
 
-  private requiredEmail(value?: string | null): string {
-    const email = value?.trim();
-    if (!email) throw new BadRequestException('Email address is required.');
+  private normalizeEmail(
+    category: DnsAddressCategory,
+    value?: string | null,
+  ): string | null {
+    const email = this.optionalText(value);
+    if (category === 'dns') {
+      if (!email) throw new BadRequestException('Email address is required.');
+      return email;
+    }
+    if (email && !isEmail(email)) {
+      throw new BadRequestException('Email address must be valid.');
+    }
     return email;
   }
 

@@ -11,6 +11,7 @@ import { EditDialogContext } from "@/components/common/EditDialogContext";
 import { CurrentPasswordField } from "@/components/common/CurrentPasswordField";
 import { CurrencyInput } from "@/components/common/CurrencyInput";
 import { GraphExpandButton } from "@/components/common/GraphExpandButton";
+import { NavigationIcon } from "@/components/common/NavigationIcon";
 import { SavingsAccountLogo } from "@/components/savings/SavingsAccountLogo";
 import type {
   SavingsContributionMonth,
@@ -958,6 +959,8 @@ export function SavingsAnalysis({
                         <button
                           type="button"
                           className="link action-link"
+                          aria-label={`Edit ${account.name} contributions`}
+                          title={`Edit ${account.name} contributions`}
                           onClick={() => {
                             const periodKey =
                               period === "month"
@@ -979,7 +982,7 @@ export function SavingsAnalysis({
                             });
                           }}
                         >
-                          Edit
+                          <NavigationIcon name="edit" />
                         </button>
                       </td>
                   </tr>
@@ -1004,7 +1007,7 @@ export function SavingsAnalysis({
           </div>
           <dialog
             ref={editDialogRef}
-            className="profile-dialog edit-dialog"
+            className="profile-dialog edit-dialog savings-contribution-edit-dialog"
             aria-labelledby="edit-savings-contribution-title"
             onClick={(event) => {
               const bounds = event.currentTarget.getBoundingClientRect();
@@ -1020,7 +1023,6 @@ export function SavingsAnalysis({
               <>
                 <div className="profile-dialog-heading">
                   <div>
-                    <p className="eyebrow">EDIT SAVINGS CONTRIBUTION</p>
                     <h2 id="edit-savings-contribution-title">
                       {editingContribution.accountName} · {editingContribution.periodLabel}
                     </h2>
@@ -1034,7 +1036,7 @@ export function SavingsAnalysis({
                     ×
                   </button>
                 </div>
-                <label className="mb-4 grid gap-1.5 text-sm font-medium">
+                <label className="savings-contribution-field mb-4 grid gap-1.5 text-sm font-medium">
                   {editingContribution.editPeriod === "month" ? "Month" : "Year"}
                   {editingContribution.editPeriod === "year" ? (
                     <input
@@ -1106,6 +1108,7 @@ export function SavingsAnalysis({
                 <EditDialogContext.Provider value={handleEditSuccess}>
                   <ActionForm
                     key={`${editingContribution.accountId}-${editingContribution.editPeriod}-${editingContribution.periodValue}`}
+                    className="stack savings-contribution-edit-form"
                     action={
                       editingContribution.editPeriod === "year"
                         ? updateSavingsContributionYear.bind(
@@ -1121,7 +1124,7 @@ export function SavingsAnalysis({
                     }
                     submit="Update amount"
                   >
-                    <label className="grid gap-1.5 text-sm font-medium">
+                    <label className="savings-contribution-field grid gap-1.5 text-sm font-medium">
                       Amount
                       <CurrencyInput
                         name="amount"

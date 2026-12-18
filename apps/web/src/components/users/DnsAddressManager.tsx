@@ -1,5 +1,7 @@
 "use client";
 
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { ActionForm } from "@/components/common/ActionForm";
 import { DeleteButton, EditButton } from "@/components/common/Buttons";
 import {
@@ -20,6 +22,7 @@ import {
   deleteSocialAccount,
   deleteWebsiteAccount,
   deleteDnsAddress,
+  reorderDnsAddressRecords,
   updateSocialAccount,
   updateWebsiteAccount,
   updateDnsAddress,
@@ -79,9 +82,9 @@ function DnsAddressFields({
             </span>
             <input
               name="email"
-              type="email"
+              type="text"
               defaultValue={record?.email ?? ""}
-              placeholder="e.g. abc@gmail.com"
+              placeholder="e.g. Personal Gmail"
               maxLength={255}
               required
             />
@@ -398,7 +401,11 @@ function DnsAddressCreateButton({
       <ActionForm
         action={createAction}
         submit={title}
-        className="dns-address-form"
+        className={
+          category === "dns"
+            ? "dns-address-form dns-address-form--single-column"
+            : "dns-address-form"
+        }
       >
         <DnsAddressFields category={category} />
       </ActionForm>
@@ -409,9 +416,19 @@ function DnsAddressCreateButton({
 function AccountRowActions({
   category,
   record,
+  canMoveUp,
+  canMoveDown,
+  searchActive,
+  isReordering,
+  onMove,
 }: {
   category: DnsAddressCategory;
   record: DnsAddressRecord;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
+  searchActive: boolean;
+  isReordering: boolean;
+  onMove: (direction: -1 | 1) => void;
 }) {
   const updateAction =
     category === "dns"
@@ -434,6 +451,38 @@ function AccountRowActions({
 
   return (
     <div className="dns-address-table-actions">
+      {category === "dns" && (
+        <div
+          className="dns-address-order-actions"
+          role="group"
+          aria-label={`Reorder ${record.name}`}
+        >
+          <button
+            className="dns-address-order-button"
+            type="button"
+            aria-label={`Move ${record.name} up`}
+            title={searchActive ? "Clear search before moving rows" : "Move up"}
+            disabled={!canMoveUp || searchActive || isReordering}
+            onClick={() => onMove(-1)}
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 19V5m-6 6 6-6 6 6" />
+            </svg>
+          </button>
+          <button
+            className="dns-address-order-button"
+            type="button"
+            aria-label={`Move ${record.name} down`}
+            title={searchActive ? "Clear search before moving rows" : "Move down"}
+            disabled={!canMoveDown || searchActive || isReordering}
+            onClick={() => onMove(1)}
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 5v14m6-6-6 6-6-6" />
+            </svg>
+          </button>
+        </div>
+      )}
       <EditButton
         title={`Edit ${record.name}`}
         eyebrow=""
@@ -443,7 +492,11 @@ function AccountRowActions({
         <ActionForm
           action={updateAction.bind(null, record.id)}
           submit="Save changes"
-          className="dns-address-form"
+          className={
+            category === "dns"
+              ? "dns-address-form dns-address-form--single-column"
+              : "dns-address-form"
+          }
         >
           <DnsAddressFields record={record} category={category} />
         </ActionForm>
@@ -463,8 +516,76 @@ export function DnsAddressManager({
   records: DnsAddressRecord[];
   category?: DnsAddressCategory;
 }) {
+  const router = useRouter();
+  const [isRefreshPending, startTransition] = useTransition();
   const categoryLabel =
     category === "dns" ? "DNS Account" : category === "social" ? "Social" : "Website";
+  const [searchText, setSearchText] = useState("");
+  const [query, setQuery] = useState("");
+  const [reorderingId, setReorderingId] = useState<number | null>(null);
+  const [orderError, setOrderError] = useState("");
+  const normalizedQuery = query.toLowerCase();
+  const filteredRecords = records.filter((record) =>
+    !normalizedQuery ||
+    [
+      record.name,
+      record.email,
+      record.provider,
+      record.platform,
+      record.username,
+      record.profileUrl,
+      record.domain,
+      record.registrar,
+      record.hostingProvider,
+      record.adminUrl,
+      record.expiryDate,
+      DNS_ADDRESS_STATUS_LABELS[record.status],
+      record.links,
+      record.purpose,
+      record.dnsDetails,
+      record.notes,
+    ].some((value) => value?.toLowerCase().includes(normalizedQuery) ?? false),
+  );
+  const moveRecord = async (index: number, direction: -1 | 1) => {
+    const targetIndex = index + direction;
+    if (
+      category !== "dns" ||
+      normalizedQuery ||
+      reorderingId !== null ||
+      targetIndex < 0 ||
+      targetIndex >= records.length
+    ) {
+      return;
+    }
+
+    const orderedRecords = [...records];
+    [orderedRecords[index], orderedRecords[targetIndex]] = [
+      orderedRecords[targetIndex],
+      orderedRecords[index],
+    ];
+    setReorderingId(records[index].id);
+    setOrderError("");
+    try {
+      const result = await reorderDnsAddressRecords(
+        orderedRecords.map(({ id }) => id),
+      );
+      if (!result) {
+        setOrderError("Could not move this row.");
+        return;
+      }
+      if (result.error) {
+        setOrderError(result.error);
+        return;
+      }
+      startTransition(() => router.refresh());
+    } catch (error) {
+      setOrderError(
+        error instanceof Error ? error.message : "Could not move this row.",
+      );
+    } finally {
+      setReorderingId(null);
+    }
+  };
   const exportColumns =
     category === "dns"
       ? ["Account", "Email", "Provider or service", "Account status", "Purpose / ideas", "Related links", "Notes"]
@@ -475,7 +596,7 @@ export function DnsAddressManager({
     {
       title: `${categoryLabel} accounts`,
       columns: exportColumns,
-      rows: records.map((record) =>
+      rows: filteredRecords.map((record) =>
         category === "dns"
           ? [
               record.name,
@@ -516,36 +637,94 @@ export function DnsAddressManager({
       <AccountManagementTabs active={category} />
       <div className="dns-address-table-section" data-expandable-graph>
         <div className="dns-address-table-toolbar">
-          <DnsAddressCreateButton category={category} />
           {records.length > 0 && (
-            <>
-              <DataExportMenu
-                title={`${categoryLabel} accounts`}
-                sections={exportSections}
+            <form
+              className="log-management-search dns-address-search"
+              role="search"
+              onSubmit={(event) => {
+                event.preventDefault();
+                setQuery(searchText.trim().toLowerCase());
+              }}
+            >
+              <label
+                className="sr-only"
+                htmlFor={`dns-address-search-${category}`}
+              >
+                Search {categoryLabel.toLowerCase()} accounts
+              </label>
+              <input
+                id={`dns-address-search-${category}`}
+                type="search"
+                value={searchText}
+                placeholder="Search account details"
+                onChange={(event) => setSearchText(event.currentTarget.value)}
               />
-              <GraphExpandButton viewName={`${categoryLabel.toLowerCase()} table`} />
-            </>
+              <button className="btn btn-secondary" type="submit">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <circle cx="10.8" cy="10.8" r="6.3" />
+                  <path d="m15.5 15.5 4.2 4.2" />
+                </svg>
+                Search
+              </button>
+              {(query || searchText) && (
+                <button
+                  className="dns-address-search-clear"
+                  type="button"
+                  onClick={() => {
+                    setSearchText("");
+                    setQuery("");
+                  }}
+                >
+                  Clear
+                </button>
+              )}
+            </form>
           )}
+          <div className="dns-address-table-toolbar-actions">
+            <DnsAddressCreateButton category={category} />
+            {records.length > 0 && (
+              <>
+                <DataExportMenu
+                  title={`${categoryLabel} accounts`}
+                  sections={exportSections}
+                />
+                <GraphExpandButton viewName={`${categoryLabel.toLowerCase()} table`} />
+              </>
+            )}
+          </div>
         </div>
+        {orderError && (
+          <p className="error dns-address-order-error" role="alert">
+            {orderError}
+          </p>
+        )}
         {records.length === 0 ? (
           <p className="empty dns-address-empty">
             No {categoryLabel.toLowerCase()} accounts yet. Add one to get started.
+          </p>
+        ) : filteredRecords.length === 0 ? (
+          <p className="dns-address-search-empty" role="status">
+            No {categoryLabel.toLowerCase()} accounts match “{query}”.
           </p>
         ) : (
           <div className="dns-address-table-wrap">
             <table
               className={`dns-address-table dns-address-table--${category}`}
               aria-label={`Registered ${categoryLabel.toLowerCase()} accounts`}
+              aria-busy={reorderingId !== null || isRefreshPending}
             >
               <thead>
                 <tr>
                   {category === "dns" ? (
                     <>
-                      <th scope="col">Account</th>
-                      <th scope="col">Account status</th>
-                      <th scope="col">Purpose / ideas</th>
+                      <th scope="col">Account name</th>
+                      <th scope="col">Email address</th>
+                      <th scope="col">Provider or service</th>
                       <th scope="col">Related links</th>
-                      <th scope="col">Notes &amp; security</th>
+                      <th scope="col">Purpose / ideas</th>
+                      <th scope="col">Account status</th>
+                      <th scope="col">Notes</th>
+                      <th scope="col">Password / recovery</th>
                     </>
                   ) : category === "social" ? (
                     <>
@@ -571,18 +750,14 @@ export function DnsAddressManager({
                 </tr>
               </thead>
               <tbody>
-                {records.map((record) => (
-                  <tr key={record.id}>
+                {filteredRecords.map((record, index) => (
+                  <tr key={record.id} aria-busy={reorderingId === record.id || undefined}>
                     {category === "dns" ? (
                       <>
-                        <td>
-                          <div className="dns-address-table-account">
-                            <strong>{record.name}</strong>
-                            {record.email && <span>{record.email}</span>}
-                            {record.provider && <span>{record.provider}</span>}
-                          </div>
-                        </td>
-                        <td><span className={`dns-address-status is-${record.status}`}>{DNS_ADDRESS_STATUS_LABELS[record.status]}</span></td>
+                        <td><strong>{record.name}</strong></td>
+                        <td>{record.email || <span className="dns-address-table-empty">—</span>}</td>
+                        <td>{record.provider || <span className="dns-address-table-empty">—</span>}</td>
+                        <td><DnsAddressLinks value={record.links ?? ""} /></td>
                         <td>
                           {record.purpose || record.dnsDetails ? (
                             <div className="dns-address-table-purpose">
@@ -591,13 +766,11 @@ export function DnsAddressManager({
                             </div>
                           ) : <span className="dns-address-table-empty">—</span>}
                         </td>
-                        <td><DnsAddressLinks value={record.links ?? ""} /></td>
+                        <td><span className={`dns-address-status is-${record.status}`}>{DNS_ADDRESS_STATUS_LABELS[record.status]}</span></td>
                         <td>
-                          <div className="dns-address-table-notes">
-                            {record.notes && <p className="dns-address-table-text">{record.notes}</p>}
-                            <DnsAddressSecret id={record.id} hasSecret={record.hasSecret} />
-                          </div>
+                          {record.notes || <span className="dns-address-table-empty">—</span>}
                         </td>
+                        <td><DnsAddressSecret id={record.id} hasSecret={record.hasSecret} /></td>
                       </>
                     ) : category === "social" ? (
                       <>
@@ -642,7 +815,17 @@ export function DnsAddressManager({
                       </>
                     )}
                     <td>
-                      <AccountRowActions category={category} record={record} />
+                      <AccountRowActions
+                        category={category}
+                        record={record}
+                        canMoveUp={index > 0}
+                        canMoveDown={index < filteredRecords.length - 1}
+                        searchActive={Boolean(normalizedQuery)}
+                        isReordering={reorderingId !== null || isRefreshPending}
+                        onMove={(direction) => {
+                          void moveRecord(index, direction);
+                        }}
+                      />
                     </td>
                   </tr>
                 ))}

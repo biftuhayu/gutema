@@ -784,6 +784,15 @@ export async function updateWebsiteAccount(id: number, _: FormState, f: FormData
   return updateAccountRecord('website', id, f);
 }
 
+export async function reorderDnsAddressRecords(ids: number[]): Promise<FormState> {
+  return run(
+    '/dns-address/order',
+    'PATCH',
+    { category: 'dns', ids },
+    '/dashboard/users/dns-address',
+  );
+}
+
 async function deleteAccountRecord(
   category: DnsAddressCategory,
   id: number,

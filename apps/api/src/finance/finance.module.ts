@@ -931,30 +931,52 @@ export class FinanceService extends CrudService<Transaction> {
     return date.slice(0, 10);
   }
 
-  createTransaction(data: CreateTransactionDto, createdById: number, createdBy: string) {
+  async createTransaction(data: CreateTransactionDto, createdById: number, createdBy: string) {
     this.validateTransactionAmount(data.type, data.amount);
     const todayAt = data.todayAt?.trim() || null;
     this.validateTransactionTodayAt(data.type, todayAt ?? undefined);
-    return this.repo.save(this.repo.create({ ...data, todayAt, createdById, createdBy }));
+    return this.repo.manager.transaction(async (manager) => {
+      const repo = manager.getRepository(Transaction);
+      const transaction = await repo.save(
+        repo.create({ ...data, todayAt, createdById, createdBy }),
+      );
+      if (data.type === TxType.Expense) {
+        await repo.update(
+          { type: TxType.Expense, date: data.date },
+          { todayAt },
+        );
+      }
+      return transaction;
+    });
   }
 
   async updateTransaction(id: number, data: UpdateTransactionDto) {
-    const transaction = await this.findOne(id);
-    const type = data.type ?? transaction.type;
-    const todayAt = data.todayAt === undefined
-      ? transaction.todayAt
-      : data.todayAt?.trim() || null;
-    this.validateTransactionAmount(
-      type,
-      data.amount ?? transaction.amount,
-    );
-    this.validateTransactionTodayAt(type, todayAt ?? undefined);
-    return this.repo.save(
-      this.repo.merge(transaction, {
-        ...data,
-        ...(data.todayAt !== undefined ? { todayAt } : {}),
-      }),
-    );
+    return this.repo.manager.transaction(async (manager) => {
+      const repo = manager.getRepository(Transaction);
+      const transaction = await repo.findOne({ where: { id } });
+      if (!transaction) throw new NotFoundException('Not found');
+
+      const type = data.type ?? transaction.type;
+      const todayAt = data.todayAt === undefined
+        ? transaction.todayAt
+        : data.todayAt?.trim() || null;
+      this.validateTransactionAmount(type, data.amount ?? transaction.amount);
+      this.validateTransactionTodayAt(type, todayAt ?? undefined);
+
+      const updated = await repo.save(
+        repo.merge(transaction, {
+          ...data,
+          ...(data.todayAt !== undefined ? { todayAt } : {}),
+        }),
+      );
+      if (type === TxType.Expense) {
+        await repo.update(
+          { type: TxType.Expense, date: updated.date },
+          { todayAt },
+        );
+      }
+      return updated;
+    });
   }
 
   private validateTransactionAmount(type: TxType, amount: number) {

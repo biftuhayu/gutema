@@ -64,6 +64,7 @@ apps/web/src
 - Apply `apps/api/migrations/20261202-create-business-initiatives.sql` to create the business initiative register when `DB_SYNC=false`.
 - Apply `apps/api/migrations/20261213-create-dns-addresses.sql` to create the DNS Address account directory when `DB_SYNC=false`.
 - Apply `apps/api/migrations/20261213-update-dns-addresses-status.sql` after creating the DNS Address table when `DB_SYNC=false`.
+- Apply `apps/api/migrations/20261217-add-dns-address-sort-order.sql` to enable manual DNS account ordering when `DB_SYNC=false`.
 - Apply `apps/api/migrations/20261213-add-user-password-change-required.sql` to require users to change an administrator-reset password when `DB_SYNC=false`.
 - Apply `apps/api/migrations/20261213-add-minimum-password-length.sql` to store the configurable minimum password length when `DB_SYNC=false`.
 - Apply `apps/api/migrations/20261216-add-transaction-today-at.sql` to store the required “Today at” detail for expenses when `DB_SYNC=false`.

@@ -131,6 +131,7 @@ export function ExpenseQuickEntryDialog({
               placeholder={todayAtDefaultValue || "e.g. At home"}
               required
             />
+            <small>Shared by all expenses on this date.</small>
           </label>
           <label className="grid gap-1.5 text-sm font-medium expense-note-field">
             Note

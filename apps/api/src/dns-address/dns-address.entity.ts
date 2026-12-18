@@ -24,6 +24,7 @@ export class DnsAddressRecord {
   @Column({ type: 'varchar', length: 500, nullable: true }) adminUrl: string | null;
   @Column({ type: 'date', nullable: true }) expiryDate: string | null;
   @Column({ type: 'varchar', length: 24, default: 'active' }) status: DnsAddressStatus;
+  @Column({ type: 'int', default: 0 }) sortOrder: number;
   @Column({ type: 'text', nullable: true }) links: string | null;
   @Column({ type: 'text', nullable: true }) purpose: string | null;
   @Column({ type: 'text', nullable: true }) dnsDetails: string | null;

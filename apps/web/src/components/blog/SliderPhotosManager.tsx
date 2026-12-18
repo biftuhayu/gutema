@@ -91,6 +91,28 @@ export function SliderPhotosManager({ slides, audience }: { slides: SliderPhoto[
     ));
   };
 
+  const moveSelectedPhoto = (index: number, offset: -1 | 1) => {
+    const targetIndex = index + offset;
+    if (pending || targetIndex < 0 || targetIndex >= files.length) return;
+
+    setFiles((current) => {
+      const reordered = [...current];
+      [reordered[index], reordered[targetIndex]] = [
+        reordered[targetIndex],
+        reordered[index],
+      ];
+      return reordered;
+    });
+    setCaptions((current) => {
+      const reordered = [...current];
+      [reordered[index], reordered[targetIndex]] = [
+        reordered[targetIndex],
+        reordered[index],
+      ];
+      return reordered;
+    });
+  };
+
   const updateSlide = (slideId: string, patch: Partial<PhotoCaption>) => {
     setEdits((current) => ({
       ...current,
@@ -131,8 +153,9 @@ export function SliderPhotosManager({ slides, audience }: { slides: SliderPhoto[
       }
 
       const body = new FormData();
-      optimizedFiles.forEach((file) => body.append('photos', file));
-      body.append('captions', JSON.stringify(captions));
+      // The API lists newest IDs first, so reverse each batch to preserve its selected order.
+      [...optimizedFiles].reverse().forEach((file) => body.append('photos', file));
+      body.append('captions', JSON.stringify([...captions].reverse()));
       body.append('audience', audience);
       const result = await new Promise<{ ok: boolean; status: number; message?: string }>((resolve, reject) => {
         const request = new XMLHttpRequest();
@@ -336,6 +359,129 @@ export function SliderPhotosManager({ slides, audience }: { slides: SliderPhoto[
           </button>
         </span>
       </div>
+      {files.length > 0 && (
+        <div className="slider-photo-caption-list">
+          {files.map((file, index) => (
+            <div className="slider-photo-caption" key={`${file.name}-${file.lastModified}-${index}`}>
+              <div className="slider-photo-preview-frame">
+                <img
+                  className="slider-photo-preview"
+                  src={previewUrls[index]}
+                  alt={`Selected photo ${index + 1}`}
+                  data-fit-mode={captions[index]?.fitMode ?? 'fit'}
+                  data-rotation={captions[index]?.rotation ?? 0}
+                  style={{
+                    objectFit: captions[index]?.fitMode === 'fill' ? 'cover' : 'contain',
+                    objectPosition: `${captions[index]?.fitMode === 'fill' ? captions[index].cropX : 100}% ${captions[index]?.cropY ?? 50}%`,
+                  }}
+                />
+              </div>
+              <div className="slider-photo-caption-fields">
+                <strong>{file.name}</strong>
+                <label>Photo title
+                  <input value={captions[index]?.title ?? ''} maxLength={160} onChange={(event) => updateCaption(index, { title: event.target.value })} />
+                </label>
+                <label>Photo description
+                  <textarea value={captions[index]?.description ?? ''} maxLength={2000} rows={2} onChange={(event) => updateCaption(index, { description: event.target.value })} />
+                </label>
+                <div className="slider-photo-crop-controls">
+                  <label>Horizontal crop
+                    <input
+                      type="range"
+                      min="0"
+                      max="100"
+                      value={captions[index]?.fitMode === 'fit' ? 100 : captions[index]?.cropX ?? 50}
+                      disabled={captions[index]?.fitMode === 'fit'}
+                      onChange={(event) => updateCaption(index, { cropX: Number(event.target.value) })}
+                    />
+                    <output>{captions[index]?.fitMode === 'fit' ? 'Right' : `${captions[index]?.cropX ?? 50}%`}</output>
+                  </label>
+                  <label>Vertical crop
+                    <input
+                      type="range"
+                      min="0"
+                      max="100"
+                      value={captions[index]?.cropY ?? 50}
+                      onChange={(event) => updateCaption(index, { cropY: Number(event.target.value) })}
+                    />
+                    <output>{captions[index]?.cropY ?? 50}%</output>
+                  </label>
+                </div>
+                <PhotoFitControls
+                  fitMode={captions[index]?.fitMode ?? 'fit'}
+                  onChange={(fitMode) => updateCaption(index, { fitMode })}
+                />
+                <div className="slider-photo-rotation-controls" aria-label="Photo rotation">
+                  <span>Rotation: {captions[index]?.rotation ?? 0}°</span>
+                  <button
+                    className="btn btn-secondary"
+                    type="button"
+                    aria-label={`Rotate selected photo ${index + 1} counterclockwise`}
+                    onClick={() => updateCaption(index, { rotation: ((captions[index]?.rotation ?? 0) + 270) % 360 })}
+                  >
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M4.5 8A7.5 7.5 0 1 1 5 16" />
+                      <path d="M4.5 3.5V8H9" />
+                    </svg>
+                  </button>
+                  <button
+                    className="btn btn-secondary"
+                    type="button"
+                    aria-label={`Rotate selected photo ${index + 1} clockwise`}
+                    onClick={() => updateCaption(index, { rotation: ((captions[index]?.rotation ?? 0) + 90) % 360 })}
+                  >
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M19.5 8A7.5 7.5 0 1 0 19 16" />
+                      <path d="M19.5 3.5V8H15" />
+                    </svg>
+                  </button>
+                </div>
+                <div className="slider-photo-actions">
+                  <div
+                    className="slider-photo-order-actions"
+                    role="group"
+                    aria-label={`Reorder selected photo ${file.name}`}
+                  >
+                    <button
+                      className="btn btn-secondary"
+                      type="button"
+                      aria-label={`Move ${file.name} up`}
+                      title="Move up"
+                      disabled={pending || index === 0}
+                      onClick={() => moveSelectedPhoto(index, -1)}
+                    >
+                      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="m6 14 6-6 6 6" />
+                      </svg>
+                    </button>
+                    <button
+                      className="btn btn-secondary"
+                      type="button"
+                      aria-label={`Move ${file.name} down`}
+                      title="Move down"
+                      disabled={pending || index === files.length - 1}
+                      onClick={() => moveSelectedPhoto(index, 1)}
+                    >
+                      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="m6 10 6 6 6-6" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+          <button className="btn" type="button" onClick={upload} disabled={pending}>
+            {pending ? 'Uploading photos…' : `Upload ${files.length} photo${files.length === 1 ? '' : 's'}`}
+          </button>
+          {pending && uploadProgress !== null && (
+            <div className="slider-upload-progress" role="status">
+              <progress max={100} value={uploadProgress} />
+              <span>Uploading photos… {uploadProgress}%</span>
+            </div>
+          )}
+        </div>
+      )}
       {slides.length > 0 ? (
         <div className="slider-saved-photos">
           {orderedSlides.map((slide, slideIndex) => (
@@ -477,97 +623,6 @@ export function SliderPhotosManager({ slides, audience }: { slides: SliderPhoto[
         </div>
       ) : (
         <p className="empty">No slide photos yet.</p>
-      )}
-      {files.length > 0 && (
-        <div className="slider-photo-caption-list">
-          {files.map((file, index) => (
-            <div className="slider-photo-caption" key={`${file.name}-${file.lastModified}-${index}`}>
-              <div className="slider-photo-preview-frame">
-                <img
-                  className="slider-photo-preview"
-                  src={previewUrls[index]}
-                  alt={`Selected photo ${index + 1}`}
-                  data-fit-mode={captions[index]?.fitMode ?? 'fit'}
-                  data-rotation={captions[index]?.rotation ?? 0}
-                  style={{
-                    objectFit: captions[index]?.fitMode === 'fill' ? 'cover' : 'contain',
-                    objectPosition: `${captions[index]?.fitMode === 'fill' ? captions[index].cropX : 100}% ${captions[index]?.cropY ?? 50}%`,
-                  }}
-                />
-              </div>
-              <div className="slider-photo-caption-fields">
-                <strong>{file.name}</strong>
-                <label>Photo title
-                  <input value={captions[index]?.title ?? ''} maxLength={160} onChange={(event) => updateCaption(index, { title: event.target.value })} />
-                </label>
-                <label>Photo description
-                  <textarea value={captions[index]?.description ?? ''} maxLength={2000} rows={2} onChange={(event) => updateCaption(index, { description: event.target.value })} />
-                </label>
-                <div className="slider-photo-crop-controls">
-                  <label>Horizontal crop
-                    <input
-                      type="range"
-                      min="0"
-                      max="100"
-                      value={captions[index]?.fitMode === 'fit' ? 100 : captions[index]?.cropX ?? 50}
-                      disabled={captions[index]?.fitMode === 'fit'}
-                      onChange={(event) => updateCaption(index, { cropX: Number(event.target.value) })}
-                    />
-                    <output>{captions[index]?.fitMode === 'fit' ? 'Right' : `${captions[index]?.cropX ?? 50}%`}</output>
-                  </label>
-                  <label>Vertical crop
-                    <input
-                      type="range"
-                      min="0"
-                      max="100"
-                      value={captions[index]?.cropY ?? 50}
-                      onChange={(event) => updateCaption(index, { cropY: Number(event.target.value) })}
-                    />
-                    <output>{captions[index]?.cropY ?? 50}%</output>
-                  </label>
-                </div>
-                <PhotoFitControls
-                  fitMode={captions[index]?.fitMode ?? 'fit'}
-                  onChange={(fitMode) => updateCaption(index, { fitMode })}
-                />
-                <div className="slider-photo-rotation-controls" aria-label="Photo rotation">
-                  <span>Rotation: {captions[index]?.rotation ?? 0}°</span>
-                  <button
-                    className="btn btn-secondary"
-                    type="button"
-                    aria-label={`Rotate selected photo ${index + 1} counterclockwise`}
-                    onClick={() => updateCaption(index, { rotation: ((captions[index]?.rotation ?? 0) + 270) % 360 })}
-                  >
-                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M4.5 8A7.5 7.5 0 1 1 5 16" />
-                      <path d="M4.5 3.5V8H9" />
-                    </svg>
-                  </button>
-                  <button
-                    className="btn btn-secondary"
-                    type="button"
-                    aria-label={`Rotate selected photo ${index + 1} clockwise`}
-                    onClick={() => updateCaption(index, { rotation: ((captions[index]?.rotation ?? 0) + 90) % 360 })}
-                  >
-                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M19.5 8A7.5 7.5 0 1 0 19 16" />
-                      <path d="M19.5 3.5V8H15" />
-                    </svg>
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
-          <button className="btn" type="button" onClick={upload} disabled={pending}>
-            {pending ? 'Uploading photos…' : `Upload ${files.length} photo${files.length === 1 ? '' : 's'}`}
-          </button>
-          {pending && uploadProgress !== null && (
-            <div className="slider-upload-progress" role="status">
-              <progress max={100} value={uploadProgress} />
-              <span>Uploading photos… {uploadProgress}%</span>
-            </div>
-          )}
-        </div>
       )}
       {error && <p className="error" role="alert">{error}</p>}
       {success && <p className="good" role="status">{success}</p>}

@@ -12,7 +12,11 @@ import {
 } from '@nestjs/common';
 import { Roles } from '../common/decorators';
 import { Role } from '../common/roles';
-import { CreateDnsAddressDto, UpdateDnsAddressDto } from './dns-address.dto';
+import {
+  CreateDnsAddressDto,
+  ReorderDnsAddressRecordsDto,
+  UpdateDnsAddressDto,
+} from './dns-address.dto';
 import { DnsAddressService } from './dns-address.service';
 
 @Controller('dns-address')
@@ -35,6 +39,11 @@ export class DnsAddressController {
   @Post()
   create(@Body() dto: CreateDnsAddressDto) {
     return this.dnsAddress.create(dto);
+  }
+
+  @Patch('order')
+  updateOrder(@Body() dto: ReorderDnsAddressRecordsDto) {
+    return this.dnsAddress.updateOrder(dto.category, dto.ids);
   }
 
   @Patch(':id')

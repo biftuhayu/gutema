@@ -1,12 +1,41 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SliderPhoto } from '@app/types';
 
 export function BlogSlider({ slides }: { slides: SliderPhoto[] }) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [previousIndex, setPreviousIndex] = useState<number | null>(null);
+  const [incomingLoaded, setIncomingLoaded] = useState(true);
   const [paused, setPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const transitionTimeoutRef = useRef<number | null>(null);
+
+  const goTo = useCallback((index: number) => {
+    const nextIndex = (index + slides.length) % slides.length;
+    if (nextIndex === activeIndex) return;
+
+    if (transitionTimeoutRef.current !== null) {
+      window.clearTimeout(transitionTimeoutRef.current);
+      transitionTimeoutRef.current = null;
+    }
+    setPreviousIndex(activeIndex);
+    setActiveIndex(nextIndex);
+    setIncomingLoaded(false);
+  }, [activeIndex, slides.length]);
+
+  const finishTransition = useCallback(() => {
+    setIncomingLoaded(true);
+    if (previousIndex === null) return;
+
+    if (transitionTimeoutRef.current !== null) {
+      window.clearTimeout(transitionTimeoutRef.current);
+    }
+    transitionTimeoutRef.current = window.setTimeout(() => {
+      setPreviousIndex(null);
+      transitionTimeoutRef.current = null;
+    }, 700);
+  }, [previousIndex]);
 
   useEffect(() => {
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -19,42 +48,101 @@ export function BlogSlider({ slides }: { slides: SliderPhoto[] }) {
   useEffect(() => {
     if (paused || reducedMotion || slides.length < 2) return;
     const timer = window.setInterval(() => {
-      setActiveIndex((index) => (index + 1) % slides.length);
+      goTo(activeIndex + 1);
     }, 5000);
     return () => window.clearInterval(timer);
-  }, [paused, reducedMotion, slides.length]);
+  }, [activeIndex, goTo, paused, reducedMotion, slides.length]);
+
+  useEffect(() => () => {
+    if (transitionTimeoutRef.current !== null) {
+      window.clearTimeout(transitionTimeoutRef.current);
+    }
+  }, []);
 
   if (slides.length === 0) return null;
 
   const activeSlide = slides[activeIndex];
-  const goTo = (index: number) => setActiveIndex((index + slides.length) % slides.length);
+  const previousSlide = previousIndex === null ? null : slides[previousIndex];
+  const renderPhoto = (
+    slide: SliderPhoto,
+    className: string,
+    onLoad?: () => void,
+    isPrevious = false,
+  ) => (
+    <img
+      key={slide.id}
+      className={className}
+      src={slide.photoUrl}
+      alt={isPrevious ? '' : slide.photoTitle}
+      aria-hidden={isPrevious || undefined}
+      data-fit-mode={slide.fitMode}
+      data-rotation={slide.rotation}
+      style={{
+        objectFit: slide.fitMode === 'fill' ? 'cover' : 'contain',
+        objectPosition: `${slide.fitMode === 'fit' ? 100 : slide.cropX}% ${slide.cropY}%`,
+      }}
+      onLoad={onLoad}
+      onError={onLoad}
+    />
+  );
+  const renderCopy = (
+    slide: SliderPhoto,
+    className: string,
+    isPrevious = false,
+  ) => (
+    <div
+      key={slide.id}
+      className={className}
+      aria-hidden={isPrevious || undefined}
+    >
+      <p className="eyebrow">
+        {new Date(slide.createdAt).toLocaleDateString('en-GB', {
+          dateStyle: 'long',
+          timeZone: 'Africa/Addis_Ababa',
+        })}
+      </p>
+      <h2>{slide.photoTitle}</h2>
+      {slide.photoDescription && (
+        <p className="blog-slider-description">{slide.photoDescription}</p>
+      )}
+    </div>
+  );
 
   return (
     <section className="blog-slider panel" aria-label="Featured photos" aria-roledescription="carousel">
       <article className="blog-slider-slide" aria-live="polite">
         <div className="blog-slider-photo-frame">
-          <img
-            className="blog-slider-photo"
-            src={activeSlide.photoUrl}
-            alt={activeSlide.photoTitle}
-            data-fit-mode={activeSlide.fitMode}
-            data-rotation={activeSlide.rotation}
-            style={{
-              objectFit: activeSlide.fitMode === 'fill' ? 'cover' : 'contain',
-              objectPosition: `${activeSlide.fitMode === 'fit' ? 100 : activeSlide.cropX}% ${activeSlide.cropY}%`,
-            }}
-          />
+          {previousSlide &&
+            renderPhoto(
+              previousSlide,
+              incomingLoaded ? 'blog-slider-photo is-outgoing' : 'blog-slider-photo',
+              undefined,
+              true,
+            )}
+          {renderPhoto(
+            activeSlide,
+            previousIndex === null
+              ? 'blog-slider-photo'
+              : incomingLoaded
+                ? 'blog-slider-photo is-incoming is-loaded'
+                : 'blog-slider-photo is-incoming',
+            previousIndex === null ? undefined : finishTransition,
+          )}
         </div>
-        <div className="blog-slider-copy">
-          <p className="eyebrow">
-            {new Date(activeSlide.createdAt).toLocaleDateString('en-GB', {
-              dateStyle: 'long',
-              timeZone: 'Africa/Addis_Ababa',
-            })}
-          </p>
-          <h2>{activeSlide.photoTitle}</h2>
-          {activeSlide.photoDescription && (
-            <p className="blog-slider-description">{activeSlide.photoDescription}</p>
+        <div className="blog-slider-copy-stack">
+          {previousSlide &&
+            renderCopy(
+              previousSlide,
+              incomingLoaded ? 'blog-slider-copy is-outgoing' : 'blog-slider-copy',
+              true,
+            )}
+          {renderCopy(
+            activeSlide,
+            previousIndex === null
+              ? 'blog-slider-copy'
+              : incomingLoaded
+                ? 'blog-slider-copy is-incoming is-loaded'
+                : 'blog-slider-copy is-incoming',
           )}
         </div>
         {slides.length > 1 && (

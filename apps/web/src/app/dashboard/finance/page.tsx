@@ -163,6 +163,12 @@ export default async function FinancePage({
   }).format(new Date(`${monthStart}T12:00:00`));
   const previousMonth = shiftMonth(selectedMonth, -1);
   const nextMonth = shiftMonth(selectedMonth, 1);
+  const mePromise = getMe();
+  const investmentUsersPromise = mePromise.then(({ role }) =>
+    role === "admin" || role === "operator"
+      ? api<InvestmentManagementUser[]>("/investment-management/users")
+      : ([] as InvestmentManagementUser[]),
+  );
   const [
     me,
     summary,
@@ -176,8 +182,20 @@ export default async function FinancePage({
     debts,
     investments,
     businessInitiatives,
+    investmentTypes,
+    investmentUsers,
+    investorProfiles,
+    investmentProjects,
+    managedInvestments,
+    investmentTransactions,
+    projectExpenses,
+    projectRevenues,
+    investmentAssets,
+    investmentReturns,
+    investmentRisks,
+    investmentReports,
   ] = await Promise.all([
-    getMe(),
+    mePromise,
     api<Summary>("/finance/summary"),
     api<Transaction[]>(
       `/finance/transactions?type=expense&from=${selectedDate}&to=${selectedDate}`,
@@ -193,26 +211,8 @@ export default async function FinancePage({
     api<Debt[]>("/finance/debts"),
     api<Investment[]>("/finance/investments"),
     api<BusinessInitiative[]>("/finance/business-initiatives"),
-  ]);
-  const canManageInvestments = me.role === "admin" || me.role === "operator";
-  const [
-    investmentTypes,
-    investmentUsers,
-    investorProfiles,
-    investmentProjects,
-    managedInvestments,
-    investmentTransactions,
-    projectExpenses,
-    projectRevenues,
-    investmentAssets,
-    investmentReturns,
-    investmentRisks,
-    investmentReports,
-  ] = await Promise.all([
     api<InvestmentManagementType[]>("/investment-management/types"),
-    canManageInvestments
-      ? api<InvestmentManagementUser[]>("/investment-management/users")
-      : Promise.resolve([] as InvestmentManagementUser[]),
+    investmentUsersPromise,
     api<InvestorProfile[]>("/investment-management/investors"),
     api<InvestmentProjectRecord[]>("/investment-management/projects"),
     api<ManagedInvestment[]>("/investment-management/investments"),
@@ -224,6 +224,7 @@ export default async function FinancePage({
     api<InvestmentRiskRecord[]>("/investment-management/projects/risks"),
     api<InvestmentReportRecord[]>("/investment-management/reports"),
   ]);
+  const canManageInvestments = me.role === "admin" || me.role === "operator";
   const totalSaved = savingsGoals.reduce(
     (total, goal) => total + Number(goal.currentAmount),
     0,
@@ -1360,11 +1361,12 @@ export default async function FinancePage({
                                     name="todayAt"
                                     type="text"
                                     maxLength={160}
-                                    defaultValue={
-                                      expense.todayAt?.trim() || todayAtDefaultValue
-                                    }
+                                    defaultValue={todayAtDefaultValue}
                                     required
                                   />
+                                  <small>
+                                    Shared by all expenses on this date.
+                                  </small>
                                 </label>
                               </div>
                               <div className="expense-edit-secondary">
@@ -2187,6 +2189,7 @@ export default async function FinancePage({
                                 >
                                   <EditButton
                                     title={`Edit ${goal.name} savings account`}
+                                    eyebrow=""
                                     dialogClassName="savings-account-edit-dialog"
                                   >
                                     <ActionForm
@@ -2197,65 +2200,65 @@ export default async function FinancePage({
                                       submit="Save changes"
                                       className="stack savings-account-edit-form"
                                     >
-                                      <label className="grid gap-1.5 text-sm font-medium">
-                                        Account name
-                                        <input
-                                          className="min-h-10 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
-                                          name="name"
-                                          defaultValue={goal.name}
-                                          minLength={2}
-                                          maxLength={120}
-                                          required
+                                      <fieldset className="savings-account-edit-group savings-account-details-group">
+                                        <legend>Account details</legend>
+                                        <label className="savings-account-name-field grid gap-1.5 text-sm font-medium">
+                                          Account name
+                                          <input
+                                            className="min-h-10 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
+                                            name="name"
+                                            defaultValue={goal.name}
+                                            minLength={2}
+                                            maxLength={120}
+                                            required
+                                          />
+                                        </label>
+                                        <label className="savings-account-bank-field grid gap-1.5 text-sm font-medium">
+                                          Bank name
+                                          <input
+                                            className="min-h-10 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
+                                            name="bankName"
+                                            defaultValue={goal.bankName ?? ""}
+                                            maxLength={120}
+                                          />
+                                        </label>
+                                        <label className="grid gap-1.5 text-sm font-medium">
+                                          Account number
+                                          <input
+                                            className="min-h-10 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 font-mono text-[var(--ink)]"
+                                            name="accountNumber"
+                                            defaultValue={goal.accountNumber ?? ""}
+                                            maxLength={64}
+                                          />
+                                        </label>
+                                        <label className="savings-account-status-field grid gap-1.5 text-sm font-medium">
+                                          Account status
+                                          <select
+                                            className="min-h-10 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
+                                            name="accountStatus"
+                                            defaultValue={goal.accountStatus || "open"}
+                                          >
+                                            <option value="open">
+                                              Open account
+                                            </option>
+                                            <option value="closed">
+                                              Closed account
+                                            </option>
+                                          </select>
+                                        </label>
+                                      </fieldset>
+                                      <fieldset className="savings-account-edit-group savings-account-branding-group">
+                                        <legend>Logo &amp; verification</legend>
+                                        <SavingsAccountLogoPicker
+                                          accountId={goal.id}
+                                          name={goal.name}
+                                          hasLogo={Boolean(goal.logoMimeType)}
+                                          label="Replace logo"
+                                          initialFit={goal.logoFit ?? "contain"}
+                                          initialScale={goal.logoScale ?? "normal"}
                                         />
-                                      </label>
-                                      <label className="grid gap-1.5 text-sm font-medium">
-                                        Bank name
-                                        <input
-                                          className="min-h-10 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
-                                          name="bankName"
-                                          defaultValue={goal.bankName ?? ""}
-                                          maxLength={120}
-                                        />
-                                      </label>
-                                      <label className="grid gap-1.5 text-sm font-medium">
-                                        Account number
-                                        <input
-                                          className="min-h-10 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 font-mono text-[var(--ink)]"
-                                          name="accountNumber"
-                                          defaultValue={
-                                            goal.accountNumber ?? ""
-                                          }
-                                          maxLength={64}
-                                        />
-                                      </label>
-                                      <SavingsAccountLogoPicker
-                                        accountId={goal.id}
-                                        name={goal.name}
-                                        hasLogo={Boolean(goal.logoMimeType)}
-                                        label="Replace logo"
-                                        initialFit={goal.logoFit ?? "contain"}
-                                        initialScale={
-                                          goal.logoScale ?? "normal"
-                                        }
-                                      />
-                                      <label className="grid gap-1.5 text-sm font-medium">
-                                        Account status
-                                        <select
-                                          className="min-h-10 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
-                                          name="accountStatus"
-                                          defaultValue={
-                                            goal.accountStatus || "open"
-                                          }
-                                        >
-                                          <option value="open">
-                                            Open account
-                                          </option>
-                                          <option value="closed">
-                                            Closed account
-                                          </option>
-                                        </select>
-                                      </label>
-                                      <CurrentPasswordField />
+                                        <CurrentPasswordField />
+                                      </fieldset>
                                     </ActionForm>
                                   </EditButton>
                                   {me.role === "admin" && (

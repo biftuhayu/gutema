@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { GraphExpandButton } from "@/components/common/GraphExpandButton";
+import { NavigationIcon } from "@/components/common/NavigationIcon";
 import { api, money } from "@/lib/api";
 import type {
   Resource,
@@ -150,13 +151,13 @@ export default async function AssetsPage({
 
   return (
     <main className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
+      <header className="asset-overview-intro">
+        <span className="asset-overview-icon" aria-hidden="true">
+          <NavigationIcon name="asset" />
+        </span>
         <div>
-          <p className="mb-2 inline-flex items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--primary)_20%,var(--line))] bg-[color-mix(in_srgb,var(--primary)_6%,var(--surface))] px-3 py-1 text-xs font-bold uppercase tracking-[0.14em] text-[var(--primary)]">
-            Asset overview
-          </p>
-
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--muted)]">
+          <h1 className="asset-overview-heading">Asset overview</h1>
+          <p className="asset-overview-description">
             A combined view of savings balances and active inventory, valued
             using recorded purchase amounts.
           </p>
@@ -197,14 +198,10 @@ export default async function AssetsPage({
           <article
             key={stat.label}
             className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-            data-expandable-graph
           >
-            <div className="flex items-start justify-between gap-3">
-              <p className="min-h-10 text-sm font-medium leading-5 text-[var(--muted)]">
-                {stat.label}
-              </p>
-              <GraphExpandButton viewName={stat.label} />
-            </div>
+            <p className="min-h-10 text-sm font-medium leading-5 text-[var(--muted)]">
+              {stat.label}
+            </p>
             <p className={`mt-2 text-xl font-bold tabular-nums ${stat.accent}`}>
               {money(stat.value)}
             </p>

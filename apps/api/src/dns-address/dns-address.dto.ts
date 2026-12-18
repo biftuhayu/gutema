@@ -1,12 +1,16 @@
 import { OmitType, PartialType } from '@nestjs/mapped-types';
 import {
+  ArrayNotEmpty,
+  ArrayUnique,
+  IsArray,
   IsDateString,
   IsBoolean,
   IsDefined,
-  IsEmail,
+  IsInt,
   IsIn,
   IsOptional,
   IsString,
+  Min,
   MaxLength,
   MinLength,
 } from 'class-validator';
@@ -20,7 +24,7 @@ import {
 export class CreateDnsAddressDto {
   @IsOptional() @IsIn(DNS_ADDRESS_CATEGORIES) category?: DnsAddressCategory;
   @IsString() @MinLength(1) @MaxLength(120) name: string;
-  @IsOptional() @IsEmail() @MaxLength(255) email?: string | null;
+  @IsOptional() @IsString() @MaxLength(255) email?: string | null;
   @IsOptional() @IsString() @MaxLength(120) provider?: string | null;
   @IsOptional() @IsString() @MaxLength(80) platform?: string | null;
   @IsOptional() @IsString() @MaxLength(120) username?: string | null;
@@ -42,4 +46,9 @@ export class UpdateDnsAddressDto extends PartialType(
   OmitType(CreateDnsAddressDto, ['category'] as const),
 ) {
   @IsOptional() @IsBoolean() clearSecret?: boolean;
+}
+
+export class ReorderDnsAddressRecordsDto {
+  @IsIn(DNS_ADDRESS_CATEGORIES) category: DnsAddressCategory;
+  @IsArray() @ArrayNotEmpty() @ArrayUnique() @IsInt({ each: true }) @Min(1, { each: true }) ids: number[];
 }
