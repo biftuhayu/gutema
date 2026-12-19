@@ -33,12 +33,41 @@ export function VisitedPlacesFootprint({ places }: { places: VisitedPlace[] }) {
 
       const coordinates = placesWithCoordinates.map(({ latitude, longitude }) => [latitude, longitude] as [number, number]);
 
-      const activeMap = L.map(mapElement.current, { scrollWheelZoom: false });
+      const activeMap = L.map(mapElement.current, {
+        scrollWheelZoom: false,
+        attributionControl: false,
+      });
       map = activeMap;
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      L.control.attribution({ prefix: false }).addTo(activeMap);
+      const streetLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         maxZoom: 19,
       }).addTo(activeMap);
+      const satelliteLayer = L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        {
+          attribution: 'Tiles &copy; <a href="https://www.esri.com/">Esri</a>, Vantor, Earthstar Geographics, and the GIS User Community',
+          maxZoom: 19,
+        },
+      );
+      const topographicLayer = L.tileLayer(
+        'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+        {
+          attribution: 'Map data: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, SRTM | Map style: &copy; <a href="https://opentopomap.org/">OpenTopoMap</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC-BY-SA</a>)',
+          subdomains: 'abc',
+          maxNativeZoom: 17,
+          maxZoom: 19,
+        },
+      );
+      L.control.layers(
+        {
+          'Street map': streetLayer,
+          Satellite: satelliteLayer,
+          Topographic: topographicLayer,
+        },
+        undefined,
+        { position: 'topright' },
+      ).addTo(activeMap);
 
       const markerIcon = L.divIcon({
         className: 'footprint-map-marker',
@@ -110,7 +139,7 @@ export function VisitedPlacesFootprint({ places }: { places: VisitedPlace[] }) {
       )}
       {placesWithCoordinates.length > 0 && placesWithCoordinates.length < places.length && (
         <p className="meta">
-          Showing {placesWithCoordinates.length} of {places.length} places. Add GPS coordinates to show the rest.
+          Showing {placesWithCoordinates.length} of {places.length} places.
         </p>
       )}
     </div>

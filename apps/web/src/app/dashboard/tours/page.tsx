@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { DeleteButton, EditButton, StatusSelect } from '@/components/common/Buttons';
 import { ActionForm } from '@/components/common/ActionForm';
 import { CurrencyInput } from '@/components/common/CurrencyInput';
@@ -16,10 +17,12 @@ const STATUS = ['planned', 'ongoing', 'completed', 'cancelled'].map((s) => ({ va
 function ToursTable({
   entries,
   role,
+  exportMenu,
   showOwner = false,
 }: {
   entries: { tour: Tour; profit: number }[];
   role: Role;
+  exportMenu: ReactNode;
   showOwner?: boolean;
 }) {
   if (entries.length === 0) return <p className="empty">No tours in this section yet.</p>;
@@ -27,6 +30,7 @@ function ToursTable({
   return (
     <div className="tours-table-expandable" data-expandable-graph>
       <div className="tours-table-toolbar">
+        {exportMenu}
         <GraphExpandButton viewName="tour table" />
       </div>
       <div className="tours-table-scroll">
@@ -131,34 +135,29 @@ export default async function ToursPage() {
     tour.status,
     tour.description ?? '',
   ]);
-  const exportMenu = (
+  const tourExportColumns = ['Tour', 'Departure', 'Destination', 'Start date', 'End date', 'Price', 'Resources', 'Profit', 'Status', 'Description'];
+  const overviewExportMenu = (
     <DataExportMenu
       className="tours-page-export"
-      title="Business ideas"
+      title="Active and planned tours"
       sections={[
         {
           title: 'Active and planned tours',
-          columns: ['Tour', 'Departure', 'Destination', 'Start date', 'End date', 'Price', 'Resources', 'Profit', 'Status', 'Description'],
+          columns: tourExportColumns,
           rows: exportTourRows(overviewTours),
         },
+      ]}
+    />
+  );
+  const visitedToursExportMenu = (
+    <DataExportMenu
+      className="tours-page-export"
+      title="Visited tours"
+      sections={[
         {
           title: 'Visited tours',
-          columns: ['Tour', 'Departure', 'Destination', 'Start date', 'End date', 'Price', 'Resources', 'Profit', 'Status', 'Description'],
+          columns: tourExportColumns,
           rows: exportTourRows(visitedTours),
-        },
-        {
-          title: 'Visited places',
-          columns: ['Place', 'Location', 'Start date', 'End date', 'Latitude', 'Longitude', 'Connected places', 'Notes'],
-          rows: visitedPlaces.map((place) => [
-            place.name,
-            place.location ?? '',
-            place.startDate ?? '',
-            place.endDate ?? '',
-            place.latitude ?? '',
-            place.longitude ?? '',
-            [...place.linkedPlaces, ...place.linkedFrom].map(({ name }) => name).join(', '),
-            place.description ?? '',
-          ]),
         },
       ]}
     />
@@ -169,14 +168,13 @@ export default async function ToursPage() {
       <div className="finance-page tours-page">
         {me.role === 'admin' && <PlanTourDialog resources={resources} />}
         <ToursSectionTabs
-          exportMenu={exportMenu}
           dashboard={
             <section className="panel">
               <h2>Dashboard</h2>
               {overviewTours.length === 0 ? (
                 <p className="empty">{me.role === 'admin' ? 'No upcoming tours yet. Plan your first one below.' : 'No tours in your plan yet.'}</p>
               ) : (
-                <ToursTable entries={overviewTours} role={me.role} />
+                <ToursTable entries={overviewTours} role={me.role} exportMenu={overviewExportMenu} />
               )}
             </section>
           }
@@ -186,7 +184,7 @@ export default async function ToursPage() {
                 <h2>Visited tours</h2>
                 {me.role === 'admin' && <a className="btn btn-secondary" href="#plan-a-tour">Plan a tour</a>}
               </div>
-              <ToursTable entries={visitedTours} role={me.role} showOwner />
+              <ToursTable entries={visitedTours} role={me.role} showOwner exportMenu={visitedToursExportMenu} />
             </section>
           }
           visitedPlaces={

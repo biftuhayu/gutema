@@ -20,13 +20,11 @@ function getToursTab(hash: string): ToursTab {
 }
 
 export function ToursSectionTabs({
-  exportMenu,
   dashboard,
   visitedTours,
   visitedPlaces,
   footprint,
 }: {
-  exportMenu: ReactNode;
   dashboard: ReactNode;
   visitedTours: ReactNode;
   visitedPlaces: ReactNode;
@@ -96,7 +94,6 @@ export function ToursSectionTabs({
             </button>
           ))}
         </div>
-        <div className="tours-section-actions">{exportMenu}</div>
       </div>
       {tabs.map(({ id }) => (
         <div

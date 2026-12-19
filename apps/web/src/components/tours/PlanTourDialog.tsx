@@ -88,10 +88,22 @@ export function PlanTourDialog({ resources }: { resources: Resource[] }) {
         onSuccess={closeDialog}
       >
         <div className="grid">
-          <label>Departure<input name="departure" required minLength={2} /></label>
-          <label>Destination<input name="destination" required minLength={2} /></label>
-          <label>Start date<input name="startDate" type="date" required /></label>
-          <label>End date<input name="endDate" type="date" required /></label>
+          <label>
+            <span>Departure<span className="required-field-marker" aria-hidden="true">*</span></span>
+            <input name="departure" required minLength={2} />
+          </label>
+          <label>
+            <span>Destination<span className="required-field-marker" aria-hidden="true">*</span></span>
+            <input name="destination" required minLength={2} />
+          </label>
+          <label>
+            <span>Start date<span className="required-field-marker" aria-hidden="true">*</span></span>
+            <input name="startDate" type="date" required />
+          </label>
+          <label>
+            <span>End date<span className="required-field-marker" aria-hidden="true">*</span></span>
+            <input name="endDate" type="date" required />
+          </label>
           <label>Estimation Expence<CurrencyInput name="price" type="number" min={0} step="0.01" defaultValue={0} /></label>
         </div>
         <label>Description<textarea name="description" rows={3} /></label>

@@ -227,7 +227,7 @@ async function downloadPdf(title: string, sections: ExportSection[]) {
     pdf.setTextColor(110, 116, 128);
     pdf.text(`Page ${pageNumber} of ${pageCount}`, right, pageHeight - 6, { align: 'right' });
   }
-  pdf.save(`${safeFileName(title)}.pdf`);
+  downloadFile(pdf.output('blob'), `${safeFileName(title)}.pdf`);
 }
 
 export function DataExportMenu({

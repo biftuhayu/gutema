@@ -3,6 +3,7 @@
 import { useState, useRef } from 'react';
 import { ActionForm } from '@/components/common/ActionForm';
 import { DeleteButton, EditButton } from '@/components/common/Buttons';
+import { DataExportMenu } from '@/components/common/DataExportMenu';
 import { GraphExpandButton } from '@/components/common/GraphExpandButton';
 import type { Role, VisitedPlace } from '@app/types';
 import { createVisitedPlace, deleteVisitedPlace, updateVisitedPlace } from '@/app/dashboard/actions';
@@ -122,15 +123,41 @@ function formatVisitedDate(date: string | null) {
 }
 
 export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: Role }) {
+  const exportRows = places.map((place) => {
+    const linkedPlaces = [...place.linkedPlaces, ...place.linkedFrom]
+      .filter((linked, index, list) => list.findIndex((entry) => entry.id === linked.id) === index);
+    return [
+      place.name,
+      place.location ?? '',
+      formatVisitedDate(place.startDate) ?? '',
+      formatVisitedDate(place.endDate) ?? '',
+      place.latitude ?? '',
+      place.longitude ?? '',
+      place.description ?? '',
+      linkedPlaces.map(({ name }) => name).join(', '),
+    ];
+  });
+
   return (
     <div className="visited-places-manager" data-expandable-graph>
       <div className="visited-place-section-heading">
         <h2>Visited places</h2>
         <div className="visited-place-heading-actions">
+          <DataExportMenu
+            className="tours-page-export"
+            title="Visited places"
+            sections={[
+              {
+                title: 'Visited places',
+                columns: ['Place', 'Location', 'Start date', 'End date', 'Latitude', 'Longitude', 'Description', 'Connected places'],
+                rows: exportRows,
+              },
+            ]}
+          />
           <GraphExpandButton viewName="visited places table" />
           {role === 'admin' && (
             <EditButton
-              title="Add a visited place"
+              title=""
               eyebrow="VISITED PLACE"
               buttonLabel=""
               buttonClassName="table-add-icon-button"
@@ -143,7 +170,6 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
               dialogClassName="visited-place-dialog"
             >
               <ActionForm action={createVisitedPlace} submit="Add place" className="stack visited-place-create-form">
-                <p className="meta">Add GPS coordinates to show this place on My foot print.</p>
                 <div className="grid">
                   <label><span className="visited-place-field-label">Place name<span className="required-field-marker" aria-hidden="true">*</span></span><input name="name" required minLength={2} maxLength={160} /></label>
                   <label>Location or address<input name="location" maxLength={255} placeholder="City, region, or address" /></label>
