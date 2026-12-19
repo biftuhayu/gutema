@@ -4,6 +4,7 @@ export const expenseCategories = [
   { value: "Transfer_invoice", label: "Transfer charge" },
   { value: "Cafe spending", label: "Cafe Spending" },
   { value: "Accommodation", label: "Accommodation" },
+  { value: "bills", label: "Bills" },
   { value: "Debt", label: "Debt Repayment" },
   { value: "Beauty Salon", label: "Beauty Salon" },
   { value: "Maintenance", label: "Maintenance" },

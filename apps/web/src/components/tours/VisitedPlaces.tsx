@@ -230,7 +230,7 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
                           eyebrow="VISITED PLACE"
                           dialogClassName="visited-place-dialog"
                         >
-                          <ActionForm action={updateVisitedPlace.bind(null, place.id)} submit="Save changes" resetOnSuccess={false}>
+                          <ActionForm action={updateVisitedPlace.bind(null, place.id)} submit="Save changes" className="stack visited-place-edit-form" resetOnSuccess={false}>
                             <div className="grid">
                               <label><span className="visited-place-field-label">Place name<span className="required-field-marker" aria-hidden="true">*</span></span><input name="name" required minLength={2} maxLength={160} defaultValue={place.name} /></label>
                               <label>Location or address<input name="location" maxLength={255} defaultValue={place.location ?? ''} /></label>
