@@ -2662,6 +2662,10 @@ textarea { min-height: 7rem; resize: vertical; }
 .visited-footprint h2 { margin: 0; }
 .visited-footprint-heading p { margin: .25rem 0 0; }
 .visited-footprint-map { isolation: isolate; width: 100%; height: clamp(20rem, 55vw, 36rem); overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); }
+.visited-footprint-map[data-controls-pinned='true'] .leaflet-top.leaflet-left,
+.visited-footprint-map[data-controls-pinned='true'] .leaflet-top.leaflet-right { position: fixed; top: var(--visited-map-controls-top); }
+.visited-footprint-map[data-controls-pinned='true'] .leaflet-top.leaflet-left { left: var(--visited-map-controls-left); }
+.visited-footprint-map[data-controls-pinned='true'] .leaflet-top.leaflet-right { right: var(--visited-map-controls-right); }
 .graph-card-expanded .visited-footprint-map { height: calc(100dvh - 8rem); min-height: 16rem; }
 .footprint-map-marker { border: 0; background: transparent; }
 .footprint-map-marker svg { display: block; width: 30px; height: 40px; overflow: visible; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 35%)); }

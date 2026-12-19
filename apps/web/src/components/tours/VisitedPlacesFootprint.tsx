@@ -36,20 +36,41 @@ export function VisitedPlacesFootprint({ places }: { places: VisitedPlace[] }) {
       const activeMap = L.map(mapElement.current, {
         scrollWheelZoom: false,
         attributionControl: false,
+        zoomControl: false,
       });
       map = activeMap;
       L.control.attribution({ prefix: false }).addTo(activeMap);
+      L.control.zoom({ position: 'topleft' }).addTo(activeMap);
       const streetLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         maxZoom: 19,
       }).addTo(activeMap);
-      const satelliteLayer = L.tileLayer(
+      const satelliteImageryLayer = L.tileLayer(
         'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
         {
-          attribution: 'Tiles &copy; <a href="https://www.esri.com/">Esri</a>, Vantor, Earthstar Geographics, and the GIS User Community',
+          attribution: 'Imagery &copy; <a href="https://www.esri.com/">Esri</a>, Vantor, Earthstar Geographics, and the GIS User Community',
           maxZoom: 19,
         },
       );
+      const satellitePlacesLayer = L.tileLayer(
+        'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+        {
+          attribution: 'Labels: Esri, HERE, Garmin, &copy; OpenStreetMap contributors, and the GIS user community',
+          maxZoom: 19,
+        },
+      );
+      const satelliteTransportationLayer = L.tileLayer(
+        'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',
+        {
+          attribution: 'Roads: Esri, HERE, Garmin, &copy; OpenStreetMap contributors',
+          maxZoom: 19,
+        },
+      );
+      const satelliteLayer = L.layerGroup([
+        satelliteImageryLayer,
+        satellitePlacesLayer,
+        satelliteTransportationLayer,
+      ]);
       const topographicLayer = L.tileLayer(
         'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
         {
@@ -62,7 +83,7 @@ export function VisitedPlacesFootprint({ places }: { places: VisitedPlace[] }) {
       L.control.layers(
         {
           'Street map': streetLayer,
-          Satellite: satelliteLayer,
+          'Satellite (with labels)': satelliteLayer,
           Topographic: topographicLayer,
         },
         undefined,
@@ -111,6 +132,62 @@ export function VisitedPlacesFootprint({ places }: { places: VisitedPlace[] }) {
       map?.remove();
     };
   }, [placesWithCoordinates]);
+
+  useEffect(() => {
+    const element = mapElement.current;
+    if (!element) return;
+
+    let animationFrame = 0;
+    const updateControlPosition = () => {
+      if (animationFrame) window.cancelAnimationFrame(animationFrame);
+      animationFrame = window.requestAnimationFrame(() => {
+        animationFrame = 0;
+        const bounds = element.getBoundingClientRect();
+        const header = document.querySelector('.dashboard-topbar');
+        const fixedTop = (header?.getBoundingClientRect().bottom ?? 0) + 8;
+        const visibleBottom = Math.min(bounds.bottom, window.innerHeight);
+        const shouldPin =
+          !element.closest('.graph-card-expanded')
+          && bounds.top < fixedTop
+          && visibleBottom > fixedTop + 96;
+
+        if (shouldPin) {
+          element.dataset.controlsPinned = 'true';
+          element.style.setProperty(
+            '--visited-map-controls-left',
+            `${Math.max(8, Math.min(bounds.left + 8, window.innerWidth - 48))}px`,
+          );
+          element.style.setProperty(
+            '--visited-map-controls-right',
+            `${Math.max(8, Math.min(window.innerWidth - bounds.right + 8, window.innerWidth - 48))}px`,
+          );
+          element.style.setProperty('--visited-map-controls-top', `${fixedTop}px`);
+        } else {
+          delete element.dataset.controlsPinned;
+        }
+      });
+    };
+
+    const card = element.closest('[data-expandable-graph]');
+    const mutationObserver = new MutationObserver(updateControlPosition);
+    if (card) mutationObserver.observe(card, { attributes: true, attributeFilter: ['class'] });
+    const resizeObserver = new ResizeObserver(updateControlPosition);
+    resizeObserver.observe(element);
+    window.addEventListener('scroll', updateControlPosition, { passive: true });
+    window.addEventListener('resize', updateControlPosition);
+    window.addEventListener('hashchange', updateControlPosition);
+    updateControlPosition();
+
+    return () => {
+      if (animationFrame) window.cancelAnimationFrame(animationFrame);
+      mutationObserver.disconnect();
+      resizeObserver.disconnect();
+      window.removeEventListener('scroll', updateControlPosition);
+      window.removeEventListener('resize', updateControlPosition);
+      window.removeEventListener('hashchange', updateControlPosition);
+      delete element.dataset.controlsPinned;
+    };
+  }, [mapError, placesWithCoordinates.length]);
 
   return (
     <div className="visited-footprint" data-expandable-graph>
