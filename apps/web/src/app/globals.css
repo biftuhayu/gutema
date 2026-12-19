@@ -2659,6 +2659,7 @@ textarea { min-height: 7rem; resize: vertical; }
 .visited-places-manager { display: grid; gap: 1rem; }
 .visited-footprint { display: grid; gap: 1rem; }
 .visited-footprint-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.visited-footprint-heading-actions { display: flex; align-items: center; gap: .5rem; }
 .visited-footprint h2 { margin: 0; }
 .visited-footprint-heading p { margin: .25rem 0 0; }
 .visited-footprint-map { isolation: isolate; width: 100%; height: clamp(20rem, 55vw, 36rem); overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); }

@@ -14,6 +14,14 @@ function hasCoordinates(
     && Number.isFinite(place.longitude);
 }
 
+function googleMapsSearchUrl(latitude: number, longitude: number) {
+  const params = new URLSearchParams({
+    api: '1',
+    query: `${latitude},${longitude}`,
+  });
+  return `https://www.google.com/maps/search/?${params.toString()}`;
+}
+
 export function VisitedPlacesFootprint({ places }: { places: VisitedPlace[] }) {
   const mapElement = useRef<HTMLDivElement>(null);
   const [mapError, setMapError] = useState(false);
@@ -99,8 +107,16 @@ export function VisitedPlacesFootprint({ places }: { places: VisitedPlace[] }) {
       });
 
       placesWithCoordinates.forEach((place) => {
-        const popup = document.createElement('span');
-        popup.textContent = place.name;
+        const popup = document.createElement('div');
+        const placeName = document.createElement('p');
+        placeName.textContent = place.name;
+        placeName.style.margin = '0 0 .35rem';
+        const googleMapsLink = document.createElement('a');
+        googleMapsLink.href = googleMapsSearchUrl(place.latitude, place.longitude);
+        googleMapsLink.target = '_blank';
+        googleMapsLink.rel = 'noopener noreferrer';
+        googleMapsLink.textContent = 'Open this pin in Google Maps';
+        popup.append(placeName, googleMapsLink);
         L.marker([place.latitude, place.longitude], { icon: markerIcon, title: place.name })
           .bindPopup(popup)
           .addTo(activeMap);
@@ -196,9 +212,11 @@ export function VisitedPlacesFootprint({ places }: { places: VisitedPlace[] }) {
           <h2>My foot print</h2>
           <p className="meta">A map of the places I have visited.</p>
         </div>
-        {placesWithCoordinates.length > 0 && !mapError && (
-          <GraphExpandButton viewName="visited places map" />
-        )}
+        <div className="visited-footprint-heading-actions">
+          {placesWithCoordinates.length > 0 && !mapError && (
+            <GraphExpandButton viewName="visited places map" />
+          )}
+        </div>
       </div>
       {placesWithCoordinates.length > 0 && !mapError ? (
         <div
