@@ -171,26 +171,6 @@ export function VisitedPlacesFootprint({
         { position: 'topright' },
       ).addTo(activeMap);
 
-      const routeColor = getComputedStyle(mapElement.current).getPropertyValue('--chart-category-4').trim() || '#2563eb';
-      linkedCoordinatePairs.forEach(([place, linkedPlace]) => {
-        L.polyline(
-          [
-            [place.latitude, place.longitude],
-            [linkedPlace.latitude, linkedPlace.longitude],
-          ],
-          { color: routeColor, opacity: 0.8, weight: 3 },
-        ).addTo(activeMap);
-      });
-      residenceTripCoordinatePairs.forEach(([residence, place]) => {
-        L.polyline(
-          [
-            [residence.latitude, residence.longitude],
-            [place.latitude, place.longitude],
-          ],
-          { color: '#dc2626', opacity: 0.65, weight: 2, dashArray: '4 6' },
-        ).addTo(activeMap);
-      });
-
       const markerIcon = L.divIcon({
         className: 'footprint-map-marker',
         html: '<svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 31S2 19.7 2 12a10 10 0 1 1 20 0c0 7.7-10 19-10 19Z" fill="#15803d" stroke="white" stroke-width="1.5"/><circle cx="12" cy="12" r="3" fill="white"/></svg>',
@@ -204,6 +184,52 @@ export function VisitedPlacesFootprint({
         iconSize: [30, 40],
         iconAnchor: [15, 40],
         popupAnchor: [0, -36],
+      });
+      const planeRouteIcon = L.divIcon({
+        className: 'footprint-plane-route-marker',
+        html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5v4.4l-2.2 1.4V21l3.7-1.2 3.7 1.2v-1.7L13 17.9v-4.4l8 2.5Z" fill="#7c3aed" stroke="white" stroke-width="1"/></svg>',
+        iconSize: [22, 22],
+        iconAnchor: [11, 11],
+      });
+
+      const routeColor = getComputedStyle(mapElement.current).getPropertyValue('--chart-category-4').trim() || '#2563eb';
+      linkedCoordinatePairs.forEach(([place, linkedPlace]) => {
+        L.polyline(
+          [
+            [place.latitude, place.longitude],
+            [linkedPlace.latitude, linkedPlace.longitude],
+          ],
+          { color: routeColor, opacity: 0.8, weight: 3 },
+        ).addTo(activeMap);
+      });
+      residenceTripCoordinatePairs.forEach(([residence, place]) => {
+        const isPlaneTrip = place.transportMethod === 'plane';
+        L.polyline(
+          [
+            [residence.latitude, residence.longitude],
+            [place.latitude, place.longitude],
+          ],
+          {
+            color: isPlaneTrip ? '#7c3aed' : '#dc2626',
+            opacity: isPlaneTrip ? 0.85 : 0.65,
+            weight: isPlaneTrip ? 2.5 : 2,
+            dashArray: isPlaneTrip ? undefined : '4 6',
+          },
+        ).addTo(activeMap);
+        if (isPlaneTrip) {
+          L.marker(
+            [
+              (residence.latitude + place.latitude) / 2,
+              (residence.longitude + place.longitude) / 2,
+            ],
+            {
+              icon: planeRouteIcon,
+              title: `Plane route to ${place.name}`,
+              interactive: false,
+              keyboard: false,
+            },
+          ).addTo(activeMap);
+        }
       });
 
       placesWithCoordinates.forEach((place) => {
@@ -335,7 +361,7 @@ export function VisitedPlacesFootprint({
       <div className="visited-footprint-heading">
         <div>
           <h2><NavigationIcon name="map" />{compact ? 'Connected places' : 'Maps'}</h2>
-          <p className="meta">Green pins show visited places; red pins show residences. Dashed red lines connect residences to mapped visits within periods with a saved annual distance.</p>
+          <p className="meta">Green pins show visited places; red pins show residences. Dashed red lines connect residences to mapped visits within periods with a saved annual distance; plane trips use a violet line and plane icon.</p>
         </div>
         <div className="visited-footprint-heading-actions">
           {hasMapPoints && !mapError && (

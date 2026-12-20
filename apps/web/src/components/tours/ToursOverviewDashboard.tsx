@@ -1,6 +1,5 @@
 import { GraphExpandButton } from '@/components/common/GraphExpandButton';
 import type { Tour, VisitedPlace } from '@app/types';
-import { VisitedPlacesFootprint } from '@/components/tours/VisitedPlacesFootprint';
 import { TravelDistanceByYear } from '@/components/tours/TravelDistanceByYear';
 import { DistanceByYearVisitCount } from '@/components/tours/DistanceByYearVisitCount';
 
@@ -56,13 +55,7 @@ export function ToursOverviewDashboard({
   });
 
   const visitFrequencyByPlace = new Map<string, { name: string; count: number }>();
-  let visitsWithoutStartDate = 0;
   visitedPlaces.forEach((place) => {
-    if (!place.startDate) {
-      visitsWithoutStartDate += 1;
-      return;
-    }
-
     const key = place.name.trim().toLowerCase();
     const existing = visitFrequencyByPlace.get(key);
     if (existing) {
@@ -73,10 +66,9 @@ export function ToursOverviewDashboard({
   });
   const placeVisitFrequencies = [...visitFrequencyByPlace.values()]
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-  const topPlaceVisitFrequencies = placeVisitFrequencies.slice(0, 5);
   const maxPlaceVisitFrequency = Math.max(
     1,
-    ...topPlaceVisitFrequencies.map(({ count }) => count),
+    ...placeVisitFrequencies.map(({ count }) => count),
   );
 
   const activityByYear = new Map<number, { trips: number; places: number }>();
@@ -131,7 +123,7 @@ export function ToursOverviewDashboard({
       </section>
 
       <section className="tour-overview-charts" aria-label="Travel comparisons and charts">
-        <article className="tour-overview-chart-card" data-expandable-graph>
+        <article className="tour-overview-chart-card tour-overview-record-card" data-expandable-graph>
           <header className="graph-card-heading">
             <div>
               <p className="eyebrow">RECORD COMPARISON</p>
@@ -165,7 +157,7 @@ export function ToursOverviewDashboard({
           </div>
         </article>
 
-        <article className="tour-overview-chart-card" data-expandable-graph>
+        <article className="tour-overview-chart-card tour-overview-place-analysis-card" data-expandable-graph>
           <header className="graph-card-heading">
             <div>
               <p className="eyebrow">VISITED PLACES</p>
@@ -213,48 +205,36 @@ export function ToursOverviewDashboard({
           </div>
         </article>
 
-        <article className="tour-overview-chart-card" data-expandable-graph>
+        <article className="tour-overview-chart-card tour-overview-place-frequency-card" data-expandable-graph>
           <header className="graph-card-heading">
             <div>
-              <p className="eyebrow">START DATE ANALYSIS</p>
-              <h3>Visit frequency by place</h3>
-              <p className="section-copy">Counts dated visits grouped by place name.</p>
+              <p className="eyebrow">DESTINATION FREQUENCY</p>
+              <h3>Visits by destination</h3>
+              <p className="section-copy">All destinations ranked from most to least visits.</p>
             </div>
-            <GraphExpandButton viewName="start-date place-visit analysis" />
+            <GraphExpandButton viewName="destination visit frequency" />
           </header>
-          {topPlaceVisitFrequencies.length > 0 ? (
-            <>
-              <div className="tour-overview-comparison">
-                {topPlaceVisitFrequencies.map(({ name, count }) => (
-                  <div className="tour-overview-comparison-row" key={name}>
-                    <div className="tour-overview-row-heading">
-                      <span>{name}</span>
-                      <strong>{count}</strong>
-                    </div>
-                    <div className="tour-overview-track">
-                      <span
-                        style={{
-                          width: `${(count / maxPlaceVisitFrequency) * 100}%`,
-                          backgroundColor: 'var(--chart-category-4)',
-                        }}
-                      />
-                    </div>
+          {placeVisitFrequencies.length > 0 ? (
+            <div className="tour-overview-place-frequency-list">
+              {placeVisitFrequencies.map(({ name, count }) => (
+                <div className="tour-overview-comparison-row" key={name}>
+                  <div className="tour-overview-row-heading">
+                    <span>{name}</span>
+                    <strong>{count}</strong>
                   </div>
-                ))}
-              </div>
-              {(placeVisitFrequencies.length > 5 || visitsWithoutStartDate > 0) && (
-                <p className="meta">
-                  {placeVisitFrequencies.length > 5
-                    ? `Showing the top 5 of ${placeVisitFrequencies.length} places. `
-                    : ''}
-                  {visitsWithoutStartDate > 0
-                    ? `${visitsWithoutStartDate} visits without a start date are excluded.`
-                    : ''}
-                </p>
-              )}
-            </>
+                  <div className="tour-overview-track">
+                    <span
+                      style={{
+                        width: `${(count / maxPlaceVisitFrequency) * 100}%`,
+                        backgroundColor: 'var(--chart-category-4)',
+                      }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
           ) : (
-            <p className="empty">Add start dates to visited places to analyze visit frequency.</p>
+            <p className="empty">Add visited places to analyze destination frequency.</p>
           )}
         </article>
 
@@ -338,9 +318,6 @@ export function ToursOverviewDashboard({
           )}
         </article>
 
-        <article className="tour-overview-chart-card tour-overview-map-card">
-          <VisitedPlacesFootprint places={visitedPlaces} compact />
-        </article>
         <TravelDistanceByYear places={visitedPlaces} />
       </section>
     </div>

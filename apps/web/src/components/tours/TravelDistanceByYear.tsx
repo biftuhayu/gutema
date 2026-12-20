@@ -52,12 +52,13 @@ export function TravelDistanceByYear({ places }: { places: VisitedPlace[] }) {
     () => calculateTravelDistanceByYear(places, residences),
     [places, residences],
   );
-  const recentYears = getRecentTravelDistanceYears(travelSummary);
+  const recentYears = getRecentTravelDistanceYears(travelSummary)
+    .sort((yearA, yearB) => yearB.visits - yearA.visits || yearA.year - yearB.year);
 
   const maxDistance = Math.max(1, ...recentYears.map(({ distance }) => distance));
 
   return (
-    <article className="tour-overview-chart-card" data-expandable-graph>
+    <article className="tour-overview-chart-card tour-overview-distance-card" data-expandable-graph>
       <header className="graph-card-heading">
         <div>
           <p className="eyebrow">DISTANCE BY YEAR</p>

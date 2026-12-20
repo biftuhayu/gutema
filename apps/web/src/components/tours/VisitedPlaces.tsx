@@ -218,7 +218,7 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
           <table className={`visited-place-list-table${role === 'admin' ? ' has-actions' : ''}`}>
             <thead>
               <tr>
-                <th scope="col">Place</th>
+                <th scope="col">Destination</th>
                 <th scope="col">Location</th>
                 <th scope="col">Start date</th>
                 <th scope="col">End date</th>
