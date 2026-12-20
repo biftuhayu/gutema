@@ -6,6 +6,7 @@ import { DataExportMenu } from '@/components/common/DataExportMenu';
 import { GraphExpandButton } from '@/components/common/GraphExpandButton';
 import { PlanTourDialog } from '@/components/tours/PlanTourDialog';
 import { ToursSectionTabs } from '@/components/tours/ToursSectionTabs';
+import { ToursOverviewDashboard } from '@/components/tours/ToursOverviewDashboard';
 import { VisitedPlacesFootprint } from '@/components/tours/VisitedPlacesFootprint';
 import { VisitedPlaces } from '@/components/tours/VisitedPlaces';
 import { api, getMe, money } from '@/lib/api';
@@ -19,17 +20,29 @@ function ToursTable({
   role,
   exportMenu,
   showOwner = false,
+  toolbarAction,
+  emptyMessage,
 }: {
   entries: { tour: Tour; profit: number }[];
   role: Role;
   exportMenu: ReactNode;
   showOwner?: boolean;
+  toolbarAction?: ReactNode;
+  emptyMessage?: string;
 }) {
-  if (entries.length === 0) return <p className="empty">No tours in this section yet.</p>;
+  if (entries.length === 0) {
+    return (
+      <>
+        {toolbarAction && <div className="tours-table-toolbar">{toolbarAction}</div>}
+        <p className="empty">{emptyMessage ?? 'No tours in this section yet.'}</p>
+      </>
+    );
+  }
 
   return (
     <div className="tours-table-expandable" data-expandable-graph>
       <div className="tours-table-toolbar">
+        {toolbarAction}
         {exportMenu}
         <GraphExpandButton viewName="tour table" />
       </div>
@@ -73,7 +86,7 @@ function ToursTable({
                 {role === 'admin' && (
                   <td className="tour-actions-cell">
                     <div className="tour-row-actions">
-                      <EditButton title={`Edit tour to ${tour.destination}`} eyebrow="TOUR DETAILS" dialogClassName="plan-tour-dialog">
+                      <EditButton title={`Edit tour to ${tour.destination}`} eyebrow="" dialogClassName="plan-tour-dialog">
                         <ActionForm action={updateTour.bind(null, tour.id)} submit="Save changes" className="stack plan-tour-form">
                           <div className="grid">
                             <label>Departure<input name="departure" required minLength={2} defaultValue={tour.departure} /></label>
@@ -168,21 +181,39 @@ export default async function ToursPage() {
       <div className="finance-page tours-page">
         {me.role === 'admin' && <PlanTourDialog resources={resources} />}
         <ToursSectionTabs
+          overview={
+            <section className="panel">
+              <ToursOverviewDashboard tours={tours} visitedPlaces={visitedPlaces} />
+            </section>
+          }
           dashboard={
             <section className="panel">
-              <h2>Dashboard</h2>
-              {overviewTours.length === 0 ? (
-                <p className="empty">{me.role === 'admin' ? 'No upcoming tours yet. Plan your first one below.' : 'No tours in your plan yet.'}</p>
-              ) : (
-                <ToursTable entries={overviewTours} role={me.role} exportMenu={overviewExportMenu} />
-              )}
+              <ToursTable
+                entries={overviewTours}
+                role={me.role}
+                exportMenu={overviewExportMenu}
+                emptyMessage={me.role === 'admin'
+                  ? 'No upcoming tours yet. Use Plan a tour to create one.'
+                  : 'No tours in your plan yet.'}
+                toolbarAction={me.role === 'admin' ? (
+                  <a
+                    className="btn btn-secondary tours-plan-action"
+                    href="#plan-a-tour"
+                    aria-label="Plan a tour"
+                    title="Plan a tour"
+                  >
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                      <path d="M12 5v14M5 12h14" />
+                    </svg>
+                  </a>
+                ) : undefined}
+              />
             </section>
           }
           visitedTours={
             <section className="panel">
               <div className="visited-section-heading">
                 <h2>Visited tours</h2>
-                {me.role === 'admin' && <a className="btn btn-secondary" href="#plan-a-tour">Plan a tour</a>}
               </div>
               <ToursTable entries={visitedTours} role={me.role} showOwner exportMenu={visitedToursExportMenu} />
             </section>

@@ -2730,7 +2730,8 @@ CREATE TABLE `visited_places` (
   `longitude` decimal(10,7) DEFAULT NULL,
   `description` text DEFAULT NULL,
   `startDate` date DEFAULT NULL,
-  `endDate` date DEFAULT NULL
+  `endDate` date DEFAULT NULL,
+  `transportMethod` varchar(16) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --

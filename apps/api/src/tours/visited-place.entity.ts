@@ -1,4 +1,5 @@
 import { Column, Entity, JoinTable, ManyToMany, PrimaryGeneratedColumn } from 'typeorm';
+import type { VisitedPlaceTransportMethod } from '@app/types';
 import { decimal } from '../common/crud.service';
 
 @Entity('visited_places')
@@ -8,6 +9,7 @@ export class VisitedPlace {
   @Column({ type: 'varchar', length: 255, nullable: true }) location: string | null;
   @Column({ type: 'decimal', precision: 10, scale: 7, nullable: true, transformer: decimal }) latitude: number | null;
   @Column({ type: 'decimal', precision: 10, scale: 7, nullable: true, transformer: decimal }) longitude: number | null;
+  @Column({ type: 'varchar', length: 16, nullable: true }) transportMethod: VisitedPlaceTransportMethod | null;
   @Column({ type: 'text', nullable: true }) description: string | null;
   @Column({ type: 'date', nullable: true }) startDate: string | null;
   @Column({ type: 'date', nullable: true }) endDate: string | null;

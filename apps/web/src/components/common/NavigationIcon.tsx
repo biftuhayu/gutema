@@ -11,6 +11,7 @@ export type NavigationIconName =
   | 'sign-out'
   | 'more'
   | 'settings'
+  | 'map'
   | 'income'
   | 'expense'
   | 'saving'
@@ -21,7 +22,9 @@ export type NavigationIconName =
   | 'dns'
   | 'summary'
   | 'edit'
-  | 'trash';
+  | 'trash'
+  | 'move-up'
+  | 'move-down';
 
 export function NavigationIcon({ name }: { name: NavigationIconName }) {
   let shape;
@@ -62,6 +65,9 @@ export function NavigationIcon({ name }: { name: NavigationIconName }) {
     case 'settings':
       shape = <><circle cx="12" cy="12" r="3" /><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a7.5 7.5 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a7.5 7.5 0 0 1-1.7-1l-1.7.7-1.4-2.4L7.3 15a7.5 7.5 0 0 1 0-2l-.1-.1-1.4-1.1 1.4-2.4 1.7.7a7.5 7.5 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a7.5 7.5 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a7.5 7.5 0 0 1 0 2Z" /></>;
       break;
+    case 'map':
+      shape = <><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z" /><path d="M9 3v15M15 6v15" /></>;
+      break;
     case 'income':
       shape = <><path d="M7 17 17 7M7 7h10v10" /><path d="M4 20h16" /></>;
       break;
@@ -94,6 +100,12 @@ export function NavigationIcon({ name }: { name: NavigationIconName }) {
       break;
     case 'trash':
       shape = <><path d="M4 7h16M10 11v6M14 11v6M6 7l1 14h10l1-14M9 7V4h6v3" /></>;
+      break;
+    case 'move-up':
+      shape = <><path d="M12 19V5" /><path d="m5 12 7-7 7 7" /></>;
+      break;
+    case 'move-down':
+      shape = <><path d="M12 5v14" /><path d="m19 12-7 7-7-7" /></>;
       break;
   }
 

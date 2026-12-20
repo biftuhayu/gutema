@@ -1,0 +1,117 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import type { VisitedPlace } from '@app/types';
+import { GraphExpandButton } from '@/components/common/GraphExpandButton';
+import {
+  RESIDENCE_COORDINATES_STORAGE_KEY,
+  parseResidencePeriods,
+  type ResidencePeriod,
+} from '@/lib/residenceCoordinates';
+import {
+  calculateTravelDistanceByYear,
+  formatKilometers,
+  getRecentTravelDistanceYears,
+} from '@/lib/travelDistance';
+
+export function TravelDistanceByYear({ places }: { places: VisitedPlace[] }) {
+  const [residences, setResidences] = useState<ResidencePeriod[]>([]);
+  const [settingsReady, setSettingsReady] = useState(false);
+  const [settingsError, setSettingsError] = useState('');
+
+  useEffect(() => {
+    const loadResidence = () => {
+      try {
+        setResidences(parseResidencePeriods(
+          window.localStorage.getItem(RESIDENCE_COORDINATES_STORAGE_KEY),
+        ) ?? []);
+        setSettingsError('');
+      } catch (cause) {
+        setResidences([]);
+        setSettingsError(
+          cause instanceof Error ? cause.message : 'Could not read residence history.',
+        );
+      } finally {
+        setSettingsReady(true);
+      }
+    };
+
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === RESIDENCE_COORDINATES_STORAGE_KEY || event.key === null) {
+        loadResidence();
+      }
+    };
+
+    loadResidence();
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
+
+  const travelSummary = useMemo(
+    () => calculateTravelDistanceByYear(places, residences),
+    [places, residences],
+  );
+  const recentYears = getRecentTravelDistanceYears(travelSummary);
+
+  const maxDistance = Math.max(1, ...recentYears.map(({ distance }) => distance));
+
+  return (
+    <article className="tour-overview-chart-card" data-expandable-graph>
+      <header className="graph-card-heading">
+        <div>
+          <p className="eyebrow">DISTANCE BY YEAR</p>
+          <h3>Travel from residence</h3>
+          <p className="section-copy">Saved annual trip distance, with straight-line estimates when none is set, by visit start year (latest 8 active years).</p>
+        </div>
+        {recentYears.length > 0 && (
+          <GraphExpandButton viewName="yearly travel distance" />
+        )}
+      </header>
+      {!settingsReady ? (
+        <p className="empty">Loading residence coordinates…</p>
+      ) : settingsError ? (
+        <p className="error" role="alert">{settingsError}</p>
+      ) : residences.length === 0 ? (
+        <div className="tour-overview-distance-empty">
+          <p className="meta">Add residence periods to see yearly travel distance.</p>
+          <Link className="btn btn-secondary" href="/dashboard/settings#other-settings">
+            Set residence history
+          </Link>
+        </div>
+      ) : recentYears.length === 0 ? (
+        <p className="empty">No dated, coordinate-mapped visits fall within the saved residence year ranges.</p>
+      ) : (
+        <>
+          <div className="tour-overview-comparison" aria-label="Annual travel distance by year">
+            {recentYears.map(({ year, distance, visits }) => (
+              <div className="tour-overview-comparison-row" key={year}>
+                <div className="tour-overview-row-heading">
+                  <span>{year}</span>
+                  <strong>{formatKilometers(distance)} km · {visits} {visits === 1 ? 'visit' : 'visits'}</strong>
+                </div>
+                <div className="tour-overview-track">
+                  <span
+                    style={{
+                      width: `${(distance / maxDistance) * 100}%`,
+                      backgroundColor: 'var(--chart-category-4)',
+                    }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+          {(travelSummary.withoutStartDate > 0
+            || travelSummary.withoutCoordinates > 0
+            || travelSummary.withoutResidencePeriod > 0) && (
+            <p className="meta">
+              Excludes {travelSummary.withoutStartDate} visits without a start date,{' '}
+              {travelSummary.withoutCoordinates} dated visits without coordinates or a saved annual distance, and{' '}
+              {travelSummary.withoutResidencePeriod} visits outside saved residence years.
+            </p>
+          )}
+        </>
+      )}
+    </article>
+  );
+}

@@ -109,7 +109,7 @@ export function Nav({
             <NavigationIcon name="book" />
             Book
           </Link>
-          <Link href="/dashboard/settings" onClick={closeMoreMenu} aria-current={isActive('/dashboard/settings') ? 'page' : undefined}>
+          <Link href="/dashboard/settings#other-settings" onClick={closeMoreMenu} aria-current={isActive('/dashboard/settings') ? 'page' : undefined}>
             <NavigationIcon name="settings" />
             Settings
           </Link>

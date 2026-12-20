@@ -5,8 +5,34 @@ import { ActionForm } from '@/components/common/ActionForm';
 import { DeleteButton, EditButton } from '@/components/common/Buttons';
 import { DataExportMenu } from '@/components/common/DataExportMenu';
 import { GraphExpandButton } from '@/components/common/GraphExpandButton';
-import type { Role, VisitedPlace } from '@app/types';
+import { NavigationIcon } from '@/components/common/NavigationIcon';
+import type { Role, VisitedPlace, VisitedPlaceTransportMethod } from '@app/types';
 import { createVisitedPlace, deleteVisitedPlace, updateVisitedPlace } from '@/app/dashboard/actions';
+
+const transportMethods: { value: VisitedPlaceTransportMethod; label: string }[] = [
+  { value: 'foot', label: 'Foot' },
+  { value: 'car', label: 'Car' },
+  { value: 'plane', label: 'Plane' },
+  { value: 'ship', label: 'Ship' },
+  { value: 'others', label: 'Others' },
+];
+
+function TransportMethodField({ initialValue }: { initialValue?: VisitedPlaceTransportMethod | null }) {
+  return (
+    <label>Transport method
+      <select name="transportMethod" defaultValue={initialValue ?? ''}>
+        <option value="">Not specified</option>
+        {transportMethods.map(({ value, label }) => (
+          <option key={value} value={value}>{label}</option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function formatTransportMethod(method: VisitedPlaceTransportMethod | null) {
+  return transportMethods.find(({ value }) => value === method)?.label ?? '—';
+}
 
 function GpsFields({ initialLatitude, initialLongitude }: { initialLatitude?: number | null; initialLongitude?: number | null }) {
   const latitude = useRef<HTMLInputElement>(null);
@@ -133,6 +159,7 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
       formatVisitedDate(place.endDate) ?? '',
       place.latitude ?? '',
       place.longitude ?? '',
+      formatTransportMethod(place.transportMethod),
       place.description ?? '',
       linkedPlaces.map(({ name }) => name).join(', '),
     ];
@@ -141,7 +168,7 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
   return (
     <div className="visited-places-manager" data-expandable-graph>
       <div className="visited-place-section-heading">
-        <h2>Visited places</h2>
+        <h2><NavigationIcon name="tours" />Visited places</h2>
         <div className="visited-place-heading-actions">
           <DataExportMenu
             className="tours-page-export"
@@ -149,7 +176,7 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
             sections={[
               {
                 title: 'Visited places',
-                columns: ['Place', 'Location', 'Start date', 'End date', 'Latitude', 'Longitude', 'Description', 'Connected places'],
+                columns: ['Place', 'Location', 'Start date', 'End date', 'Latitude', 'Longitude', 'Transport method', 'Description', 'Connected places'],
                 rows: exportRows,
               },
             ]}
@@ -176,6 +203,7 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
                 </div>
                 <VisitedDateRangeFields />
                 <GpsFields />
+                <TransportMethodField />
                 <label>Description<textarea name="description" rows={3} /></label>
                 <LinkedPlaceOptions places={places} />
               </ActionForm>
@@ -187,7 +215,7 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
         <p className="empty">No visited places saved yet.</p>
       ) : (
         <div className="visited-place-table-wrap">
-          <table className="visited-place-list-table">
+          <table className={`visited-place-list-table${role === 'admin' ? ' has-actions' : ''}`}>
             <thead>
               <tr>
                 <th scope="col">Place</th>
@@ -196,8 +224,9 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
                 <th scope="col">End date</th>
                 <th scope="col">Latitude</th>
                 <th scope="col">Longitude</th>
+                <th scope="col">Transport<br />method</th>
                 <th scope="col">Description</th>
-                <th scope="col">Connected places</th>
+                <th scope="col">Connected<br />places</th>
                 {role === 'admin' && <th scope="col">Actions</th>}
               </tr>
             </thead>
@@ -213,6 +242,7 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
                     <td>{formatVisitedDate(place.endDate) ?? '—'}</td>
                     <td>{place.latitude == null ? '—' : Number(place.latitude).toFixed(6)}</td>
                     <td>{place.longitude == null ? '—' : Number(place.longitude).toFixed(6)}</td>
+                    <td>{formatTransportMethod(place.transportMethod)}</td>
                     <td>{place.description || '—'}</td>
                     <td>
                       {linkedPlaces.length === 0
@@ -225,30 +255,33 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
                     </td>
                     {role === 'admin' && (
                       <td className="visited-place-actions">
-                        <EditButton
-                          title={`Edit ${place.name}`}
-                          eyebrow="VISITED PLACE"
-                          dialogClassName="visited-place-dialog"
-                        >
-                          <ActionForm action={updateVisitedPlace.bind(null, place.id)} submit="Save changes" className="stack visited-place-edit-form" resetOnSuccess={false}>
-                            <div className="grid">
-                              <label><span className="visited-place-field-label">Place name<span className="required-field-marker" aria-hidden="true">*</span></span><input name="name" required minLength={2} maxLength={160} defaultValue={place.name} /></label>
-                              <label>Location or address<input name="location" maxLength={255} defaultValue={place.location ?? ''} /></label>
-                            </div>
-                            <GpsFields initialLatitude={place.latitude} initialLongitude={place.longitude} />
-                            <VisitedDateRangeFields
-                              initialStartDate={place.startDate}
-                              initialEndDate={place.endDate}
-                            />
-                            <label>Description<textarea name="description" rows={3} defaultValue={place.description ?? ''} /></label>
-                            <LinkedPlaceOptions
-                              places={places}
-                              currentId={place.id}
-                              selectedIds={linkedPlaces.map(({ id }) => id)}
-                            />
-                          </ActionForm>
-                        </EditButton>
-                        <DeleteButton action={deleteVisitedPlace.bind(null, place.id)} what={place.name} />
+                        <div className="visited-place-action-buttons">
+                          <EditButton
+                            title={`Edit ${place.name}`}
+                            eyebrow="VISITED PLACE"
+                            dialogClassName="visited-place-dialog"
+                          >
+                            <ActionForm action={updateVisitedPlace.bind(null, place.id)} submit="Save changes" className="stack visited-place-edit-form" resetOnSuccess={false}>
+                              <div className="grid">
+                                <label><span className="visited-place-field-label">Place name<span className="required-field-marker" aria-hidden="true">*</span></span><input name="name" required minLength={2} maxLength={160} defaultValue={place.name} /></label>
+                                <label>Location or address<input name="location" maxLength={255} defaultValue={place.location ?? ''} /></label>
+                              </div>
+                              <VisitedDateRangeFields
+                                initialStartDate={place.startDate}
+                                initialEndDate={place.endDate}
+                              />
+                              <GpsFields initialLatitude={place.latitude} initialLongitude={place.longitude} />
+                              <TransportMethodField initialValue={place.transportMethod} />
+                              <label>Description<textarea name="description" rows={3} defaultValue={place.description ?? ''} /></label>
+                              <LinkedPlaceOptions
+                                places={places}
+                                currentId={place.id}
+                                selectedIds={linkedPlaces.map(({ id }) => id)}
+                              />
+                            </ActionForm>
+                          </EditButton>
+                          <DeleteButton action={deleteVisitedPlace.bind(null, place.id)} what={place.name} />
+                        </div>
                       </td>
                     )}
                   </tr>

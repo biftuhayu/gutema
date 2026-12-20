@@ -1,38 +1,44 @@
 'use client';
 
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { NavigationIcon } from '@/components/common/NavigationIcon';
 
 const tabs = [
-  { id: 'tour-overview', label: 'Dashboard' },
+  { id: 'tour-analytics', label: 'Overview' },
+  { id: 'tour-overview', label: 'Trip' },
   { id: 'visited', label: 'Visited tours' },
   { id: 'visited-places', label: 'Visited places' },
-  { id: 'my-footprint', label: 'My foot print' },
+  { id: 'my-footprint', label: 'Maps' },
 ] as const;
 
 type ToursTab = (typeof tabs)[number]['id'];
 
 function getToursTab(hash: string): ToursTab {
   const section = hash.slice(1);
+  if (section === 'tour-overview' || section === 'plan-a-tour') return 'tour-overview';
+  if (section === 'visited') return 'visited';
   if (section === 'my-footprint') return 'my-footprint';
   if (section === 'visited-places' || section.startsWith('visited-place-')) return 'visited-places';
-  if (section === 'visited' || section === 'plan-a-tour') return 'visited';
-  return 'tour-overview';
+  return 'tour-analytics';
 }
 
 export function ToursSectionTabs({
+  overview,
   dashboard,
   visitedTours,
   visitedPlaces,
   footprint,
 }: {
+  overview: ReactNode;
   dashboard: ReactNode;
   visitedTours: ReactNode;
   visitedPlaces: ReactNode;
   footprint: ReactNode;
 }) {
-  const [activeTab, setActiveTab] = useState<ToursTab>('tour-overview');
+  const [activeTab, setActiveTab] = useState<ToursTab>('tour-analytics');
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const panels: Record<ToursTab, ReactNode> = {
+    'tour-analytics': overview,
     'tour-overview': dashboard,
     visited: visitedTours,
     'visited-places': visitedPlaces,
@@ -90,6 +96,11 @@ export function ToursSectionTabs({
               onClick={() => selectTab(id)}
               onKeyDown={(event) => handleKeyDown(event, index)}
             >
+              {id === 'tour-analytics' && <NavigationIcon name="summary" />}
+              {id === 'tour-overview' && <NavigationIcon name="tours" />}
+              {id === 'visited' && <NavigationIcon name="tours" />}
+              {id === 'visited-places' && <NavigationIcon name="tours" />}
+              {id === 'my-footprint' && <NavigationIcon name="map" />}
               {label}
             </button>
           ))}

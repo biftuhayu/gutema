@@ -1,7 +1,8 @@
 import { BadRequestException, Body, Controller, Delete, Get, Injectable, NotFoundException, Param, ParseIntPipe, Patch, Post } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsArray, IsDateString, IsInt, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { IsArray, IsDateString, IsIn, IsInt, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
 import { In, Repository } from 'typeorm';
+import type { VisitedPlaceTransportMethod } from '@app/types';
 import { Roles } from '../common/decorators';
 import { Role } from '../common/roles';
 import { VisitedPlace } from './visited-place.entity';
@@ -11,6 +12,7 @@ class VisitedPlaceDto {
   @IsOptional() @IsString() @MaxLength(255) location?: string | null;
   @IsOptional() @IsNumber() @Min(-90) @Max(90) latitude?: number | null;
   @IsOptional() @IsNumber() @Min(-180) @Max(180) longitude?: number | null;
+  @IsOptional() @IsIn(['foot', 'car', 'plane', 'ship', 'others']) transportMethod?: VisitedPlaceTransportMethod | null;
   @IsOptional() @IsString() description?: string | null;
   @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) @IsDateString({ strict: true }) startDate?: string | null;
   @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) @IsDateString({ strict: true }) endDate?: string | null;

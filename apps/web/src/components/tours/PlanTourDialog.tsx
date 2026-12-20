@@ -8,11 +8,11 @@ import { createTour } from '@/app/dashboard/actions';
 
 export function PlanTourDialog({ resources }: { resources: Resource[] }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const restoreVisitedSection = useCallback(() => {
-    if (window.location.pathname === '/dashboard/tours' && window.location.hash === '#visited') return;
+  const restoreTripSection = useCallback(() => {
+    if (window.location.pathname === '/dashboard/tours' && window.location.hash === '#tour-overview') return;
     const oldURL = window.location.href;
-    const visitedURL = `${window.location.origin}/dashboard/tours#visited`;
-    window.history.replaceState(null, '', visitedURL);
+    const tripURL = `${window.location.origin}/dashboard/tours#tour-overview`;
+    window.history.replaceState(null, '', tripURL);
     window.dispatchEvent(new HashChangeEvent('hashchange', {
       oldURL,
       newURL: window.location.href,
@@ -20,8 +20,8 @@ export function PlanTourDialog({ resources }: { resources: Resource[] }) {
   }, []);
   const closeDialog = useCallback(() => {
     dialogRef.current?.close();
-    restoreVisitedSection();
-  }, [restoreVisitedSection]);
+    restoreTripSection();
+  }, [restoreTripSection]);
   const seenResourceNames = new Set<string>();
   const uniqueResources = resources.filter((resource) => {
     const name = resource.name.trim().toLowerCase();
@@ -45,12 +45,12 @@ export function PlanTourDialog({ resources }: { resources: Resource[] }) {
     };
     syncDialog();
     window.addEventListener('hashchange', syncDialog);
-    dialog.addEventListener('close', restoreVisitedSection);
+    dialog.addEventListener('close', restoreTripSection);
     return () => {
       window.removeEventListener('hashchange', syncDialog);
-      dialog.removeEventListener('close', restoreVisitedSection);
+      dialog.removeEventListener('close', restoreTripSection);
     };
-  }, [restoreVisitedSection]);
+  }, [restoreTripSection]);
 
   return (
     <dialog
@@ -108,7 +108,7 @@ export function PlanTourDialog({ resources }: { resources: Resource[] }) {
         </div>
         <label>Description<textarea name="description" rows={3} /></label>
         {uniqueResources.length > 0 && (
-          <fieldset className="check" style={{ border: 0, padding: 0, margin: 0 }}>
+          <fieldset className="check plan-tour-resources">
             <legend className="meta">Resources for this tour</legend>
             {uniqueResources.map((resource) => (
               <label key={resource.id}>

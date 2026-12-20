@@ -7,6 +7,7 @@ import { EdirSavingSettings } from "../tours/EdirSavingSettings";
 import { CollapsibleSideNav } from "./CollapsibleSideNav";
 import { LogManagementTabs } from "./LogManagementTabs";
 import { NavigationIcon } from "./NavigationIcon";
+import { ResidenceCoordinatesSettings } from "./ResidenceCoordinatesSettings";
 import {
   isBodyFontFamily,
   isFontFamily,
@@ -153,6 +154,7 @@ export function DashboardSettings({
             <h2 id="other-settings-heading">Other Settings</h2>
             <p className="meta">Personal preferences saved in this browser.</p>
           </div>
+          <ResidenceCoordinatesSettings />
           <label htmlFor="theme-preference">
             Theme
             <select

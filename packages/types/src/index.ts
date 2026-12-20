@@ -166,12 +166,14 @@ export type VisitedPlace = {
   location: string | null;
   latitude: number | null;
   longitude: number | null;
+  transportMethod: VisitedPlaceTransportMethod | null;
   description: string | null;
   startDate: string | null;
   endDate: string | null;
   linkedPlaces: { id: number; name: string }[];
   linkedFrom: { id: number; name: string }[];
 };
+export type VisitedPlaceTransportMethod = "foot" | "car" | "plane" | "ship" | "others";
 export type Transaction = {
   id: number;
   type: "income" | "expense";

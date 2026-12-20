@@ -3,6 +3,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { VisitedPlace } from '@app/types';
 import { GraphExpandButton } from '@/components/common/GraphExpandButton';
+import { NavigationIcon } from '@/components/common/NavigationIcon';
+import {
+  RESIDENCE_COORDINATES_STORAGE_KEY,
+  parseResidencePeriods,
+  type ResidencePeriod,
+} from '@/lib/residenceCoordinates';
 import 'leaflet/dist/leaflet.css';
 
 function hasCoordinates(
@@ -22,13 +28,63 @@ function googleMapsSearchUrl(latitude: number, longitude: number) {
   return `https://www.google.com/maps/search/?${params.toString()}`;
 }
 
-export function VisitedPlacesFootprint({ places }: { places: VisitedPlace[] }) {
+export function VisitedPlacesFootprint({
+  places,
+  compact = false,
+}: {
+  places: VisitedPlace[];
+  compact?: boolean;
+}) {
   const mapElement = useRef<HTMLDivElement>(null);
   const [mapError, setMapError] = useState(false);
+  const [residences, setResidences] = useState<ResidencePeriod[]>([]);
+  const [residenceError, setResidenceError] = useState('');
   const placesWithCoordinates = useMemo(() => places.filter(hasCoordinates), [places]);
+  const hasMapPoints = placesWithCoordinates.length > 0 || residences.length > 0;
+  const linkedCoordinatePairs = useMemo(() => {
+    const placesById = new Map(placesWithCoordinates.map((place) => [place.id, place]));
+    return placesWithCoordinates.flatMap((place) => {
+      const linkedIds = new Set([
+        ...place.linkedPlaces.map(({ id }) => id),
+        ...place.linkedFrom.map(({ id }) => id),
+      ]);
+      return [...linkedIds]
+        .filter((id) => id > place.id)
+        .flatMap((id) => {
+          const linkedPlace = placesById.get(id);
+          return linkedPlace ? [[place, linkedPlace] as const] : [];
+        });
+    });
+  }, [placesWithCoordinates]);
 
   useEffect(() => {
-    if (placesWithCoordinates.length === 0 || !mapElement.current) return;
+    const loadResidences = () => {
+      try {
+        setResidences(parseResidencePeriods(
+          window.localStorage.getItem(RESIDENCE_COORDINATES_STORAGE_KEY),
+        ) ?? []);
+        setResidenceError('');
+      } catch (cause) {
+        setResidences([]);
+        setResidenceError(
+          cause instanceof Error ? cause.message : 'Could not read residence history.',
+        );
+      }
+    };
+
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === RESIDENCE_COORDINATES_STORAGE_KEY || event.key === null) {
+        loadResidences();
+      }
+    };
+
+    loadResidences();
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
+
+  useEffect(() => {
+    if (!hasMapPoints || !mapElement.current) return;
 
     let cancelled = false;
     let map: import('leaflet').Map | undefined;
@@ -39,7 +95,10 @@ export function VisitedPlacesFootprint({ places }: { places: VisitedPlace[] }) {
       const { default: L } = await import('leaflet');
       if (cancelled || !mapElement.current) return;
 
-      const coordinates = placesWithCoordinates.map(({ latitude, longitude }) => [latitude, longitude] as [number, number]);
+      const coordinates = [
+        ...placesWithCoordinates.map(({ latitude, longitude }) => [latitude, longitude] as [number, number]),
+        ...residences.map(({ latitude, longitude }) => [latitude, longitude] as [number, number]),
+      ];
 
       const activeMap = L.map(mapElement.current, {
         scrollWheelZoom: false,
@@ -98,9 +157,27 @@ export function VisitedPlacesFootprint({ places }: { places: VisitedPlace[] }) {
         { position: 'topright' },
       ).addTo(activeMap);
 
+      const routeColor = getComputedStyle(mapElement.current).getPropertyValue('--chart-category-4').trim() || '#2563eb';
+      linkedCoordinatePairs.forEach(([place, linkedPlace]) => {
+        L.polyline(
+          [
+            [place.latitude, place.longitude],
+            [linkedPlace.latitude, linkedPlace.longitude],
+          ],
+          { color: routeColor, opacity: 0.8, weight: 3 },
+        ).addTo(activeMap);
+      });
+
       const markerIcon = L.divIcon({
         className: 'footprint-map-marker',
         html: '<svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 31S2 19.7 2 12a10 10 0 1 1 20 0c0 7.7-10 19-10 19Z" fill="#15803d" stroke="white" stroke-width="1.5"/><circle cx="12" cy="12" r="3" fill="white"/></svg>',
+        iconSize: [30, 40],
+        iconAnchor: [15, 40],
+        popupAnchor: [0, -36],
+      });
+      const residenceMarkerIcon = L.divIcon({
+        className: 'footprint-map-marker',
+        html: '<svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 31S2 19.7 2 12a10 10 0 1 1 20 0c0 7.7-10 19-10 19Z" fill="#dc2626" stroke="white" stroke-width="1.5"/><circle cx="12" cy="12" r="3" fill="white"/></svg>',
         iconSize: [30, 40],
         iconAnchor: [15, 40],
         popupAnchor: [0, -36],
@@ -122,7 +199,23 @@ export function VisitedPlacesFootprint({ places }: { places: VisitedPlace[] }) {
           .addTo(activeMap);
       });
 
-      const fitMapToPlaces = () => {
+      residences.forEach((residence) => {
+        const popup = document.createElement('div');
+        const residenceName = document.createElement('p');
+        const yearRange = residence.toYear === null
+          ? `${residence.fromYear} - Present`
+          : `${residence.fromYear} - ${residence.toYear}`;
+        residenceName.textContent = `${residence.placeName} (${yearRange})`;
+        popup.append(residenceName);
+        L.marker(
+          [residence.latitude, residence.longitude],
+          { icon: residenceMarkerIcon, title: `Residence: ${residence.placeName}` },
+        )
+          .bindPopup(popup)
+          .addTo(activeMap);
+      });
+
+      const fitMapToPoints = () => {
         if (!mapElement.current?.clientWidth || !mapElement.current.clientHeight) return;
         activeMap.invalidateSize();
         if (coordinates.length === 1) {
@@ -132,9 +225,9 @@ export function VisitedPlacesFootprint({ places }: { places: VisitedPlace[] }) {
         }
       };
 
-      resizeObserver = new ResizeObserver(fitMapToPlaces);
+      resizeObserver = new ResizeObserver(fitMapToPoints);
       resizeObserver.observe(mapElement.current);
-      animationFrame = window.requestAnimationFrame(fitMapToPlaces);
+      animationFrame = window.requestAnimationFrame(fitMapToPoints);
     }
 
     initializeMap().catch(() => {
@@ -147,7 +240,7 @@ export function VisitedPlacesFootprint({ places }: { places: VisitedPlace[] }) {
       resizeObserver?.disconnect();
       map?.remove();
     };
-  }, [placesWithCoordinates]);
+  }, [hasMapPoints, linkedCoordinatePairs, placesWithCoordinates, residences]);
 
   useEffect(() => {
     const element = mapElement.current;
@@ -203,35 +296,39 @@ export function VisitedPlacesFootprint({ places }: { places: VisitedPlace[] }) {
       window.removeEventListener('hashchange', updateControlPosition);
       delete element.dataset.controlsPinned;
     };
-  }, [mapError, placesWithCoordinates.length]);
+  }, [mapError, placesWithCoordinates.length, residences.length]);
 
   return (
-    <div className="visited-footprint" data-expandable-graph>
+    <div
+      className={`visited-footprint${compact ? ' visited-footprint-compact' : ''}`}
+      data-expandable-graph
+    >
       <div className="visited-footprint-heading">
         <div>
-          <h2>My foot print</h2>
-          <p className="meta">A map of the places I have visited.</p>
+          <h2><NavigationIcon name="map" />{compact ? 'Connected places' : 'Maps'}</h2>
+          <p className="meta">Green pins show visited places; red pins show residences; lines connect linked places.</p>
         </div>
         <div className="visited-footprint-heading-actions">
-          {placesWithCoordinates.length > 0 && !mapError && (
-            <GraphExpandButton viewName="visited places map" />
+          {hasMapPoints && !mapError && (
+            <GraphExpandButton viewName={compact ? 'connected places and residences map' : 'visited places and residences map'} />
           )}
         </div>
       </div>
-      {placesWithCoordinates.length > 0 && !mapError ? (
+      {hasMapPoints && !mapError ? (
         <div
           ref={mapElement}
           className="visited-footprint-map"
           role="region"
-          aria-label="Map of visited places"
+          aria-label="Map of visited places, residences, and linked connections"
         />
       ) : (
         <p className={mapError ? 'error' : 'visited-footprint-empty'} role={mapError ? 'alert' : 'status'}>
           {mapError
             ? 'The map could not be loaded. Please try again later.'
-            : 'Add GPS coordinates to your visited places to see them on the map.'}
+            : 'Add GPS coordinates to visited places or add residence coordinates to see them on the map.'}
         </p>
       )}
+      {residenceError && <p className="error" role="alert">{residenceError}</p>}
       {placesWithCoordinates.length > 0 && placesWithCoordinates.length < places.length && (
         <p className="meta">
           Showing {placesWithCoordinates.length} of {places.length} places.
