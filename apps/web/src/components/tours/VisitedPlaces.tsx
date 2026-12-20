@@ -30,21 +30,114 @@ const transportMethods: { value: VisitedPlaceTransportMethod; label: string }[] 
   { value: 'others', label: 'Others' },
 ];
 
-function TransportMethodField({ initialValue }: { initialValue?: VisitedPlaceTransportMethod | null }) {
+function TransportMethodIcon({ method }: { method: VisitedPlaceTransportMethod }) {
+  let shape;
+  switch (method) {
+    case 'foot':
+      shape = <><path d="M8 13c1.4 0 2.3-1.7 2.3-3.5S9.4 6 8 6 5.7 7.7 5.7 9.5 6.6 13 8 13Z" /><path d="M16.5 20c1.4 0 2.3-1.7 2.3-3.5S17.9 13 16.5 13s-2.3 1.7-2.3 3.5 1 3.5 2.3 3.5Z" /><circle cx="5.6" cy="5.8" r=".7" /><circle cx="7.5" cy="4.8" r=".6" /><circle cx="9.3" cy="5.2" r=".55" /><circle cx="18.2" cy="12.6" r=".7" /><circle cx="16.2" cy="11.9" r=".6" /><circle cx="14.5" cy="12.7" r=".55" /></>;
+      break;
+    case 'car':
+      shape = <><path d="M4 15.5h16l-1.4-5.1a2 2 0 0 0-1.9-1.4H7.3a2 2 0 0 0-1.9 1.4L4 15.5Z" /><path d="M4 15.5v3h2M20 15.5v3h-2M7 18.5h10" /><circle cx="7.5" cy="15.5" r="1" /><circle cx="16.5" cy="15.5" r="1" /></>;
+      break;
+    case 'plane':
+      shape = <path d="m2 14 8-2.5V4a2 2 0 0 1 4 0v7.5l8 2.5v2l-8-1.5V20l2 1v1l-4-1-4 1v-1l2-1v-5.5L2 16v-2Z" />;
+      break;
+    case 'ship':
+      shape = <><path d="M4 14h16l-2.5 5H6.5L4 14Z" /><path d="M12 4v10M12 5h5l-5 5" /><path d="M3 21c1.5-1 2.5-1 4 0s2.5 1 4 0 2.5-1 4 0 2.5 1 4 0 2.5-1 3 0" /></>;
+      break;
+    case 'train':
+      shape = <><rect x="5" y="3" width="14" height="15" rx="3" /><path d="M8 7h3v4H8zM13 7h3v4h-3zM8 18l-2 3M16 18l2 3M8 15h.01M16 15h.01M5 13h14" /></>;
+      break;
+    case 'horse':
+      shape = <><path d="M5 12c2-3 6-4 9-2l2-4 3-1 2 2-1 3 2 2-2 2-3-1-2 4-2 1H8l-1 4M10 16v4M15 15v5M5 12l-2-1-1 2 3 3M8 20h3M14 20h3M15 7l-1-3" /><circle cx="19" cy="8" r=".45" /></>;
+      break;
+    case 'trucks':
+      shape = <><path d="M3 6h11v12H3zM14 10h4l3 3v5h-7z" /><path d="M16 10v4h5M7 18.5a1.5 1.5 0 1 0 3 0M16 18.5a1.5 1.5 0 1 0 3 0" /></>;
+      break;
+    case 'jet':
+      shape = <><path d="m12 2-3 9-6 3 1 2 7-1 1 7 1-7 7 1 1-2-6-3-3-9Z" /><path d="M2 7h4M1 10h3" /></>;
+      break;
+    case 'helicopter':
+      shape = <><path d="M6 13a5 5 0 0 1 5-5h3a4 4 0 0 1 0 8H8a2 2 0 0 1-2-2v-1ZM14 8l3-3M5 5h15M11 5v3M5 18h13M8 16v2M16 16v2" /></>;
+      break;
+    case 'naval_defense':
+      shape = <><path d="M3 14h18l-3 5H6l-3-5ZM7 14V9h5v5M12 11h5l2 3M3 21c1.5-1 2.5-1 4 0s2.5 1 4 0 2.5-1 4 0 2.5 1 4 0 2.5-1 3 0" /><path d="m16 4 2-2 2 2v3h-4V4Z" /></>;
+      break;
+    case 'others':
+      shape = <><circle cx="5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="19" cy="12" r="1.5" /></>;
+      break;
+  }
+
   return (
-    <label>Transport method
-      <select name="transportMethod" defaultValue={initialValue ?? ''}>
-        <option value="">Not specified</option>
-        {transportMethods.map(({ value, label }) => (
-          <option key={value} value={value}>{label}</option>
-        ))}
-      </select>
-    </label>
+    <svg
+      className="visited-transport-method-icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {shape}
+    </svg>
   );
 }
 
-function formatTransportMethod(method: VisitedPlaceTransportMethod | null) {
-  return transportMethods.find(({ value }) => value === method)?.label ?? '—';
+function TransportMethodField({
+  initialValues = [],
+}: {
+  initialValues?: VisitedPlaceTransportMethod[] | null;
+}) {
+  return (
+    <fieldset className="visited-transport-method-field">
+      <legend>Transport methods</legend>
+      <div className="visited-transport-method-options">
+        {transportMethods.map(({ value, label }) => (
+          <label key={value} title={label}>
+            <input
+              type="checkbox"
+              name="transportMethods"
+              value={value}
+              aria-label={label}
+              defaultChecked={initialValues?.includes(value) ?? false}
+            />
+            <TransportMethodIcon method={value} />
+            <span className="sr-only">{label}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function formatTransportMethods(methods: VisitedPlaceTransportMethod[] | null) {
+  const labels = [...new Set(methods ?? [])]
+    .map((method) => transportMethods.find(({ value }) => value === method)?.label)
+    .filter((label): label is string => label !== undefined);
+  return labels.length > 0 ? labels.join(', ') : '—';
+}
+
+function TransportMethodSummary({ methods }: { methods: VisitedPlaceTransportMethod[] | null }) {
+  const selectedMethods = [...new Set(methods ?? [])]
+    .map((method) => transportMethods.find((item) => item.value === method))
+    .filter((method): method is (typeof transportMethods)[number] => method !== undefined);
+
+  return selectedMethods.length > 0 ? (
+    <div className="visited-transport-method-summary">
+      {selectedMethods.map(({ value, label }) => (
+        <span
+          className="visited-transport-method-summary-item"
+          key={value}
+          title={label}
+          role="img"
+          aria-label={label}
+        >
+          <TransportMethodIcon method={value} />
+        </span>
+      ))}
+    </div>
+  ) : '—';
 }
 
 function GpsFields({ initialLatitude, initialLongitude }: { initialLatitude?: number | null; initialLongitude?: number | null }) {
@@ -286,7 +379,7 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
       formatVisitedDate(place.endDate) ?? '',
       place.latitude ?? '',
       place.longitude ?? '',
-      formatTransportMethod(place.transportMethod),
+      formatTransportMethods(place.transportMethods),
       place.description ?? '',
       getConnectedResidenceNames(place).join(', '),
     ];
@@ -303,7 +396,7 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
             sections={[
               {
                 title: 'Visited places',
-                columns: ['Place', 'Location', 'Start date', 'End date', 'Latitude', 'Longitude', 'Transport method', 'Description', 'Connected places'],
+                columns: ['Destination', 'Location', 'Start date', 'End date', 'Latitude', 'Longitude', 'Transport methods', 'Description', 'Connected places'],
                 rows: exportRows,
               },
             ]}
@@ -312,7 +405,7 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
           {role === 'admin' && (
             <EditButton
               title=""
-              eyebrow="VISITED PLACE"
+              eyebrow=""
               buttonLabel=""
               buttonClassName="table-add-icon-button"
               buttonAriaLabel="Add a visited place"
@@ -321,11 +414,11 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
                   <path d="M12 5v14M5 12h14" />
                 </svg>
               )}
-              dialogClassName="visited-place-dialog"
+              dialogClassName="visited-place-dialog visited-place-create-dialog"
             >
               <ActionForm action={createVisitedPlace} submit="Add place" className="stack visited-place-create-form">
                 <div className="grid">
-                  <label><span className="visited-place-field-label">Place name<span className="required-field-marker" aria-hidden="true">*</span></span><input name="name" required minLength={2} maxLength={160} /></label>
+                  <label><span className="visited-place-field-label">Destination<span className="required-field-marker" aria-hidden="true">*</span></span><input name="name" required minLength={2} maxLength={160} /></label>
                   <label>Location or address<input name="location" maxLength={255} placeholder="City, region, or address" /></label>
                 </div>
                 <VisitedDateRangeFields
@@ -354,7 +447,7 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
                 <th scope="col">End date</th>
                 <th scope="col">Latitude</th>
                 <th scope="col">Longitude</th>
-                <th scope="col">Transport<br />method</th>
+                <th scope="col">Transport<br />methods</th>
                 <th scope="col">Description</th>
                 <th scope="col">Connected<br />places</th>
                 {role === 'admin' && <th scope="col">Actions</th>}
@@ -371,7 +464,7 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
                     <td>{formatVisitedDate(place.endDate) ?? '—'}</td>
                     <td>{place.latitude == null ? '—' : Number(place.latitude).toFixed(6)}</td>
                     <td>{place.longitude == null ? '—' : Number(place.longitude).toFixed(6)}</td>
-                    <td>{formatTransportMethod(place.transportMethod)}</td>
+                    <td><TransportMethodSummary methods={place.transportMethods} /></td>
                     <td>{place.description || '—'}</td>
                     <td>
                       {connectedResidenceNames.length > 0
@@ -390,12 +483,12 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
                         <div className="visited-place-action-buttons">
                           <EditButton
                             title={`Edit ${place.name}`}
-                            eyebrow="VISITED PLACE"
+                            eyebrow=""
                             dialogClassName="visited-place-dialog"
                           >
-                            <ActionForm action={updateVisitedPlace.bind(null, place.id)} submit="Save changes" className="stack visited-place-edit-form" resetOnSuccess={false}>
+                            <ActionForm action={updateVisitedPlace.bind(null, place.id)} submit="Save" className="stack visited-place-edit-form" resetOnSuccess={false}>
                               <div className="grid">
-                                <label><span className="visited-place-field-label">Place name<span className="required-field-marker" aria-hidden="true">*</span></span><input name="name" required minLength={2} maxLength={160} defaultValue={place.name} /></label>
+                                <label><span className="visited-place-field-label">Destination<span className="required-field-marker" aria-hidden="true">*</span></span><input name="name" required minLength={2} maxLength={160} defaultValue={place.name} /></label>
                                 <label>Location or address<input name="location" maxLength={255} defaultValue={place.location ?? ''} /></label>
                               </div>
                               <VisitedDateRangeFields
@@ -407,7 +500,7 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
                                 selectedResidenceNames={place.connectedResidenceNames ?? []}
                               />
                               <GpsFields initialLatitude={place.latitude} initialLongitude={place.longitude} />
-                              <TransportMethodField initialValue={place.transportMethod} />
+                              <TransportMethodField initialValues={place.transportMethods} />
                               <label>Description<textarea name="description" rows={3} defaultValue={place.description ?? ''} /></label>
                             </ActionForm>
                           </EditButton>

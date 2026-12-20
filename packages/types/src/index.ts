@@ -166,7 +166,7 @@ export type VisitedPlace = {
   location: string | null;
   latitude: number | null;
   longitude: number | null;
-  transportMethod: VisitedPlaceTransportMethod | null;
+  transportMethods: VisitedPlaceTransportMethod[] | null;
   description: string | null;
   startDate: string | null;
   endDate: string | null;

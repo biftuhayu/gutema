@@ -12,7 +12,7 @@ class VisitedPlaceDto {
   @IsOptional() @IsString() @MaxLength(255) location?: string | null;
   @IsOptional() @IsNumber() @Min(-90) @Max(90) latitude?: number | null;
   @IsOptional() @IsNumber() @Min(-180) @Max(180) longitude?: number | null;
-  @IsOptional() @IsIn([
+  @IsOptional() @IsArray() @IsIn([
     'foot',
     'car',
     'plane',
@@ -24,7 +24,7 @@ class VisitedPlaceDto {
     'helicopter',
     'naval_defense',
     'others',
-  ]) transportMethod?: VisitedPlaceTransportMethod | null;
+  ], { each: true }) transportMethods?: VisitedPlaceTransportMethod[] | null;
   @IsOptional() @IsString() description?: string | null;
   @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) @IsDateString({ strict: true }) startDate?: string | null;
   @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) @IsDateString({ strict: true }) endDate?: string | null;

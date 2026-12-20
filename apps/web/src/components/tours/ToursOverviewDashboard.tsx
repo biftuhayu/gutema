@@ -41,20 +41,21 @@ export function ToursOverviewDashboard({
   const placeAnalysis = [
     ...transportMethodCategories.map((category) => ({
       ...category,
-      count: visitedPlaces.filter((place) => place.transportMethod === category.method).length,
+      count: visitedPlaces.filter((place) => place.transportMethods?.includes(category.method)).length,
     })),
     {
       method: 'unspecified',
       label: 'Not specified',
       color: 'var(--muted)',
-      count: visitedPlaces.filter((place) => !place.transportMethod).length,
+      count: visitedPlaces.filter((place) => !place.transportMethods?.length).length,
     },
   ];
   const placeTotal = visitedPlaces.length;
+  const placeAnalysisTotal = placeAnalysis.reduce((total, item) => total + item.count, 0);
   const circumference = 2 * Math.PI * 42;
   let placeAnalysisOffset = 0;
   const placeAnalysisSegments = placeAnalysis.map((item) => {
-    const length = placeTotal ? (item.count / placeTotal) * circumference : 0;
+    const length = placeAnalysisTotal ? (item.count / placeAnalysisTotal) * circumference : 0;
     const segment = { ...item, length, offset: placeAnalysisOffset };
     placeAnalysisOffset += length;
     return segment;
@@ -168,7 +169,7 @@ export function ToursOverviewDashboard({
             <div>
               <p className="eyebrow">VISITED PLACES</p>
               <h3>Place analysis</h3>
-              <p className="section-copy">Visited places grouped by transport method.</p>
+              <p className="section-copy">Counts overlap when one visit uses multiple transport methods.</p>
             </div>
             <GraphExpandButton viewName="visited-place transport analysis" />
           </header>
@@ -177,7 +178,7 @@ export function ToursOverviewDashboard({
               className="tour-overview-donut"
               viewBox="0 0 120 120"
               role="img"
-              aria-label={`Visited places by transport method: ${placeTotal} total places`}
+              aria-label={`Visited places by transport method: ${placeTotal} total places; method counts can overlap`}
             >
               <circle className="tour-overview-donut-track" cx="60" cy="60" r="42" />
               {placeAnalysisSegments.map(({ method, count, color, length, offset }) => (

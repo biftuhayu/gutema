@@ -2791,6 +2791,9 @@ textarea { min-height: 7rem; resize: vertical; }
 .visited-place-create-form > .btn { justify-self: end; }
 .visited-place-edit-form > .btn { justify-self: end; }
 .visited-place-dialog { width: min(calc(100% - 2rem), 48rem); max-width: none; max-height: min(90vh, 52rem); max-height: min(90dvh, 52rem); overflow: auto; }
+.visited-place-create-dialog { padding-top: .75rem; }
+.visited-place-create-dialog .profile-dialog-heading { justify-content: flex-end; margin-bottom: .35rem; }
+.visited-place-create-dialog .profile-dialog-heading > div:empty { display: none; }
 .visited-place-dialog .visited-gps-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .visited-place-dialog .visited-gps-fields .action-link { grid-column: 1 / -1; justify-self: start; }
 .visited-place-residence-connection { display: grid; gap: .3rem; min-width: 0; margin: 0; padding: .65rem .75rem; border: 1px solid var(--line); border-radius: var(--radius); background: color-mix(in srgb, var(--primary) 3%, var(--surface)); }
@@ -2801,6 +2804,16 @@ textarea { min-height: 7rem; resize: vertical; }
 .visited-place-residence-options > .meta { width: 100%; }
 .visited-place-residence-options label { display: flex; align-items: center; gap: .4rem; }
 .visited-place-residence-options input { width: auto; }
+.visited-transport-method-field { display: grid; gap: .4rem; margin: 0; padding: .65rem .75rem; border: 1px solid var(--line); border-radius: var(--radius); }
+.visited-transport-method-field legend { padding: 0 .25rem; color: var(--muted); font-size: .85rem; }
+.visited-transport-method-options { display: flex; flex-wrap: wrap; gap: .4rem; }
+.visited-transport-method-options label { position: relative; display: inline-flex; min-width: 3.4rem; min-height: 3.2rem; align-items: center; justify-content: center; gap: .35rem; padding: .35rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--surface); cursor: pointer; }
+.visited-transport-method-options input { width: 1rem; height: 1rem; margin: 0; }
+.visited-transport-method-icon { width: 1rem; height: 1rem; flex: 0 0 auto; color: var(--primary); }
+.visited-transport-method-options .visited-transport-method-icon { width: 1.45rem; height: 1.45rem; }
+.visited-transport-method-summary { display: flex; flex-wrap: wrap; gap: .35rem .5rem; }
+.visited-transport-method-summary-item { display: inline-flex; align-items: center; }
+.visited-transport-method-summary .visited-transport-method-icon { width: 1.2rem; height: 1.2rem; }
 .visited-place-table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: .75rem; }
 .visited-place-list-table { width: 100%; min-width: 68rem; table-layout: fixed; background: var(--surface); }
 .visited-place-list-table th, .visited-place-list-table td { padding: .55rem .5rem; border-right: 1px solid var(--line); white-space: normal; vertical-align: top; overflow-wrap: anywhere; }
@@ -2812,15 +2825,15 @@ textarea { min-height: 7rem; resize: vertical; }
 .visited-place-list-table th:nth-child(2) { width: 13%; }
 .visited-place-list-table th:nth-child(3), .visited-place-list-table th:nth-child(4) { width: 10%; }
 .visited-place-list-table th:nth-child(5), .visited-place-list-table th:nth-child(6) { width: 8%; }
-.visited-place-list-table th:nth-child(7) { width: 10%; }
-.visited-place-list-table th:nth-child(8) { width: 21%; }
+.visited-place-list-table th:nth-child(7) { width: 11%; }
+.visited-place-list-table th:nth-child(8) { width: 18%; }
 .visited-place-list-table th:nth-child(9) { width: 10%; }
 .visited-place-list-table.has-actions th:nth-child(1) { width: 11%; }
 .visited-place-list-table.has-actions th:nth-child(2) { width: 11%; }
 .visited-place-list-table.has-actions th:nth-child(3), .visited-place-list-table.has-actions th:nth-child(4) { width: 9%; }
 .visited-place-list-table.has-actions th:nth-child(5), .visited-place-list-table.has-actions th:nth-child(6) { width: 7%; }
-.visited-place-list-table.has-actions th:nth-child(7) { width: 9%; }
-.visited-place-list-table.has-actions th:nth-child(8) { width: 17.5%; }
+.visited-place-list-table.has-actions th:nth-child(7) { width: 11%; }
+.visited-place-list-table.has-actions th:nth-child(8) { width: 15.5%; }
 .visited-place-list-table.has-actions th:nth-child(9) { width: 11%; }
 .visited-place-list-table.has-actions th:nth-child(10) { width: 8.5%; }
 .visited-place-list-table td:nth-child(5), .visited-place-list-table td:nth-child(6) { white-space: nowrap; font-size: .82rem; font-variant-numeric: tabular-nums; }

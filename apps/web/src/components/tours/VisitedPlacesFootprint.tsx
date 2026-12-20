@@ -182,7 +182,7 @@ export function VisitedPlacesFootprint({
       });
 
       residenceTripCoordinatePairs.forEach(({ residence, place, manuallyConnected }) => {
-        const isPlaneTrip = place.transportMethod === 'plane';
+        const isPlaneTrip = place.transportMethods?.includes('plane') ?? false;
         L.polyline(
           [
             [residence.latitude, residence.longitude],
