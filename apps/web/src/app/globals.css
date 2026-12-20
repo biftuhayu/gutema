@@ -2797,7 +2797,17 @@ textarea { min-height: 7rem; resize: vertical; }
 .visited-footprint-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
 .visited-footprint-heading-actions { display: flex; align-items: center; gap: .5rem; }
 .visited-footprint h2 { display: flex; align-items: center; gap: .5rem; margin: 0; }
-.visited-footprint-heading p { margin: .25rem 0 0; }
+.visited-footprint-legend { display: flex; flex-wrap: wrap; gap: .45rem 1rem; margin: .35rem 0 0; padding: 0; color: var(--muted); font-size: .78rem; list-style: none; }
+.visited-footprint-legend li { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; }
+.visited-footprint-legend-marker { position: relative; width: .7rem; height: .7rem; flex: 0 0 auto; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); box-shadow: 0 0 0 1px white, 0 0 0 2px var(--line); }
+.visited-footprint-legend-marker::after { position: absolute; top: 25%; left: 25%; width: 50%; height: 50%; border-radius: 50%; background: white; content: ""; }
+.visited-footprint-legend-marker.visited { background: #15803d; }
+.visited-footprint-legend-marker.residence { background: #dc2626; }
+.visited-footprint-legend-line { width: 1.25rem; flex: 0 0 auto; border-top: 3px solid; }
+.visited-footprint-legend-line.visited-route { border-color: #15803d; }
+.visited-footprint-legend-line.connected { border-color: #2563eb; }
+.visited-footprint-legend-line.automatic { border-color: #d97706; border-top-style: dashed; }
+.visited-footprint-legend-line.plane { border-color: #c026d3; }
 .visited-footprint-map { isolation: isolate; width: 100%; height: clamp(20rem, 55vw, 36rem); overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); }
 .visited-footprint-map[data-controls-pinned='true'] .leaflet-top.leaflet-left,
 .visited-footprint-map[data-controls-pinned='true'] .leaflet-top.leaflet-right { position: fixed; top: var(--visited-map-controls-top); }
@@ -2826,10 +2836,14 @@ textarea { min-height: 7rem; resize: vertical; }
 .visited-place-residence-options label { display: flex; align-items: center; gap: .4rem; }
 .visited-place-residence-options input { width: auto; }
 .visited-transport-method-field { display: grid; gap: .4rem; margin: 0; padding: .65rem .75rem; border: 1px solid var(--line); border-radius: var(--radius); }
+.visited-coordinate-transport-field { grid-column: 1 / -1; gap: .3rem; padding: .45rem .55rem; }
 .visited-transport-method-field legend { padding: 0 .25rem; color: var(--muted); font-size: .85rem; }
+.visited-coordinate-transport-field legend { font-size: .75rem; }
 .visited-transport-method-help { margin: 0; color: var(--muted); font-size: .75rem; }
+.visited-coordinate-transport-field .visited-transport-method-help { font-size: .68rem; }
 .visited-transport-method-options { display: flex; flex-wrap: wrap; gap: .4rem; }
 .visited-transport-method-option { display: inline-flex; min-height: 3.2rem; align-items: center; gap: .3rem; padding: .35rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--surface); }
+.visited-coordinate-transport-field .visited-transport-method-option { min-height: 2.5rem; }
 .visited-transport-method-option label { display: inline-flex; align-items: center; gap: .35rem; cursor: pointer; }
 .visited-transport-method-option input[type="checkbox"] { width: 1rem; height: 1rem; margin: 0; }
 .visited-transport-method-option .visited-transport-method-count { width: 3.2rem; min-height: 2rem; padding: .2rem; }
@@ -2850,21 +2864,24 @@ textarea { min-height: 7rem; resize: vertical; }
 .visited-place-list-table th:nth-child(1) { width: 13%; }
 .visited-place-list-table th:nth-child(2) { width: 12%; }
 .visited-place-list-table th:nth-child(3), .visited-place-list-table th:nth-child(4) { width: 10%; }
-.visited-place-list-table th:nth-child(5) { width: 18%; }
-.visited-place-list-table th:nth-child(6) { width: 10%; }
-.visited-place-list-table th:nth-child(7) { width: 15%; }
-.visited-place-list-table th:nth-child(8) { width: 12%; }
+.visited-place-list-table th:nth-child(5) { width: 28%; }
+.visited-place-list-table th:nth-child(6) { width: 15%; }
+.visited-place-list-table th:nth-child(7) { width: 12%; }
 .visited-place-list-table.has-actions th:nth-child(1) { width: 11%; }
 .visited-place-list-table.has-actions th:nth-child(2) { width: 11%; }
 .visited-place-list-table.has-actions th:nth-child(3), .visited-place-list-table.has-actions th:nth-child(4) { width: 9%; }
-.visited-place-list-table.has-actions th:nth-child(5) { width: 18%; }
-.visited-place-list-table.has-actions th:nth-child(6) { width: 9%; }
-.visited-place-list-table.has-actions th:nth-child(7) { width: 14%; }
-.visited-place-list-table.has-actions th:nth-child(8) { width: 10%; }
-.visited-place-list-table.has-actions th:nth-child(9) { width: 9%; }
+.visited-place-list-table.has-actions th:nth-child(5) { width: 27%; }
+.visited-place-list-table.has-actions th:nth-child(6) { width: 14%; }
+.visited-place-list-table.has-actions th:nth-child(7) { width: 10%; }
+.visited-place-list-table.has-actions th:nth-child(8) { width: 9%; }
 .visited-place-list-table td:nth-child(5) { font-size: .82rem; }
+.visited-place-coordinate-cell { display: grid; min-width: 0; gap: .35rem; }
 .visited-place-coordinate-list { display: grid; gap: .3rem; min-width: 0; }
-.visited-place-coordinate-card { display: flex; min-width: 0; align-items: flex-start; gap: .4rem; padding: .3rem .4rem; border: 1px solid color-mix(in srgb, var(--primary) 16%, var(--line)); border-radius: .45rem; background: color-mix(in srgb, var(--primary) 3%, var(--surface)); }
+.visited-place-coordinate-transport { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; padding: .35rem .45rem; border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--line)); border-left: 3px solid var(--primary); border-radius: .4rem; background: color-mix(in srgb, var(--primary) 5%, var(--surface)); color: var(--muted); font-size: .7rem; }
+.visited-place-coordinate-transport > strong { color: var(--primary); font-size: .68rem; }
+.visited-place-coordinate-card { display: flex; min-width: 0; flex-wrap: wrap; align-items: flex-start; gap: .4rem; padding: .3rem .4rem; border: 1px solid color-mix(in srgb, var(--primary) 16%, var(--line)); border-radius: .45rem; background: color-mix(in srgb, var(--primary) 3%, var(--surface)); }
+.visited-place-stop-transport { display: flex; flex: 0 0 100%; min-width: 0; flex-wrap: wrap; align-items: center; gap: .2rem .45rem; padding-top: .25rem; border-top: 1px solid color-mix(in srgb, var(--line) 75%, transparent); color: var(--muted); font-size: .68rem; }
+.visited-place-stop-transport > span:first-child { font-weight: 600; }
 .visited-place-coordinate-number { display: inline-flex; width: 1.15rem; height: 1.15rem; flex: 0 0 auto; align-items: center; justify-content: center; border-radius: 50%; background: color-mix(in srgb, var(--primary) 12%, var(--surface)); color: var(--primary); font-size: .68rem; font-weight: 700; }
 .visited-place-coordinate-status { display: inline-flex; width: 1.35rem; height: 1.35rem; flex: 0 0 auto; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: .25rem; background: transparent; color: var(--muted); cursor: pointer; }
 .visited-place-coordinate-status:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
@@ -2872,7 +2889,7 @@ textarea { min-height: 7rem; resize: vertical; }
 .visited-place-coordinate-status.stayed { color: #15803d; }
 .visited-place-coordinate-status .visited-overnight-icon, .visited-place-coordinate-status .visited-stop-icon { width: 100%; height: 100%; color: inherit; }
 .visited-place-coordinate-error { flex-basis: 100%; color: var(--danger); font-size: .7rem; }
-.visited-place-coordinate-details { display: grid; min-width: 0; gap: .1rem; overflow-wrap: anywhere; }
+.visited-place-coordinate-details { display: grid; min-width: 0; flex: 1 1 10rem; gap: .1rem; overflow-wrap: anywhere; }
 .visited-place-coordinate-details strong { font-size: .75rem; }
 .visited-place-coordinate-details > span { font-size: .7rem; font-variant-numeric: tabular-nums; }
 .visited-place-action-buttons { display: flex; align-items: flex-start; gap: .5rem; }

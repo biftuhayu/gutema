@@ -182,6 +182,8 @@ export type VisitedPlaceCoordinate = {
   longitude: number;
   name?: string | null;
   stayedOvernight?: boolean;
+  transportMethods?: VisitedPlaceTransportMethod[];
+  transportMethodCounts?: Partial<Record<VisitedPlaceTransportMethod, number>> | null;
 };
 export type VisitedPlaceTransportMethod =
   | "foot"

@@ -17,17 +17,48 @@ const visitedPlaceCoordinates = (f: FormData) => {
   const latitudes = f.getAll('coordinateLatitudes');
   const longitudes = f.getAll('coordinateLongitudes');
   const names = f.getAll('coordinateNames');
+  const coordinateTransportMethods = (index: number) => (
+    strList(f, `coordinateTransportMethods_${index}`)
+  );
+  const coordinateTransportMethodCounts = (
+    index: number,
+    methods: string[],
+  ) => Object.fromEntries(
+    methods.map((method) => {
+      const value = f.get(`coordinateTransportMethodCount_${index}_${method}`);
+      return [method, value === null ? 1 : Number(value)];
+    }),
+  );
   return Array.from({ length: Math.max(latitudes.length, longitudes.length) }, (_, index) => {
     const latitude = latitudes[index];
     const longitude = longitudes[index];
     const name = names[index];
+    const transportMethods = coordinateTransportMethods(index);
     return {
       latitude: typeof latitude === 'string' && latitude.trim() ? Number(latitude) : null,
       longitude: typeof longitude === 'string' && longitude.trim() ? Number(longitude) : null,
       name: typeof name === 'string' && name.trim() ? name.trim() : null,
       stayedOvernight: f.get(`coordinateStayedOvernight_${index}`) === 'on',
+      ...(transportMethods.length > 0
+        ? { transportMethods, transportMethodCounts: coordinateTransportMethodCounts(index, transportMethods) }
+        : {}),
     };
   }).filter(({ latitude, longitude }) => latitude !== null || longitude !== null);
+};
+const hasTransportOnCoordinateWithoutGps = (f: FormData) => {
+  const latitudes = f.getAll('coordinateLatitudes');
+  const longitudes = f.getAll('coordinateLongitudes');
+  return Array.from({ length: Math.max(latitudes.length, longitudes.length) }, (_, index) => {
+    const latitude = latitudes[index];
+    const longitude = longitudes[index];
+    return strList(f, `coordinateTransportMethods_${index}`).length > 0
+      && (
+        typeof latitude !== 'string'
+        || !latitude.trim()
+        || typeof longitude !== 'string'
+        || !longitude.trim()
+      );
+  }).some(Boolean);
 };
 const visitedPlaceStayedOvernight = (f: FormData) => {
   const rowCount = Math.max(
@@ -45,6 +76,14 @@ const transportMethodCounts = (f: FormData, methods: string[]) => Object.fromEnt
     return [method, value === null ? 1 : Number(value)];
   }),
 );
+const legacyVisitTransport = (f: FormData) => {
+  if (f.get('hasLegacyTransport') !== 'true') return {};
+  const methods = strList(f, 'transportMethods');
+  return {
+    transportMethods: methods,
+    transportMethodCounts: transportMethodCounts(f, methods),
+  };
+};
 const num = (f: FormData, k: string) => {
   const v = str(f, k);
   return v === undefined ? undefined : Number(v);
@@ -529,7 +568,9 @@ export async function deleteTour(id: number, _: FormState, formData: FormData) {
 }
 
 export async function createVisitedPlace(_: FormState, f: FormData) {
-  const transportMethods = strList(f, 'transportMethods');
+  if (hasTransportOnCoordinateWithoutGps(f)) {
+    return { error: 'Add both GPS coordinates for each stop with transport methods.' };
+  }
   const coordinates = visitedPlaceCoordinates(f);
   return run('/visited-places', 'POST', {
     name: str(f, 'name'),
@@ -538,8 +579,6 @@ export async function createVisitedPlace(_: FormState, f: FormData) {
     longitude: coordinates[0]?.longitude ?? null,
     coordinates,
     stayedOvernight: visitedPlaceStayedOvernight(f),
-    transportMethods,
-    transportMethodCounts: transportMethodCounts(f, transportMethods),
     startDate: str(f, 'startDate') ?? null,
     endDate: str(f, 'endDate') ?? null,
     description: str(f, 'description') ?? null,
@@ -547,7 +586,9 @@ export async function createVisitedPlace(_: FormState, f: FormData) {
   }, '/dashboard/tours');
 }
 export async function updateVisitedPlace(id: number, _: FormState, f: FormData) {
-  const transportMethods = strList(f, 'transportMethods');
+  if (hasTransportOnCoordinateWithoutGps(f)) {
+    return { error: 'Add both GPS coordinates for each stop with transport methods.' };
+  }
   const coordinates = visitedPlaceCoordinates(f);
   return run(`/visited-places/${id}`, 'PATCH', {
     name: str(f, 'name'),
@@ -556,8 +597,7 @@ export async function updateVisitedPlace(id: number, _: FormState, f: FormData) 
     longitude: coordinates[0]?.longitude ?? null,
     coordinates,
     stayedOvernight: visitedPlaceStayedOvernight(f),
-    transportMethods,
-    transportMethodCounts: transportMethodCounts(f, transportMethods),
+    ...legacyVisitTransport(f),
     startDate: str(f, 'startDate') ?? null,
     endDate: str(f, 'endDate') ?? null,
     description: str(f, 'description') ?? null,

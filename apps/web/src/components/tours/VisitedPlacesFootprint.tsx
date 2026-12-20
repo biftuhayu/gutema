@@ -171,21 +171,26 @@ export function VisitedPlacesFootprint({
       });
       const planeRouteIcon = L.divIcon({
         className: 'footprint-plane-route-marker',
-        html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5v4.4l-2.2 1.4V21l3.7-1.2 3.7 1.2v-1.7L13 17.9v-4.4l8 2.5Z" fill="#7c3aed" stroke="white" stroke-width="1"/></svg>',
+        html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5v4.4l-2.2 1.4V21l3.7-1.2 3.7 1.2v-1.7L13 17.9v-4.4l8 2.5Z" fill="#c026d3" stroke="white" stroke-width="1"/></svg>',
         iconSize: [22, 22],
         iconAnchor: [11, 11],
       });
 
       residenceTripCoordinatePairs.forEach(({ residence, place, coordinates: placeCoordinates, manuallyConnected }) => {
-        const isPlaneTrip = place.transportMethods?.includes('plane') ?? false;
         const firstCoordinate = placeCoordinates[0];
+        const hasCoordinateTransport = placeCoordinates.some(
+          (coordinate) => (coordinate.transportMethods?.length ?? 0) > 0,
+        );
+        const isPlaneTrip = hasCoordinateTransport
+          ? firstCoordinate.transportMethods?.includes('plane') ?? false
+          : place.transportMethods?.includes('plane') ?? false;
         L.polyline(
           [
             [residence.latitude, residence.longitude],
             [firstCoordinate.latitude, firstCoordinate.longitude],
           ],
           {
-            color: isPlaneTrip ? '#7c3aed' : manuallyConnected ? '#15803d' : '#dc2626',
+            color: isPlaneTrip ? '#c026d3' : manuallyConnected ? '#2563eb' : '#d97706',
             opacity: isPlaneTrip ? 0.85 : manuallyConnected ? 0.8 : 0.65,
             weight: isPlaneTrip || manuallyConnected ? 2.5 : 2,
             dashArray: isPlaneTrip || manuallyConnected ? undefined : '4 6',
@@ -208,17 +213,22 @@ export function VisitedPlacesFootprint({
       });
 
       placesWithCoordinates.forEach(({ place, coordinates: placeCoordinates }) => {
-        const isPlaneTrip = place.transportMethods?.includes('plane') ?? false;
+        const hasCoordinateTransport = placeCoordinates.some(
+          (coordinate) => (coordinate.transportMethods?.length ?? 0) > 0,
+        );
         for (let index = 1; index < placeCoordinates.length; index += 1) {
           const previous = placeCoordinates[index - 1];
           const current = placeCoordinates[index];
+          const isPlaneTrip = hasCoordinateTransport
+            ? current.transportMethods?.includes('plane') ?? false
+            : place.transportMethods?.includes('plane') ?? false;
           L.polyline(
             [
               [previous.latitude, previous.longitude],
               [current.latitude, current.longitude],
             ],
             {
-              color: isPlaneTrip ? '#7c3aed' : '#15803d',
+              color: isPlaneTrip ? '#c026d3' : '#15803d',
               opacity: 0.8,
               weight: 2.5,
             },
@@ -373,7 +383,14 @@ export function VisitedPlacesFootprint({
       <div className="visited-footprint-heading">
         <div>
           <h2><NavigationIcon name="map" />{compact ? 'Connected places' : 'Maps'}</h2>
-          <p className="meta">Green pins show visited places; red pins show residences. Green lines show manually connected residences; red dashed lines show automatic residence matches with a saved annual distance. Plane trips use a violet line and plane icon.</p>
+          <ul className="visited-footprint-legend" aria-label="Map legend">
+            <li><span className="visited-footprint-legend-marker visited" aria-hidden="true" />Visited coordinates</li>
+            <li><span className="visited-footprint-legend-marker residence" aria-hidden="true" />Residences</li>
+            <li><span className="visited-footprint-legend-line visited-route" aria-hidden="true" />Visited-place route</li>
+            <li><span className="visited-footprint-legend-line connected" aria-hidden="true" />Linked residence</li>
+            <li><span className="visited-footprint-legend-line automatic" aria-hidden="true" />Automatic match</li>
+            <li><span className="visited-footprint-legend-line plane" aria-hidden="true" />Plane route</li>
+          </ul>
         </div>
         <div className="visited-footprint-heading-actions">
           {hasMapPoints && !mapError && (

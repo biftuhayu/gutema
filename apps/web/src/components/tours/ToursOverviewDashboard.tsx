@@ -3,7 +3,7 @@ import type { Tour, VisitedPlace, VisitedPlaceTransportMethod } from '@app/types
 import { TravelDistanceByYear } from '@/components/tours/TravelDistanceByYear';
 import { DistanceByYearVisitCount } from '@/components/tours/DistanceByYearVisitCount';
 import { TransportMethodIcon } from '@/components/tours/TransportMethodIcon';
-import { countOvernightVisitedCoordinates } from '@/lib/travelDistance';
+import { countOvernightVisitedCoordinates, getVisitedPlaceCoordinates } from '@/lib/travelDistance';
 
 const chartSize = { width: 640, height: 250, left: 36, right: 12, top: 16, bottom: 34 };
 const transportMethodCategories: { method: VisitedPlaceTransportMethod; label: string; color: string }[] = [
@@ -52,17 +52,33 @@ export function ToursOverviewDashboard({
   }[] = [
     ...transportMethodCategories.map((category) => ({
       ...category,
-      count: visitedPlaces.reduce((total, place) => (
-        total + (place.transportMethods?.includes(category.method)
+      count: visitedPlaces.reduce((total, place) => {
+        const coordinates = getVisitedPlaceCoordinates(place);
+        const hasCoordinateTransport = coordinates.some(
+          (coordinate) => (coordinate.transportMethods?.length ?? 0) > 0,
+        );
+        if (hasCoordinateTransport) {
+          return total + coordinates.reduce((coordinateTotal, coordinate) => (
+            coordinateTotal + (coordinate.transportMethods?.includes(category.method)
+              ? coordinate.transportMethodCounts?.[category.method] ?? 1
+              : 0)
+          ), 0);
+        }
+        return total + (place.transportMethods?.includes(category.method)
           ? place.transportMethodCounts?.[category.method] ?? 1
-          : 0)
-      ), 0),
+          : 0);
+      }, 0),
     })),
     {
       method: 'unspecified',
       label: 'Not specified',
       color: 'var(--muted)',
-      count: visitedPlaces.filter((place) => !place.transportMethods?.length).length,
+      count: visitedPlaces.filter((place) => (
+        !getVisitedPlaceCoordinates(place).some(
+          (coordinate) => (coordinate.transportMethods?.length ?? 0) > 0,
+        )
+        && !place.transportMethods?.length
+      )).length,
     },
   ];
   const placeTotal = visitedPlaces.length;

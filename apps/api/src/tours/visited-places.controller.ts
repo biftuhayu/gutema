@@ -13,6 +13,20 @@ class VisitedPlaceCoordinateDto {
   @IsOptional() @IsNumber() @Min(-180) @Max(180) longitude?: number | null;
   @IsOptional() @IsString() @MaxLength(160) name?: string | null;
   @IsOptional() @IsBoolean() stayedOvernight?: boolean;
+  @IsOptional() @IsArray() @IsIn([
+    'foot',
+    'car',
+    'plane',
+    'ship',
+    'train',
+    'horse',
+    'trucks',
+    'jet',
+    'helicopter',
+    'naval_defense',
+    'others',
+  ], { each: true }) transportMethods?: VisitedPlaceTransportMethod[] | null;
+  @IsOptional() @IsObject() transportMethodCounts?: Partial<Record<VisitedPlaceTransportMethod, number>> | null;
 }
 
 class VisitedPlaceDto {
@@ -103,11 +117,17 @@ export class VisitedPlacesService {
         throw new BadRequestException('One or more coordinates are outside the valid range.');
       }
       const name = typeof point.name === 'string' ? point.name.trim() : '';
+      const transportMethods = [...new Set(point.transportMethods ?? [])];
+      const transportMethodCounts = this.normalizeTransportMethodCounts(
+        transportMethods,
+        point.transportMethodCounts,
+      );
       normalized.push({
         latitude,
         longitude,
         ...(name ? { name } : {}),
         ...(point.stayedOvernight !== undefined ? { stayedOvernight: point.stayedOvernight } : {}),
+        ...(transportMethods.length > 0 ? { transportMethods, transportMethodCounts } : {}),
       });
     });
 
