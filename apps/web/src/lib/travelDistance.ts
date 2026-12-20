@@ -27,7 +27,7 @@ function hasCoordinates(place: VisitedPlace): place is GeolocatedPlace {
     && Number.isFinite(place.longitude);
 }
 
-function getYear(date: string | null) {
+export function getVisitYear(date: string | null) {
   const year = date?.match(/^(\d{4})(?:-|$)/)?.[1];
   return year ? Number(year) : null;
 }
@@ -65,7 +65,7 @@ export function calculateTravelDistanceByYear(
   let withoutResidencePeriod = 0;
 
   places.forEach((place) => {
-    const year = getYear(place.startDate);
+    const year = getVisitYear(place.startDate);
     if (year === null) {
       withoutStartDate += 1;
       return;

@@ -9,6 +9,7 @@ import {
   parseResidencePeriods,
   type ResidencePeriod,
 } from '@/lib/residenceCoordinates';
+import { getVisitYear } from '@/lib/travelDistance';
 import 'leaflet/dist/leaflet.css';
 
 function hasCoordinates(
@@ -56,6 +57,19 @@ export function VisitedPlacesFootprint({
         });
     });
   }, [placesWithCoordinates]);
+  const residenceTripCoordinatePairs = useMemo(() => (
+    placesWithCoordinates.flatMap((place) => {
+      const year = getVisitYear(place.startDate);
+      if (year === null) return [];
+
+      const residence = residences.find((period) =>
+        period.tripDistancePerYearKm !== null
+        && year >= period.fromYear
+        && (period.toYear === null || year <= period.toYear),
+      );
+      return residence ? [[residence, place] as const] : [];
+    })
+  ), [placesWithCoordinates, residences]);
 
   useEffect(() => {
     const loadResidences = () => {
@@ -167,6 +181,15 @@ export function VisitedPlacesFootprint({
           { color: routeColor, opacity: 0.8, weight: 3 },
         ).addTo(activeMap);
       });
+      residenceTripCoordinatePairs.forEach(([residence, place]) => {
+        L.polyline(
+          [
+            [residence.latitude, residence.longitude],
+            [place.latitude, place.longitude],
+          ],
+          { color: '#dc2626', opacity: 0.65, weight: 2, dashArray: '4 6' },
+        ).addTo(activeMap);
+      });
 
       const markerIcon = L.divIcon({
         className: 'footprint-map-marker',
@@ -240,7 +263,13 @@ export function VisitedPlacesFootprint({
       resizeObserver?.disconnect();
       map?.remove();
     };
-  }, [hasMapPoints, linkedCoordinatePairs, placesWithCoordinates, residences]);
+  }, [
+    hasMapPoints,
+    linkedCoordinatePairs,
+    placesWithCoordinates,
+    residenceTripCoordinatePairs,
+    residences,
+  ]);
 
   useEffect(() => {
     const element = mapElement.current;
@@ -306,7 +335,7 @@ export function VisitedPlacesFootprint({
       <div className="visited-footprint-heading">
         <div>
           <h2><NavigationIcon name="map" />{compact ? 'Connected places' : 'Maps'}</h2>
-          <p className="meta">Green pins show visited places; red pins show residences; lines connect linked places.</p>
+          <p className="meta">Green pins show visited places; red pins show residences. Dashed red lines connect residences to mapped visits within periods with a saved annual distance.</p>
         </div>
         <div className="visited-footprint-heading-actions">
           {hasMapPoints && !mapError && (
@@ -319,7 +348,7 @@ export function VisitedPlacesFootprint({
           ref={mapElement}
           className="visited-footprint-map"
           role="region"
-          aria-label="Map of visited places, residences, and linked connections"
+          aria-label="Map of visited places, residences, and their routes"
         />
       ) : (
         <p className={mapError ? 'error' : 'visited-footprint-empty'} role={mapError ? 'alert' : 'status'}>
