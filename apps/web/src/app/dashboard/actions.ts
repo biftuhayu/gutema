@@ -13,6 +13,12 @@ const strList = (f: FormData, k: string) => f.getAll(k)
   .filter((value): value is string => typeof value === 'string')
   .map((value) => value.trim())
   .filter(Boolean);
+const transportMethodCounts = (f: FormData, methods: string[]) => Object.fromEntries(
+  methods.map((method) => {
+    const value = f.get(`transportMethodCount_${method}`);
+    return [method, value === null ? 1 : Number(value)];
+  }),
+);
 const num = (f: FormData, k: string) => {
   const v = str(f, k);
   return v === undefined ? undefined : Number(v);
@@ -497,12 +503,14 @@ export async function deleteTour(id: number, _: FormState, formData: FormData) {
 }
 
 export async function createVisitedPlace(_: FormState, f: FormData) {
+  const transportMethods = strList(f, 'transportMethods');
   return run('/visited-places', 'POST', {
     name: str(f, 'name'),
     location: str(f, 'location') ?? null,
     latitude: num(f, 'latitude') ?? null,
     longitude: num(f, 'longitude') ?? null,
-    transportMethods: strList(f, 'transportMethods'),
+    transportMethods,
+    transportMethodCounts: transportMethodCounts(f, transportMethods),
     startDate: str(f, 'startDate') ?? null,
     endDate: str(f, 'endDate') ?? null,
     description: str(f, 'description') ?? null,
@@ -510,12 +518,14 @@ export async function createVisitedPlace(_: FormState, f: FormData) {
   }, '/dashboard/tours');
 }
 export async function updateVisitedPlace(id: number, _: FormState, f: FormData) {
+  const transportMethods = strList(f, 'transportMethods');
   return run(`/visited-places/${id}`, 'PATCH', {
     name: str(f, 'name'),
     location: str(f, 'location') ?? null,
     latitude: num(f, 'latitude') ?? null,
     longitude: num(f, 'longitude') ?? null,
-    transportMethods: strList(f, 'transportMethods'),
+    transportMethods,
+    transportMethodCounts: transportMethodCounts(f, transportMethods),
     startDate: str(f, 'startDate') ?? null,
     endDate: str(f, 'endDate') ?? null,
     description: str(f, 'description') ?? null,

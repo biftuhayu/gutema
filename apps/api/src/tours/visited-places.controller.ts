@@ -1,6 +1,6 @@
 import { BadRequestException, Body, Controller, Delete, Get, Injectable, NotFoundException, Param, ParseIntPipe, Patch, Post } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsArray, IsDateString, IsIn, IsInt, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { IsArray, IsDateString, IsIn, IsInt, IsNumber, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
 import { In, Repository } from 'typeorm';
 import type { VisitedPlaceTransportMethod } from '@app/types';
 import { Roles } from '../common/decorators';
@@ -25,6 +25,7 @@ class VisitedPlaceDto {
     'naval_defense',
     'others',
   ], { each: true }) transportMethods?: VisitedPlaceTransportMethod[] | null;
+  @IsOptional() @IsObject() transportMethodCounts?: Partial<Record<VisitedPlaceTransportMethod, number>> | null;
   @IsOptional() @IsString() description?: string | null;
   @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) @IsDateString({ strict: true }) startDate?: string | null;
   @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) @IsDateString({ strict: true }) endDate?: string | null;
@@ -62,6 +63,29 @@ export class VisitedPlacesService {
     }
   }
 
+  private normalizeTransportMethodCounts(
+    methods: VisitedPlaceTransportMethod[] | null | undefined,
+    counts?: Partial<Record<VisitedPlaceTransportMethod, number>> | null,
+  ) {
+    const selectedMethods = [...new Set(methods ?? [])];
+    const unknownMethods = Object.keys(counts ?? {}).filter((method) => !selectedMethods.includes(method as VisitedPlaceTransportMethod));
+    if (unknownMethods.length > 0) {
+      throw new BadRequestException('Transport frequencies can only be set for selected methods.');
+    }
+
+    const normalized: Partial<Record<VisitedPlaceTransportMethod, number>> = {};
+    for (const method of selectedMethods) {
+      const count = counts && Object.prototype.hasOwnProperty.call(counts, method)
+        ? counts[method]
+        : 1;
+      if (typeof count !== 'number' || !Number.isSafeInteger(count) || count < 1) {
+        throw new BadRequestException('Transport frequency must be a positive whole number.');
+      }
+      normalized[method] = count;
+    }
+    return selectedMethods.length > 0 ? normalized : null;
+  }
+
   private async setLinks(place: VisitedPlace, linkedPlaceIds: number[]) {
     const ids = [...new Set(linkedPlaceIds)].filter((id) => id !== place.id);
     const linkedPlaces = ids.length ? await this.repo.findBy({ id: In(ids) }) : [];
@@ -91,7 +115,10 @@ export class VisitedPlacesService {
     if (linkedPlaces.length !== ids.length) {
       throw new BadRequestException('One or more linked places could not be found.');
     }
-    const place = await this.repo.save(this.repo.create(fields));
+    const place = await this.repo.save(this.repo.create({
+      ...fields,
+      transportMethodCounts: this.normalizeTransportMethodCounts(fields.transportMethods, fields.transportMethodCounts),
+    }));
     await this.setLinks(place, ids);
     return this.repo.findOneOrFail({
       where: { id: place.id },
@@ -112,7 +139,14 @@ export class VisitedPlacesService {
     const endDate = dto.endDate === undefined ? place.endDate : dto.endDate;
     this.validateVisitedDateRange(startDate, endDate);
     const { linkedPlaceIds, ...fields } = dto;
-    this.repo.merge(place, fields);
+    const transportMethods = dto.transportMethods === undefined ? place.transportMethods : dto.transportMethods;
+    const transportMethodCounts = dto.transportMethodCounts === undefined
+      ? dto.transportMethods === undefined ? place.transportMethodCounts : null
+      : dto.transportMethodCounts;
+    this.repo.merge(place, {
+      ...fields,
+      transportMethodCounts: this.normalizeTransportMethodCounts(transportMethods, transportMethodCounts),
+    });
     const saved = await this.repo.save(place);
     if (linkedPlaceIds !== undefined) await this.setLinks(saved, linkedPlaceIds);
     return this.repo.findOneOrFail({

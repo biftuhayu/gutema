@@ -167,6 +167,7 @@ export type VisitedPlace = {
   latitude: number | null;
   longitude: number | null;
   transportMethods: VisitedPlaceTransportMethod[] | null;
+  transportMethodCounts?: Partial<Record<VisitedPlaceTransportMethod, number>> | null;
   description: string | null;
   startDate: string | null;
   endDate: string | null;

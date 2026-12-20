@@ -46,13 +46,31 @@ export function ToursSectionTabs({
   };
 
   useEffect(() => {
+    let firstScrollFrame = 0;
+    let secondScrollFrame = 0;
     const syncTab = () => {
-      setActiveTab(getToursTab(window.location.hash));
+      const { hash } = window.location;
+      setActiveTab(getToursTab(hash));
+      const targetId = hash.slice(1);
+      if (!targetId.startsWith('visited-place-year-')) return;
+
+      window.cancelAnimationFrame(firstScrollFrame);
+      window.cancelAnimationFrame(secondScrollFrame);
+      firstScrollFrame = window.requestAnimationFrame(() => {
+        secondScrollFrame = window.requestAnimationFrame(() => {
+          document.getElementById(targetId)?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start',
+          });
+        });
+      });
     };
     syncTab();
     window.addEventListener('hashchange', syncTab);
     window.addEventListener('popstate', syncTab);
     return () => {
+      window.cancelAnimationFrame(firstScrollFrame);
+      window.cancelAnimationFrame(secondScrollFrame);
       window.removeEventListener('hashchange', syncTab);
       window.removeEventListener('popstate', syncTab);
     };

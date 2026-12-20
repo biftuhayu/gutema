@@ -10,6 +10,7 @@ export class VisitedPlace {
   @Column({ type: 'decimal', precision: 10, scale: 7, nullable: true, transformer: decimal }) latitude: number | null;
   @Column({ type: 'decimal', precision: 10, scale: 7, nullable: true, transformer: decimal }) longitude: number | null;
   @Column({ name: 'transportMethod', type: 'simple-json', nullable: true }) transportMethods: VisitedPlaceTransportMethod[] | null;
+  @Column({ type: 'simple-json', nullable: true }) transportMethodCounts: Partial<Record<VisitedPlaceTransportMethod, number>> | null;
   @Column({ type: 'text', nullable: true }) description: string | null;
   @Column({ type: 'date', nullable: true }) startDate: string | null;
   @Column({ type: 'date', nullable: true }) endDate: string | null;

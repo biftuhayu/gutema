@@ -1,10 +1,11 @@
 import { GraphExpandButton } from '@/components/common/GraphExpandButton';
-import type { Tour, VisitedPlace } from '@app/types';
+import type { Tour, VisitedPlace, VisitedPlaceTransportMethod } from '@app/types';
 import { TravelDistanceByYear } from '@/components/tours/TravelDistanceByYear';
 import { DistanceByYearVisitCount } from '@/components/tours/DistanceByYearVisitCount';
+import { TransportMethodIcon } from '@/components/tours/TransportMethodIcon';
 
 const chartSize = { width: 640, height: 250, left: 36, right: 12, top: 16, bottom: 34 };
-const transportMethodCategories = [
+const transportMethodCategories: { method: VisitedPlaceTransportMethod; label: string; color: string }[] = [
   { method: 'foot', label: 'Foot', color: 'var(--chart-category-1)' },
   { method: 'car', label: 'Car', color: 'var(--chart-category-2)' },
   { method: 'plane', label: 'Plane', color: 'var(--chart-category-3)' },
@@ -16,7 +17,7 @@ const transportMethodCategories = [
   { method: 'helicopter', label: 'Helicopter', color: '#16a34a' },
   { method: 'naval_defense', label: 'Naval defense', color: '#1d4ed8' },
   { method: 'others', label: 'Others', color: 'var(--chart-category-5)' },
-] as const;
+];
 
 function getYear(date: string | null | undefined) {
   const year = date?.match(/^(\d{4})(?:-|$)/)?.[1];
@@ -38,10 +39,19 @@ export function ToursOverviewDashboard({
     { label: 'Visited places', value: visitedPlaces.length, color: 'var(--chart-category-3)' },
   ];
   const comparisonMax = Math.max(1, ...comparison.map(({ value }) => value));
-  const placeAnalysis = [
+  const placeAnalysis: {
+    method: VisitedPlaceTransportMethod | 'unspecified';
+    label: string;
+    color: string;
+    count: number;
+  }[] = [
     ...transportMethodCategories.map((category) => ({
       ...category,
-      count: visitedPlaces.filter((place) => place.transportMethods?.includes(category.method)).length,
+      count: visitedPlaces.reduce((total, place) => (
+        total + (place.transportMethods?.includes(category.method)
+          ? place.transportMethodCounts?.[category.method] ?? 1
+          : 0)
+      ), 0),
     })),
     {
       method: 'unspecified',
@@ -51,6 +61,10 @@ export function ToursOverviewDashboard({
     },
   ];
   const placeTotal = visitedPlaces.length;
+  const totalTransportFrequency = placeAnalysis.reduce(
+    (total, item) => total + (item.method === 'unspecified' ? 0 : item.count),
+    0,
+  );
   const placeAnalysisTotal = placeAnalysis.reduce((total, item) => total + item.count, 0);
   const circumference = 2 * Math.PI * 42;
   let placeAnalysisOffset = 0;
@@ -169,7 +183,9 @@ export function ToursOverviewDashboard({
             <div>
               <p className="eyebrow">VISITED PLACES</p>
               <h3>Place analysis</h3>
-              <p className="section-copy">Counts overlap when one visit uses multiple transport methods.</p>
+              <p className="section-copy">
+                {totalTransportFrequency} transport uses total; repeat uses and multiple methods per place are included.
+              </p>
             </div>
             <GraphExpandButton viewName="visited-place transport analysis" />
           </header>
@@ -178,7 +194,7 @@ export function ToursOverviewDashboard({
               className="tour-overview-donut"
               viewBox="0 0 120 120"
               role="img"
-              aria-label={`Visited places by transport method: ${placeTotal} total places; method counts can overlap`}
+              aria-label={`Transport method frequency: ${totalTransportFrequency} total uses across ${placeTotal} visited places; repeat uses and multiple methods per place are included`}
             >
               <circle className="tour-overview-donut-track" cx="60" cy="60" r="42" />
               {placeAnalysisSegments.map(({ method, count, color, length, offset }) => (
@@ -203,8 +219,15 @@ export function ToursOverviewDashboard({
             <div className="tour-overview-legend">
               {placeAnalysisSegments.map(({ method, label, count, color }) => (
                 <div className="tour-overview-legend-item" key={method}>
-                  <span className="tour-overview-legend-swatch" style={{ backgroundColor: color }} />
-                  <span>{label}</span>
+                  <span
+                    className="tour-overview-legend-icon"
+                    role="img"
+                    aria-label={label}
+                    title={label}
+                    style={{ color }}
+                  >
+                    <TransportMethodIcon method={method} />
+                  </span>
                   <strong>{count}</strong>
                 </div>
               ))}

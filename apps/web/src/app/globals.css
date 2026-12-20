@@ -2722,6 +2722,9 @@ textarea { min-height: 7rem; resize: vertical; }
 .tour-overview-chart-card header .section-copy { margin: .25rem 0 0; font-size: .8rem; }
 .tour-overview-comparison { display: grid; gap: .8rem; }
 .tour-overview-comparison-row { display: grid; gap: .35rem; }
+.tour-overview-distance-link { color: inherit; text-decoration: none; }
+.tour-overview-distance-link:hover .tour-overview-track > span { filter: brightness(.92); }
+.tour-overview-distance-link:focus-visible { border-radius: .35rem; outline: 2px solid color-mix(in srgb, var(--primary) 55%, var(--surface)); outline-offset: .25rem; }
 .tour-overview-row-heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; font-size: .82rem; }
 .tour-overview-row-heading strong { font-variant-numeric: tabular-nums; }
 .tour-overview-track { height: .55rem; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--line) 72%, var(--surface)); }
@@ -2731,10 +2734,11 @@ textarea { min-height: 7rem; resize: vertical; }
 .tour-overview-donut-track { fill: none; stroke: var(--line); stroke-width: 14; }
 .tour-overview-donut-total { fill: var(--ink); font-size: 1.3rem; font-weight: 700; }
 .tour-overview-donut-caption { fill: var(--muted); font-size: .55rem; }
-.tour-overview-legend { display: grid; gap: .55rem; }
-.tour-overview-legend-item { display: grid; grid-template-columns: .65rem minmax(0, 1fr) auto; align-items: center; gap: .5rem; font-size: .8rem; }
+.tour-overview-legend { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: center; gap: .55rem .45rem; }
+.tour-overview-legend-item { display: inline-flex; min-width: 0; align-items: center; gap: .3rem; font-size: .8rem; }
 .tour-overview-legend-item strong { font-variant-numeric: tabular-nums; }
-.tour-overview-legend-swatch { width: .6rem; height: .6rem; border-radius: 50%; }
+.tour-overview-legend-icon { display: inline-flex; width: 1.2rem; height: 1.2rem; flex: 0 0 auto; align-items: center; justify-content: center; }
+.tour-overview-legend-icon .visited-transport-method-icon { width: 100%; height: 100%; color: inherit; }
 .tour-overview-coverage-stats { display: grid; gap: .7rem; }
 .tour-overview-coverage-stats p { display: grid; gap: .1rem; margin: 0; }
 .tour-overview-coverage-stats strong { font-size: 1.15rem; }
@@ -2806,15 +2810,20 @@ textarea { min-height: 7rem; resize: vertical; }
 .visited-place-residence-options input { width: auto; }
 .visited-transport-method-field { display: grid; gap: .4rem; margin: 0; padding: .65rem .75rem; border: 1px solid var(--line); border-radius: var(--radius); }
 .visited-transport-method-field legend { padding: 0 .25rem; color: var(--muted); font-size: .85rem; }
+.visited-transport-method-help { margin: 0; color: var(--muted); font-size: .75rem; }
 .visited-transport-method-options { display: flex; flex-wrap: wrap; gap: .4rem; }
-.visited-transport-method-options label { position: relative; display: inline-flex; min-width: 3.4rem; min-height: 3.2rem; align-items: center; justify-content: center; gap: .35rem; padding: .35rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--surface); cursor: pointer; }
-.visited-transport-method-options input { width: 1rem; height: 1rem; margin: 0; }
+.visited-transport-method-option { display: inline-flex; min-height: 3.2rem; align-items: center; gap: .3rem; padding: .35rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--surface); }
+.visited-transport-method-option label { display: inline-flex; align-items: center; gap: .35rem; cursor: pointer; }
+.visited-transport-method-option input[type="checkbox"] { width: 1rem; height: 1rem; margin: 0; }
+.visited-transport-method-option .visited-transport-method-count { width: 3.2rem; min-height: 2rem; padding: .2rem; }
 .visited-transport-method-icon { width: 1rem; height: 1rem; flex: 0 0 auto; color: var(--primary); }
-.visited-transport-method-options .visited-transport-method-icon { width: 1.45rem; height: 1.45rem; }
+.visited-transport-method-option .visited-transport-method-icon { width: 1.45rem; height: 1.45rem; }
 .visited-transport-method-summary { display: flex; flex-wrap: wrap; gap: .35rem .5rem; }
-.visited-transport-method-summary-item { display: inline-flex; align-items: center; }
+.visited-transport-method-summary-item { display: inline-flex; align-items: center; gap: .15rem; }
 .visited-transport-method-summary .visited-transport-method-icon { width: 1.2rem; height: 1.2rem; }
+.visited-transport-method-summary-item > span { font-size: .75rem; font-variant-numeric: tabular-nums; }
 .visited-place-table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: .75rem; }
+.visited-place-year-anchor { display: block; height: 0; scroll-margin-top: 8rem; }
 .visited-place-list-table { width: 100%; min-width: 68rem; table-layout: fixed; background: var(--surface); }
 .visited-place-list-table th, .visited-place-list-table td { padding: .55rem .5rem; border-right: 1px solid var(--line); white-space: normal; vertical-align: top; overflow-wrap: anywhere; }
 .visited-place-list-table th:last-child, .visited-place-list-table td:last-child { border-right: 0; }

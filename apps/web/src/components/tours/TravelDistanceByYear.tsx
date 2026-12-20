@@ -86,7 +86,12 @@ export function TravelDistanceByYear({ places }: { places: VisitedPlace[] }) {
         <>
           <div className="tour-overview-comparison" aria-label="Annual travel distance by year">
             {recentYears.map(({ year, distance, visits }) => (
-              <div className="tour-overview-comparison-row" key={year}>
+              <a
+                className="tour-overview-comparison-row tour-overview-distance-link"
+                href={`#visited-place-year-${year}`}
+                aria-label={`Show ${visits} visits from ${year} in the visited places table`}
+                key={year}
+              >
                 <div className="tour-overview-row-heading">
                   <span>{year}</span>
                   <strong>{formatKilometers(distance)} km · {visits} {visits === 1 ? 'visit' : 'visits'}</strong>
@@ -99,7 +104,7 @@ export function TravelDistanceByYear({ places }: { places: VisitedPlace[] }) {
                     }}
                   />
                 </div>
-              </div>
+              </a>
             ))}
           </div>
           {(travelSummary.withoutStartDate > 0
