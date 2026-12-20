@@ -12,6 +12,12 @@ export type ResidencePeriod = ResidenceCoordinates & {
   tripDistancePerYearKm: number | null;
 };
 
+export function getResidenceForYear(year: number, residences: ResidencePeriod[]) {
+  return residences.find((period) =>
+    year >= period.fromYear && (period.toYear === null || year <= period.toYear),
+  ) ?? null;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }

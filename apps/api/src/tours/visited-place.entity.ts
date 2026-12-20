@@ -13,6 +13,7 @@ export class VisitedPlace {
   @Column({ type: 'text', nullable: true }) description: string | null;
   @Column({ type: 'date', nullable: true }) startDate: string | null;
   @Column({ type: 'date', nullable: true }) endDate: string | null;
+  @Column({ type: 'simple-json', nullable: true }) connectedResidenceNames: string[] | null;
 
   @ManyToMany(() => VisitedPlace, (place) => place.linkedFrom)
   @JoinTable({

@@ -1,5 +1,5 @@
 import type { VisitedPlace } from '@app/types';
-import type { ResidencePeriod } from '@/lib/residenceCoordinates';
+import { getResidenceForYear, type ResidencePeriod } from '@/lib/residenceCoordinates';
 
 type GeolocatedPlace = VisitedPlace & { latitude: number; longitude: number };
 
@@ -71,9 +71,7 @@ export function calculateTravelDistanceByYear(
       return;
     }
 
-    const residence = residences.find((period) =>
-      year >= period.fromYear && (period.toYear === null || year <= period.toYear),
-    );
+    const residence = getResidenceForYear(year, residences);
     if (residence?.tripDistancePerYearKm == null && !hasCoordinates(place)) {
       withoutCoordinates += 1;
       return;

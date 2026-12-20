@@ -12,6 +12,8 @@ export type NavigationIconName =
   | 'more'
   | 'settings'
   | 'map'
+  | 'eye'
+  | 'image'
   | 'income'
   | 'expense'
   | 'saving'
@@ -67,6 +69,12 @@ export function NavigationIcon({ name }: { name: NavigationIconName }) {
       break;
     case 'map':
       shape = <><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z" /><path d="M9 3v15M15 6v15" /></>;
+      break;
+    case 'eye':
+      shape = <><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></>;
+      break;
+    case 'image':
+      shape = <><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><path d="m21 15-5-5L5 21" /></>;
       break;
     case 'income':
       shape = <><path d="M7 17 17 7M7 7h10v10" /><path d="M4 20h16" /></>;

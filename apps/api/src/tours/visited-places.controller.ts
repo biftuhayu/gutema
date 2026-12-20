@@ -12,10 +12,23 @@ class VisitedPlaceDto {
   @IsOptional() @IsString() @MaxLength(255) location?: string | null;
   @IsOptional() @IsNumber() @Min(-90) @Max(90) latitude?: number | null;
   @IsOptional() @IsNumber() @Min(-180) @Max(180) longitude?: number | null;
-  @IsOptional() @IsIn(['foot', 'car', 'plane', 'ship', 'others']) transportMethod?: VisitedPlaceTransportMethod | null;
+  @IsOptional() @IsIn([
+    'foot',
+    'car',
+    'plane',
+    'ship',
+    'train',
+    'horse',
+    'trucks',
+    'jet',
+    'helicopter',
+    'naval_defense',
+    'others',
+  ]) transportMethod?: VisitedPlaceTransportMethod | null;
   @IsOptional() @IsString() description?: string | null;
   @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) @IsDateString({ strict: true }) startDate?: string | null;
   @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) @IsDateString({ strict: true }) endDate?: string | null;
+  @IsOptional() @IsArray() @IsString({ each: true }) @MaxLength(160, { each: true }) connectedResidenceNames?: string[];
   @IsOptional() @IsArray() @IsInt({ each: true }) linkedPlaceIds?: number[];
 }
 

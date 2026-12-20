@@ -9,6 +9,12 @@ const transportMethodCategories = [
   { method: 'car', label: 'Car', color: 'var(--chart-category-2)' },
   { method: 'plane', label: 'Plane', color: 'var(--chart-category-3)' },
   { method: 'ship', label: 'Ship', color: 'var(--chart-category-4)' },
+  { method: 'train', label: 'Train', color: 'var(--chart-category-5)' },
+  { method: 'horse', label: 'Horse', color: 'var(--chart-category-6)' },
+  { method: 'trucks', label: 'Trucks', color: 'var(--chart-category-7)' },
+  { method: 'jet', label: 'Jet', color: 'var(--chart-category-8)' },
+  { method: 'helicopter', label: 'Helicopter', color: '#16a34a' },
+  { method: 'naval_defense', label: 'Naval defense', color: '#1d4ed8' },
   { method: 'others', label: 'Others', color: 'var(--chart-category-5)' },
 ] as const;
 

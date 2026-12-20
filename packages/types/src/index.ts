@@ -170,10 +170,22 @@ export type VisitedPlace = {
   description: string | null;
   startDate: string | null;
   endDate: string | null;
+  connectedResidenceNames: string[] | null;
   linkedPlaces: { id: number; name: string }[];
   linkedFrom: { id: number; name: string }[];
 };
-export type VisitedPlaceTransportMethod = "foot" | "car" | "plane" | "ship" | "others";
+export type VisitedPlaceTransportMethod =
+  | "foot"
+  | "car"
+  | "plane"
+  | "ship"
+  | "train"
+  | "horse"
+  | "trucks"
+  | "jet"
+  | "helicopter"
+  | "naval_defense"
+  | "others";
 export type Transaction = {
   id: number;
   type: "income" | "expense";

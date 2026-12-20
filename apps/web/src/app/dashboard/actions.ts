@@ -9,6 +9,10 @@ const str = (f: FormData, k: string) => {
   const v = String(f.get(k) ?? '').trim();
   return v === '' ? undefined : v;
 };
+const strList = (f: FormData, k: string) => f.getAll(k)
+  .filter((value): value is string => typeof value === 'string')
+  .map((value) => value.trim())
+  .filter(Boolean);
 const num = (f: FormData, k: string) => {
   const v = str(f, k);
   return v === undefined ? undefined : Number(v);
@@ -502,7 +506,7 @@ export async function createVisitedPlace(_: FormState, f: FormData) {
     startDate: str(f, 'startDate') ?? null,
     endDate: str(f, 'endDate') ?? null,
     description: str(f, 'description') ?? null,
-    linkedPlaceIds: f.getAll('linkedPlaceIds').map(Number),
+    connectedResidenceNames: strList(f, 'connectedResidenceNames'),
   }, '/dashboard/tours');
 }
 export async function updateVisitedPlace(id: number, _: FormState, f: FormData) {
@@ -515,7 +519,7 @@ export async function updateVisitedPlace(id: number, _: FormState, f: FormData) 
     startDate: str(f, 'startDate') ?? null,
     endDate: str(f, 'endDate') ?? null,
     description: str(f, 'description') ?? null,
-    linkedPlaceIds: f.getAll('linkedPlaceIds').map(Number),
+    connectedResidenceNames: strList(f, 'connectedResidenceNames'),
   }, '/dashboard/tours');
 }
 export async function deleteVisitedPlace(id: number, _: FormState, formData: FormData) {

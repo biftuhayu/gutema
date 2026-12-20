@@ -6,6 +6,7 @@ import { GraphExpandButton } from '@/components/common/GraphExpandButton';
 import { NavigationIcon } from '@/components/common/NavigationIcon';
 import {
   RESIDENCE_COORDINATES_STORAGE_KEY,
+  getResidenceForYear,
   parseResidencePeriods,
   type ResidencePeriod,
 } from '@/lib/residenceCoordinates';
@@ -42,32 +43,20 @@ export function VisitedPlacesFootprint({
   const [residenceError, setResidenceError] = useState('');
   const placesWithCoordinates = useMemo(() => places.filter(hasCoordinates), [places]);
   const hasMapPoints = placesWithCoordinates.length > 0 || residences.length > 0;
-  const linkedCoordinatePairs = useMemo(() => {
-    const placesById = new Map(placesWithCoordinates.map((place) => [place.id, place]));
-    return placesWithCoordinates.flatMap((place) => {
-      const linkedIds = new Set([
-        ...place.linkedPlaces.map(({ id }) => id),
-        ...place.linkedFrom.map(({ id }) => id),
-      ]);
-      return [...linkedIds]
-        .filter((id) => id > place.id)
-        .flatMap((id) => {
-          const linkedPlace = placesById.get(id);
-          return linkedPlace ? [[place, linkedPlace] as const] : [];
-        });
-    });
-  }, [placesWithCoordinates]);
   const residenceTripCoordinatePairs = useMemo(() => (
     placesWithCoordinates.flatMap((place) => {
       const year = getVisitYear(place.startDate);
-      if (year === null) return [];
+      const automaticResidence = year === null ? null : getResidenceForYear(year, residences);
+      const manualResidenceNames = new Set(place.connectedResidenceNames ?? []);
 
-      const residence = residences.find((period) =>
-        period.tripDistancePerYearKm !== null
-        && year >= period.fromYear
-        && (period.toYear === null || year <= period.toYear),
-      );
-      return residence ? [[residence, place] as const] : [];
+      return residences.flatMap((residence) => {
+        const manuallyConnected = manualResidenceNames.has(residence.placeName);
+        const automaticallyConnected = residence === automaticResidence
+          && residence.tripDistancePerYearKm !== null;
+        return manuallyConnected || automaticallyConnected
+          ? [{ residence, place, manuallyConnected }]
+          : [];
+      });
     })
   ), [placesWithCoordinates, residences]);
 
@@ -192,17 +181,7 @@ export function VisitedPlacesFootprint({
         iconAnchor: [11, 11],
       });
 
-      const routeColor = getComputedStyle(mapElement.current).getPropertyValue('--chart-category-4').trim() || '#2563eb';
-      linkedCoordinatePairs.forEach(([place, linkedPlace]) => {
-        L.polyline(
-          [
-            [place.latitude, place.longitude],
-            [linkedPlace.latitude, linkedPlace.longitude],
-          ],
-          { color: routeColor, opacity: 0.8, weight: 3 },
-        ).addTo(activeMap);
-      });
-      residenceTripCoordinatePairs.forEach(([residence, place]) => {
+      residenceTripCoordinatePairs.forEach(({ residence, place, manuallyConnected }) => {
         const isPlaneTrip = place.transportMethod === 'plane';
         L.polyline(
           [
@@ -210,10 +189,10 @@ export function VisitedPlacesFootprint({
             [place.latitude, place.longitude],
           ],
           {
-            color: isPlaneTrip ? '#7c3aed' : '#dc2626',
-            opacity: isPlaneTrip ? 0.85 : 0.65,
-            weight: isPlaneTrip ? 2.5 : 2,
-            dashArray: isPlaneTrip ? undefined : '4 6',
+            color: isPlaneTrip ? '#7c3aed' : manuallyConnected ? '#15803d' : '#dc2626',
+            opacity: isPlaneTrip ? 0.85 : manuallyConnected ? 0.8 : 0.65,
+            weight: isPlaneTrip || manuallyConnected ? 2.5 : 2,
+            dashArray: isPlaneTrip || manuallyConnected ? undefined : '4 6',
           },
         ).addTo(activeMap);
         if (isPlaneTrip) {
@@ -291,7 +270,6 @@ export function VisitedPlacesFootprint({
     };
   }, [
     hasMapPoints,
-    linkedCoordinatePairs,
     placesWithCoordinates,
     residenceTripCoordinatePairs,
     residences,
@@ -361,7 +339,7 @@ export function VisitedPlacesFootprint({
       <div className="visited-footprint-heading">
         <div>
           <h2><NavigationIcon name="map" />{compact ? 'Connected places' : 'Maps'}</h2>
-          <p className="meta">Green pins show visited places; red pins show residences. Dashed red lines connect residences to mapped visits within periods with a saved annual distance; plane trips use a violet line and plane icon.</p>
+          <p className="meta">Green pins show visited places; red pins show residences. Green lines show manually connected residences; red dashed lines show automatic residence matches with a saved annual distance. Plane trips use a violet line and plane icon.</p>
         </div>
         <div className="visited-footprint-heading-actions">
           {hasMapPoints && !mapError && (
@@ -374,7 +352,7 @@ export function VisitedPlacesFootprint({
           ref={mapElement}
           className="visited-footprint-map"
           role="region"
-          aria-label="Map of visited places, residences, and their routes"
+          aria-label="Map of visited places, saved residences, and residence travel routes"
         />
       ) : (
         <p className={mapError ? 'error' : 'visited-footprint-empty'} role={mapError ? 'alert' : 'status'}>
