@@ -3,6 +3,7 @@ import type { Tour, VisitedPlace, VisitedPlaceTransportMethod } from '@app/types
 import { TravelDistanceByYear } from '@/components/tours/TravelDistanceByYear';
 import { DistanceByYearVisitCount } from '@/components/tours/DistanceByYearVisitCount';
 import { TransportMethodIcon } from '@/components/tours/TransportMethodIcon';
+import { countOvernightVisitedCoordinates } from '@/lib/travelDistance';
 
 const chartSize = { width: 640, height: 250, left: 36, right: 12, top: 16, bottom: 34 };
 const transportMethodCategories: { method: VisitedPlaceTransportMethod; label: string; color: string }[] = [
@@ -38,7 +39,11 @@ export function ToursOverviewDashboard({
     { label: 'Visited tours', value: visitedTours.length, color: 'var(--chart-category-2)' },
     { label: 'Visited places', value: visitedPlaces.length, color: 'var(--chart-category-3)' },
   ];
-  const comparisonMax = Math.max(1, ...comparison.map(({ value }) => value));
+  const comparisonMax = Math.max(
+    1,
+    countOvernightVisitedCoordinates(visitedPlaces),
+    ...comparison.map(({ value }) => value),
+  );
   const placeAnalysis: {
     method: VisitedPlaceTransportMethod | 'unspecified';
     label: string;

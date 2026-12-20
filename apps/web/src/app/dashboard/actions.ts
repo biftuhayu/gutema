@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { API_URL, api, getToken } from '@/lib/api';
-import type { DnsAddressCategory, FormState } from '@app/types';
+import type { DnsAddressCategory, FormState, VisitedPlaceCoordinate } from '@app/types';
 import { verifyCurrentPassword } from '@/lib/password';
 
 const str = (f: FormData, k: string) => {
@@ -13,6 +13,32 @@ const strList = (f: FormData, k: string) => f.getAll(k)
   .filter((value): value is string => typeof value === 'string')
   .map((value) => value.trim())
   .filter(Boolean);
+const visitedPlaceCoordinates = (f: FormData) => {
+  const latitudes = f.getAll('coordinateLatitudes');
+  const longitudes = f.getAll('coordinateLongitudes');
+  const names = f.getAll('coordinateNames');
+  return Array.from({ length: Math.max(latitudes.length, longitudes.length) }, (_, index) => {
+    const latitude = latitudes[index];
+    const longitude = longitudes[index];
+    const name = names[index];
+    return {
+      latitude: typeof latitude === 'string' && latitude.trim() ? Number(latitude) : null,
+      longitude: typeof longitude === 'string' && longitude.trim() ? Number(longitude) : null,
+      name: typeof name === 'string' && name.trim() ? name.trim() : null,
+      stayedOvernight: f.get(`coordinateStayedOvernight_${index}`) === 'on',
+    };
+  }).filter(({ latitude, longitude }) => latitude !== null || longitude !== null);
+};
+const visitedPlaceStayedOvernight = (f: FormData) => {
+  const rowCount = Math.max(
+    f.getAll('coordinateLatitudes').length,
+    f.getAll('coordinateLongitudes').length,
+  );
+  return Array.from(
+    { length: rowCount },
+    (_, index) => f.get(`coordinateStayedOvernight_${index}`) === 'on',
+  ).some(Boolean);
+};
 const transportMethodCounts = (f: FormData, methods: string[]) => Object.fromEntries(
   methods.map((method) => {
     const value = f.get(`transportMethodCount_${method}`);
@@ -504,11 +530,14 @@ export async function deleteTour(id: number, _: FormState, formData: FormData) {
 
 export async function createVisitedPlace(_: FormState, f: FormData) {
   const transportMethods = strList(f, 'transportMethods');
+  const coordinates = visitedPlaceCoordinates(f);
   return run('/visited-places', 'POST', {
     name: str(f, 'name'),
     location: str(f, 'location') ?? null,
-    latitude: num(f, 'latitude') ?? null,
-    longitude: num(f, 'longitude') ?? null,
+    latitude: coordinates[0]?.latitude ?? null,
+    longitude: coordinates[0]?.longitude ?? null,
+    coordinates,
+    stayedOvernight: visitedPlaceStayedOvernight(f),
     transportMethods,
     transportMethodCounts: transportMethodCounts(f, transportMethods),
     startDate: str(f, 'startDate') ?? null,
@@ -519,17 +548,37 @@ export async function createVisitedPlace(_: FormState, f: FormData) {
 }
 export async function updateVisitedPlace(id: number, _: FormState, f: FormData) {
   const transportMethods = strList(f, 'transportMethods');
+  const coordinates = visitedPlaceCoordinates(f);
   return run(`/visited-places/${id}`, 'PATCH', {
     name: str(f, 'name'),
     location: str(f, 'location') ?? null,
-    latitude: num(f, 'latitude') ?? null,
-    longitude: num(f, 'longitude') ?? null,
+    latitude: coordinates[0]?.latitude ?? null,
+    longitude: coordinates[0]?.longitude ?? null,
+    coordinates,
+    stayedOvernight: visitedPlaceStayedOvernight(f),
     transportMethods,
     transportMethodCounts: transportMethodCounts(f, transportMethods),
     startDate: str(f, 'startDate') ?? null,
     endDate: str(f, 'endDate') ?? null,
     description: str(f, 'description') ?? null,
     connectedResidenceNames: strList(f, 'connectedResidenceNames'),
+  }, '/dashboard/tours');
+}
+export async function setVisitedPlaceCoordinateStay(
+  id: number,
+  coordinates: VisitedPlaceCoordinate[],
+  coordinateIndex: number,
+  stayedOvernight: boolean,
+) {
+  if (!Number.isInteger(coordinateIndex) || coordinateIndex < 0 || coordinateIndex >= coordinates.length) {
+    return { error: 'Could not find that visited stop.' };
+  }
+  const updatedCoordinates = coordinates.map((coordinate, index) => (
+    index === coordinateIndex ? { ...coordinate, stayedOvernight } : coordinate
+  ));
+  return run(`/visited-places/${id}`, 'PATCH', {
+    coordinates: updatedCoordinates,
+    stayedOvernight: updatedCoordinates.some((coordinate) => coordinate.stayedOvernight),
   }, '/dashboard/tours');
 }
 export async function deleteVisitedPlace(id: number, _: FormState, formData: FormData) {

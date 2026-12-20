@@ -2,15 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import type { VisitedPlace } from '@app/types';
+import { countOvernightVisitedCoordinates } from '@/lib/travelDistance';
 import {
-  RESIDENCE_COORDINATES_STORAGE_KEY,
-  parseResidencePeriods,
-  type ResidencePeriod,
-} from '@/lib/residenceCoordinates';
-import {
-  calculateTravelDistanceByYear,
-  getRecentTravelDistanceYears,
-} from '@/lib/travelDistance';
+  DEFAULT_OVERNIGHT_STAY_LABEL,
+  OVERNIGHT_STAY_LABEL_CHANGE_EVENT,
+  OVERNIGHT_STAY_LABEL_STORAGE_KEY,
+} from '@/lib/overnightStayLabel';
 
 export function DistanceByYearVisitCount({
   places,
@@ -21,71 +18,78 @@ export function DistanceByYearVisitCount({
   presentation: 'metric' | 'comparison';
   comparisonMax?: number;
 }) {
-  const [residences, setResidences] = useState<ResidencePeriod[]>([]);
-  const [ready, setReady] = useState(false);
-  const [error, setError] = useState('');
+  const overnightCoordinateCount = countOvernightVisitedCoordinates(places);
+  const [metricLabel, setMetricLabel] = useState(DEFAULT_OVERNIGHT_STAY_LABEL);
+  const [labelError, setLabelError] = useState('');
 
   useEffect(() => {
-    const loadResidence = () => {
+    const loadLabel = () => {
       try {
-        setResidences(parseResidencePeriods(
-          window.localStorage.getItem(RESIDENCE_COORDINATES_STORAGE_KEY),
-        ) ?? []);
-        setError('');
-      } catch (cause) {
-        setResidences([]);
-        setError(cause instanceof Error ? cause.message : 'Could not read residence history.');
-      } finally {
-        setReady(true);
+        const savedLabel = window.localStorage.getItem(OVERNIGHT_STAY_LABEL_STORAGE_KEY);
+        setMetricLabel(savedLabel?.trim() || DEFAULT_OVERNIGHT_STAY_LABEL);
+        setLabelError('');
+      } catch {
+        setMetricLabel(DEFAULT_OVERNIGHT_STAY_LABEL);
+        setLabelError('Could not load the saved overview label.');
       }
     };
 
+    loadLabel();
     const handleStorage = (event: StorageEvent) => {
-      if (event.key === RESIDENCE_COORDINATES_STORAGE_KEY || event.key === null) {
-        loadResidence();
-      }
+      if (event.key === OVERNIGHT_STAY_LABEL_STORAGE_KEY || event.key === null) loadLabel();
     };
-
-    loadResidence();
     window.addEventListener('storage', handleStorage);
-    return () => window.removeEventListener('storage', handleStorage);
+    window.addEventListener(OVERNIGHT_STAY_LABEL_CHANGE_EVENT, loadLabel);
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener(OVERNIGHT_STAY_LABEL_CHANGE_EVENT, loadLabel);
+    };
   }, []);
 
-  const travelSummary = calculateTravelDistanceByYear(places, residences);
-  const recentYears = getRecentTravelDistanceYears(travelSummary);
-  const visitCount = recentYears.reduce((total, { visits }) => total + visits, 0);
-  const displayedCount = ready && !error ? visitCount : '—';
+  const labelNode = (
+    <span className="distance-visit-count-label">
+      <svg
+        className="distance-visit-count-bed-icon"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M3 18V7M3 15h18v6M3 11h6a4 4 0 0 1 4 4M13 13h4a4 4 0 0 1 4 4" />
+      </svg>
+      {metricLabel}
+    </span>
+  );
 
   if (presentation === 'comparison') {
     return (
       <div className="tour-overview-comparison-row">
         <div className="tour-overview-row-heading">
-          <span>Destination</span>
-          <strong>{displayedCount}</strong>
+          {labelNode}
+          <strong>{overnightCoordinateCount}</strong>
         </div>
         <div className="tour-overview-track">
           <span
             style={{
-              width: `${ready && !error ? (visitCount / comparisonMax) * 100 : 0}%`,
+              width: `${(overnightCoordinateCount / comparisonMax) * 100}%`,
               backgroundColor: 'var(--chart-category-4)',
             }}
           />
         </div>
+        {labelError && <p className="error" role="alert">{labelError}</p>}
       </div>
     );
   }
 
   return (
     <article className="tour-overview-metric mapped">
-      <span>Destination</span>
-      <strong>{displayedCount}</strong>
-      <small>
-        {error
-          ? 'Residence history unavailable'
-          : !ready
-            ? 'Loading residence ranges…'
-            : 'Visits in the Distance by year card (latest 8 active years)'}
-      </small>
+      {labelNode}
+      <strong>{overnightCoordinateCount}</strong>
+      <small>Places where I slept, stayed, or lodged</small>
+      {labelError && <small className="error" role="alert">{labelError}</small>}
     </article>
   );
 }

@@ -1,7 +1,5 @@
-import type { VisitedPlace } from '@app/types';
+import type { VisitedPlace, VisitedPlaceCoordinate } from '@app/types';
 import { getResidenceForYear, type ResidencePeriod } from '@/lib/residenceCoordinates';
-
-type GeolocatedPlace = VisitedPlace & { latitude: number; longitude: number };
 
 export type AnnualTravelDistance = {
   year: number;
@@ -20,11 +18,39 @@ export function getRecentTravelDistanceYears(summary: TravelDistanceSummary) {
   return summary.years.slice(-8);
 }
 
-function hasCoordinates(place: VisitedPlace): place is GeolocatedPlace {
+export function getVisitedPlaceCoordinates(place: VisitedPlace): VisitedPlaceCoordinate[] {
+  const savedCoordinates = (place.coordinates ?? []).filter(({ latitude, longitude }) => (
+    Number.isFinite(latitude)
+    && latitude >= -90
+    && latitude <= 90
+    && Number.isFinite(longitude)
+    && longitude >= -180
+    && longitude <= 180
+  ));
+  if (savedCoordinates.length > 0) {
+    return savedCoordinates.map((coordinate, index) => ({
+      ...coordinate,
+      stayedOvernight: coordinate.stayedOvernight ?? (index === 0 && (place.stayedOvernight ?? false)),
+    }));
+  }
   return typeof place.latitude === 'number'
     && Number.isFinite(place.latitude)
     && typeof place.longitude === 'number'
-    && Number.isFinite(place.longitude);
+    && Number.isFinite(place.longitude)
+    ? [{
+      latitude: place.latitude,
+      longitude: place.longitude,
+      stayedOvernight: place.stayedOvernight ?? false,
+    }]
+    : [];
+}
+
+export function countOvernightVisitedCoordinates(places: VisitedPlace[]) {
+  return places.reduce(
+    (total, place) => total + getVisitedPlaceCoordinates(place)
+      .filter((coordinate) => coordinate.stayedOvernight).length,
+    0,
+  );
 }
 
 export function getVisitYear(date: string | null) {
@@ -33,7 +59,7 @@ export function getVisitYear(date: string | null) {
 }
 
 function distanceInKilometers(
-  start: ResidencePeriod,
+  start: { latitude: number; longitude: number },
   destination: { latitude: number; longitude: number },
 ) {
   const radians = (degrees: number) => (degrees * Math.PI) / 180;
@@ -72,7 +98,8 @@ export function calculateTravelDistanceByYear(
     }
 
     const residence = getResidenceForYear(year, residences);
-    if (residence?.tripDistancePerYearKm == null && !hasCoordinates(place)) {
+    const coordinates = getVisitedPlaceCoordinates(place);
+    if (residence?.tripDistancePerYearKm == null && coordinates.length === 0) {
       withoutCoordinates += 1;
       return;
     }
@@ -87,8 +114,12 @@ export function calculateTravelDistanceByYear(
         summary.distance += residence.tripDistancePerYearKm;
         yearsWithSavedDistance.add(year);
       }
-    } else if (hasCoordinates(place)) {
-      summary.distance += distanceInKilometers(residence, place);
+    } else if (coordinates.length > 0) {
+      let previousCoordinate: { latitude: number; longitude: number } = residence;
+      coordinates.forEach((coordinate) => {
+        summary.distance += distanceInKilometers(previousCoordinate, coordinate);
+        previousCoordinate = coordinate;
+      });
     }
     summary.visits += 1;
     byYear.set(year, summary);

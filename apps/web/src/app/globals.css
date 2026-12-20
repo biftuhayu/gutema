@@ -1645,19 +1645,33 @@ textarea { min-height: 7rem; resize: vertical; }
 .settings-sections:not(:has(.settings-section:target)) .settings-section:not(#other-settings) { display: none; }
 .settings-section { display: grid; gap: 1rem; margin-bottom: 0; }
 .settings-section h2 { margin: 0 0 .35rem; }
+.settings-section-title { margin: 0; }
 .settings-section h3 { margin: 0 0 .35rem; font-size: 1rem; }
 .settings-section .meta { margin: 0; }
 .residence-coordinates-settings { display: grid; gap: .75rem; padding: .85rem; border: 1px solid var(--line); border-radius: .75rem; background: color-mix(in srgb, var(--primary) 2%, var(--surface)); }
 .residence-coordinates-settings h3 { margin: 0; }
-.residence-history-toolbar { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.overview-label-setting { display: grid; gap: .75rem; padding: .85rem; border: 1px solid var(--line); border-radius: .75rem; background: color-mix(in srgb, var(--primary) 2%, var(--surface)); }
+.overview-label-setting h3 { margin: 0; }
+.overview-label-setting .meta, .overview-label-setting > .error, .overview-label-setting > .success { margin: 0; }
+.settings-preference-card { display: grid; gap: .35rem; padding: .85rem; border: 1px solid var(--line); border-radius: .75rem; background: color-mix(in srgb, var(--primary) 2%, var(--surface)); }
+.settings-preference-card > label:not(.check) { display: grid; gap: .35rem; }
+.overview-label-setting-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
+.residence-history-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem .75rem; }
 .residence-history-toolbar h4, .residence-editor-form h4 { margin: 0; font-size: .95rem; }
-.residence-history-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: .75rem; background: var(--surface); }
-.residence-history-table { width: 100%; min-width: 68rem; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
-.residence-history-table th:nth-child(1) { width: 10rem; }
-.residence-history-table th:nth-child(2), .residence-history-table th:nth-child(3) { width: 7rem; }
-.residence-history-table th:nth-child(4), .residence-history-table th:nth-child(5) { width: 8.5rem; }
-.residence-history-table th:nth-child(6) { width: 14rem; }
-.residence-history-table th:last-child { width: 13rem; }
+.residence-history-toolbar-actions { display: flex; flex: 0 0 auto; align-items: center; gap: .5rem; margin-left: auto; }
+.residence-history-toolbar h3 { margin: 0; }
+.residence-add-icon-button { width: 2.5rem; min-width: 2.5rem; height: 2.5rem; border-radius: .65rem; }
+.residence-add-icon-button svg { width: 1.15rem; height: 1.15rem; }
+.residence-history-periods { display: grid; min-width: 0; gap: .65rem; }
+.residence-history-table-wrap { width: fit-content; max-width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: .75rem; background: var(--surface); }
+.residence-history-table { width: max-content; min-width: 0; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+.residence-history-periods.graph-card-expanded .residence-history-table-wrap { width: 100%; }
+.residence-history-periods.graph-card-expanded .residence-history-table { width: 100%; }
+.residence-history-table th:nth-child(1) { width: 9rem; }
+.residence-history-table th:nth-child(2), .residence-history-table th:nth-child(3) { width: 5.5rem; }
+.residence-history-table th:nth-child(4), .residence-history-table th:nth-child(5) { width: 8rem; }
+.residence-history-table th:nth-child(6) { width: 11rem; }
+.residence-history-table th:last-child { width: 11rem; }
 .residence-history-table th, .residence-history-table td { padding: .7rem .8rem; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
 .residence-history-table th { background: color-mix(in srgb, var(--primary) 6%, var(--surface)); color: var(--ink); font-size: .8rem; font-weight: 700; white-space: nowrap; }
 .residence-history-table th:nth-child(6) { white-space: normal; }
@@ -1666,7 +1680,7 @@ textarea { min-height: 7rem; resize: vertical; }
 .residence-history-table tbody tr:hover { background: color-mix(in srgb, var(--primary) 3%, var(--surface)); }
 .residence-history-table td { overflow-wrap: anywhere; color: var(--ink); font-size: .9rem; }
 .residence-history-table .residence-history-empty { padding: 1.25rem; color: var(--muted); text-align: center; }
-.residence-annual-distance-input { width: 100%; min-width: 8rem; max-width: 12rem; padding: .55rem .65rem; border: 1px solid var(--line); border-radius: .55rem; background: var(--surface); color: var(--ink); font: inherit; font-size: .9rem; }
+.residence-annual-distance-input { width: 100%; min-width: 0; max-width: none; padding: .55rem .65rem; border: 1px solid var(--line); border-radius: .55rem; background: var(--surface); color: var(--ink); font: inherit; font-size: .9rem; }
 .residence-history-actions { display: flex; justify-content: center; gap: .4rem; }
 .residence-history-icon-button { display: inline-flex; width: 2.2rem; height: 2.2rem; align-items: center; justify-content: center; padding: 0; border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--line)); border-radius: .6rem; background: var(--surface); color: var(--primary); cursor: pointer; transition: background .15s, border-color .15s, transform .15s; }
 .residence-history-icon-button .nav-icon { width: 1rem; height: 1rem; }
@@ -1675,7 +1689,9 @@ textarea { min-height: 7rem; resize: vertical; }
 .residence-history-icon-button.move:disabled { opacity: .35; }
 .residence-history-icon-button:focus-visible { outline: 2px solid color-mix(in srgb, var(--primary) 55%, var(--surface)); outline-offset: 2px; }
 .residence-history-icon-button:disabled { cursor: not-allowed; opacity: .5; }
-.residence-editor-form { display: grid; gap: .75rem; padding: 1rem; border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--line)); border-radius: .75rem; background: var(--surface); box-shadow: 0 4px 14px rgb(22 36 43 / 5%); }
+.residence-editor-dialog { width: min(calc(100% - 2rem), 48rem); max-width: none; max-height: min(90vh, 48rem); max-height: min(90dvh, 48rem); overflow-x: hidden; overflow-y: auto; padding: 1.25rem; }
+.residence-editor-dialog .profile-dialog-heading { margin-bottom: .75rem; padding-bottom: .75rem; border-bottom: 1px solid var(--line); }
+.residence-editor-form { display: grid; gap: .75rem; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .residence-period-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .75rem; }
 .residence-editor-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .65rem; }
 .residence-editor-actions > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
@@ -2707,6 +2723,8 @@ textarea { min-height: 7rem; resize: vertical; }
 .tour-overview-metric.places { --tour-metric-color: var(--chart-category-3); }
 .tour-overview-metric.mapped { --tour-metric-color: var(--chart-category-4); }
 .tour-overview-metric > span { color: var(--muted); font-size: .8rem; font-weight: 650; }
+.distance-visit-count-label { display: inline-flex; align-items: center; gap: .3rem; }
+.distance-visit-count-bed-icon { width: .95rem; height: .95rem; flex: 0 0 auto; }
 .tour-overview-metric > strong { font-size: clamp(1.7rem, 2.4vw, 2.1rem); line-height: 1.1; }
 .tour-overview-metric > small { color: var(--muted); font-size: .75rem; line-height: 1.4; }
 .tour-overview-charts { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .75rem; }
@@ -2798,8 +2816,7 @@ textarea { min-height: 7rem; resize: vertical; }
 .visited-place-create-dialog { padding-top: .75rem; }
 .visited-place-create-dialog .profile-dialog-heading { justify-content: flex-end; margin-bottom: .35rem; }
 .visited-place-create-dialog .profile-dialog-heading > div:empty { display: none; }
-.visited-place-dialog .visited-gps-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.visited-place-dialog .visited-gps-fields .action-link { grid-column: 1 / -1; justify-self: start; }
+.visited-place-dialog .visited-gps-fields { grid-template-columns: minmax(0, 1fr); }
 .visited-place-residence-connection { display: grid; gap: .3rem; min-width: 0; margin: 0; padding: .65rem .75rem; border: 1px solid var(--line); border-radius: var(--radius); background: color-mix(in srgb, var(--primary) 3%, var(--surface)); }
 .visited-place-residence-connection legend { padding: 0 .25rem; color: var(--muted); font-size: .85rem; }
 .visited-place-residence-connection p { margin: 0; }
@@ -2830,28 +2847,56 @@ textarea { min-height: 7rem; resize: vertical; }
 .visited-place-list-table thead th { background: color-mix(in srgb, var(--primary) 6%, var(--surface)); color: var(--primary); font-size: .75rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 .visited-place-list-table .visited-place-connected-link { display: inline; min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; font-size: .75rem; font-weight: 500; line-height: 1.3; text-decoration: underline; }
 .visited-place-list-table .visited-place-connected-link:hover, .visited-place-list-table .visited-place-connected-link:focus-visible { border-color: transparent; background: transparent; }
-.visited-place-list-table th:nth-child(1) { width: 12%; }
-.visited-place-list-table th:nth-child(2) { width: 13%; }
+.visited-place-list-table th:nth-child(1) { width: 13%; }
+.visited-place-list-table th:nth-child(2) { width: 12%; }
 .visited-place-list-table th:nth-child(3), .visited-place-list-table th:nth-child(4) { width: 10%; }
-.visited-place-list-table th:nth-child(5), .visited-place-list-table th:nth-child(6) { width: 8%; }
-.visited-place-list-table th:nth-child(7) { width: 11%; }
-.visited-place-list-table th:nth-child(8) { width: 18%; }
-.visited-place-list-table th:nth-child(9) { width: 10%; }
+.visited-place-list-table th:nth-child(5) { width: 18%; }
+.visited-place-list-table th:nth-child(6) { width: 10%; }
+.visited-place-list-table th:nth-child(7) { width: 15%; }
+.visited-place-list-table th:nth-child(8) { width: 12%; }
 .visited-place-list-table.has-actions th:nth-child(1) { width: 11%; }
 .visited-place-list-table.has-actions th:nth-child(2) { width: 11%; }
 .visited-place-list-table.has-actions th:nth-child(3), .visited-place-list-table.has-actions th:nth-child(4) { width: 9%; }
-.visited-place-list-table.has-actions th:nth-child(5), .visited-place-list-table.has-actions th:nth-child(6) { width: 7%; }
-.visited-place-list-table.has-actions th:nth-child(7) { width: 11%; }
-.visited-place-list-table.has-actions th:nth-child(8) { width: 15.5%; }
-.visited-place-list-table.has-actions th:nth-child(9) { width: 11%; }
-.visited-place-list-table.has-actions th:nth-child(10) { width: 8.5%; }
-.visited-place-list-table td:nth-child(5), .visited-place-list-table td:nth-child(6) { white-space: nowrap; font-size: .82rem; font-variant-numeric: tabular-nums; }
+.visited-place-list-table.has-actions th:nth-child(5) { width: 18%; }
+.visited-place-list-table.has-actions th:nth-child(6) { width: 9%; }
+.visited-place-list-table.has-actions th:nth-child(7) { width: 14%; }
+.visited-place-list-table.has-actions th:nth-child(8) { width: 10%; }
+.visited-place-list-table.has-actions th:nth-child(9) { width: 9%; }
+.visited-place-list-table td:nth-child(5) { font-size: .82rem; }
+.visited-place-coordinate-list { display: grid; gap: .3rem; min-width: 0; }
+.visited-place-coordinate-card { display: flex; min-width: 0; align-items: flex-start; gap: .4rem; padding: .3rem .4rem; border: 1px solid color-mix(in srgb, var(--primary) 16%, var(--line)); border-radius: .45rem; background: color-mix(in srgb, var(--primary) 3%, var(--surface)); }
+.visited-place-coordinate-number { display: inline-flex; width: 1.15rem; height: 1.15rem; flex: 0 0 auto; align-items: center; justify-content: center; border-radius: 50%; background: color-mix(in srgb, var(--primary) 12%, var(--surface)); color: var(--primary); font-size: .68rem; font-weight: 700; }
+.visited-place-coordinate-status { display: inline-flex; width: 1.35rem; height: 1.35rem; flex: 0 0 auto; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: .25rem; background: transparent; color: var(--muted); cursor: pointer; }
+.visited-place-coordinate-status:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.visited-place-coordinate-status:disabled { cursor: wait; opacity: .6; }
+.visited-place-coordinate-status.stayed { color: #15803d; }
+.visited-place-coordinate-status .visited-overnight-icon, .visited-place-coordinate-status .visited-stop-icon { width: 100%; height: 100%; color: inherit; }
+.visited-place-coordinate-error { flex-basis: 100%; color: var(--danger); font-size: .7rem; }
+.visited-place-coordinate-details { display: grid; min-width: 0; gap: .1rem; overflow-wrap: anywhere; }
+.visited-place-coordinate-details strong { font-size: .75rem; }
+.visited-place-coordinate-details > span { font-size: .7rem; font-variant-numeric: tabular-nums; }
 .visited-place-action-buttons { display: flex; align-items: flex-start; gap: .5rem; }
 .visited-place-action-buttons button { white-space: nowrap; }
 .visited-place-field-label { display: inline-flex; align-items: baseline; gap: .2rem; }
 .visited-date-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: .75rem; }
 .visited-date-fields > label { min-width: 0; }
-.visited-gps-fields { display: grid; grid-template-columns: repeat(2, minmax(8rem, 1fr)) auto; align-items: end; gap: .75rem; }
+.visited-gps-fields { display: grid; gap: .65rem; margin: 0; padding: .65rem .75rem; border: 1px solid var(--line); border-radius: var(--radius); }
+.visited-gps-fields legend { padding: 0 .25rem; color: var(--muted); font-size: .85rem; }
+.visited-coordinate-help { margin: 0; color: var(--muted); font-size: .75rem; }
+.visited-coordinate-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .75rem; }
+.visited-coordinate-inputs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: .75rem; }
+.visited-coordinate-inputs > label { min-width: 0; }
+.visited-coordinate-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; }
+.visited-coordinate-add { justify-self: start; }
+.visited-coordinate-overnight { display: inline-flex; align-items: center; gap: .2rem; cursor: pointer; }
+.visited-coordinate-overnight input { width: 1rem; height: 1rem; margin: 0; }
+.visited-coordinate-overnight .visited-overnight-icon { width: 1.15rem; height: 1.15rem; }
+.visited-coordinate-overnight .visited-overnight-icon { color: var(--muted); }
+.visited-coordinate-overnight input:checked + .visited-overnight-icon { color: #15803d; }
+.visited-overnight-icon { width: 1.3rem; height: 1.3rem; flex: 0 0 auto; color: var(--primary); }
+.visited-stop-icon { width: 1.3rem; height: 1.3rem; flex: 0 0 auto; color: var(--muted); }
+.visited-place-overnight-indicator { display: inline-flex; margin-left: .35rem; vertical-align: middle; color: var(--primary); }
+.visited-place-overnight-indicator .visited-overnight-icon { width: 1.05rem; height: 1.05rem; }
 .visited-place-links { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem 1rem; min-width: 0; margin: 0; padding: .75rem; border: 1px solid var(--line); border-radius: var(--radius); }
 .visited-place-links legend { padding: 0 .25rem; color: var(--muted); font-size: .85rem; }
 .visited-place-links label { display: flex; align-items: center; gap: .4rem; color: var(--ink); }
@@ -2860,8 +2905,10 @@ textarea { min-height: 7rem; resize: vertical; }
 @media (max-width: 560px) {
   .visited-date-fields { grid-template-columns: 1fr; }
   .visited-gps-fields { grid-template-columns: 1fr; }
+  .visited-coordinate-row { grid-template-columns: minmax(0, 1fr); }
+  .visited-coordinate-inputs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .visited-coordinate-actions { grid-column: 1; }
   .residence-period-fields { grid-template-columns: 1fr; }
-  .residence-history-toolbar { align-items: flex-start; flex-direction: column; }
   .residence-editor-actions, .residence-editor-actions > div { width: 100%; }
   .residence-editor-actions > div .btn { flex: 1; }
 }

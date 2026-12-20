@@ -1,17 +1,28 @@
 import { BadRequestException, Body, Controller, Delete, Get, Injectable, NotFoundException, Param, ParseIntPipe, Patch, Post } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsArray, IsDateString, IsIn, IsInt, IsNumber, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsNumber, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 import { In, Repository } from 'typeorm';
-import type { VisitedPlaceTransportMethod } from '@app/types';
+import { Type } from 'class-transformer';
+import type { VisitedPlaceCoordinate, VisitedPlaceTransportMethod } from '@app/types';
 import { Roles } from '../common/decorators';
 import { Role } from '../common/roles';
 import { VisitedPlace } from './visited-place.entity';
+
+class VisitedPlaceCoordinateDto {
+  @IsOptional() @IsNumber() @Min(-90) @Max(90) latitude?: number | null;
+  @IsOptional() @IsNumber() @Min(-180) @Max(180) longitude?: number | null;
+  @IsOptional() @IsString() @MaxLength(160) name?: string | null;
+  @IsOptional() @IsBoolean() stayedOvernight?: boolean;
+}
 
 class VisitedPlaceDto {
   @IsOptional() @IsString() @MinLength(2) @MaxLength(160) name?: string;
   @IsOptional() @IsString() @MaxLength(255) location?: string | null;
   @IsOptional() @IsNumber() @Min(-90) @Max(90) latitude?: number | null;
   @IsOptional() @IsNumber() @Min(-180) @Max(180) longitude?: number | null;
+  @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => VisitedPlaceCoordinateDto)
+  coordinates?: VisitedPlaceCoordinateDto[] | null;
+  @IsOptional() @IsBoolean() stayedOvernight?: boolean;
   @IsOptional() @IsArray() @IsIn([
     'foot',
     'car',
@@ -61,6 +72,46 @@ export class VisitedPlacesService {
     if (startDate > endDate) {
       throw new BadRequestException('The start date must be on or before the end date.');
     }
+  }
+
+  private normalizeCoordinates(
+    coordinates: VisitedPlaceCoordinateDto[] | null | undefined,
+    fallbackLatitude: number | null | undefined,
+    fallbackLongitude: number | null | undefined,
+  ): VisitedPlaceCoordinate[] | null {
+    const points = coordinates === undefined
+      ? fallbackLatitude != null && fallbackLongitude != null
+        ? [{ latitude: fallbackLatitude, longitude: fallbackLongitude }]
+        : []
+      : coordinates ?? [];
+    const normalized: VisitedPlaceCoordinate[] = [];
+
+    points.forEach((point) => {
+      const { latitude, longitude } = point;
+      if (latitude == null && longitude == null) return;
+      if (latitude == null || longitude == null) {
+        throw new BadRequestException('Enter both latitude and longitude for every coordinate.');
+      }
+      if (
+        !Number.isFinite(latitude)
+        || latitude < -90
+        || latitude > 90
+        || !Number.isFinite(longitude)
+        || longitude < -180
+        || longitude > 180
+      ) {
+        throw new BadRequestException('One or more coordinates are outside the valid range.');
+      }
+      const name = typeof point.name === 'string' ? point.name.trim() : '';
+      normalized.push({
+        latitude,
+        longitude,
+        ...(name ? { name } : {}),
+        ...(point.stayedOvernight !== undefined ? { stayedOvernight: point.stayedOvernight } : {}),
+      });
+    });
+
+    return normalized.length > 0 ? normalized : null;
   }
 
   private normalizeTransportMethodCounts(
@@ -115,8 +166,13 @@ export class VisitedPlacesService {
     if (linkedPlaces.length !== ids.length) {
       throw new BadRequestException('One or more linked places could not be found.');
     }
+    const coordinates = this.normalizeCoordinates(fields.coordinates, fields.latitude, fields.longitude);
+    const firstCoordinate = coordinates?.[0];
     const place = await this.repo.save(this.repo.create({
       ...fields,
+      coordinates,
+      latitude: firstCoordinate?.latitude ?? null,
+      longitude: firstCoordinate?.longitude ?? null,
       transportMethodCounts: this.normalizeTransportMethodCounts(fields.transportMethods, fields.transportMethodCounts),
     }));
     await this.setLinks(place, ids);
@@ -139,12 +195,22 @@ export class VisitedPlacesService {
     const endDate = dto.endDate === undefined ? place.endDate : dto.endDate;
     this.validateVisitedDateRange(startDate, endDate);
     const { linkedPlaceIds, ...fields } = dto;
+    const coordinatesInput = dto.coordinates !== undefined
+      ? dto.coordinates
+      : dto.latitude !== undefined || dto.longitude !== undefined
+        ? latitude == null || longitude == null ? [] : [{ latitude, longitude }]
+        : place.coordinates ?? undefined;
+    const coordinates = this.normalizeCoordinates(coordinatesInput, latitude, longitude);
+    const firstCoordinate = coordinates?.[0];
     const transportMethods = dto.transportMethods === undefined ? place.transportMethods : dto.transportMethods;
     const transportMethodCounts = dto.transportMethodCounts === undefined
       ? dto.transportMethods === undefined ? place.transportMethodCounts : null
       : dto.transportMethodCounts;
     this.repo.merge(place, {
       ...fields,
+      coordinates,
+      latitude: firstCoordinate?.latitude ?? null,
+      longitude: firstCoordinate?.longitude ?? null,
       transportMethodCounts: this.normalizeTransportMethodCounts(transportMethods, transportMethodCounts),
     });
     const saved = await this.repo.save(place);

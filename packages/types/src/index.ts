@@ -166,6 +166,8 @@ export type VisitedPlace = {
   location: string | null;
   latitude: number | null;
   longitude: number | null;
+  coordinates?: VisitedPlaceCoordinate[] | null;
+  stayedOvernight?: boolean;
   transportMethods: VisitedPlaceTransportMethod[] | null;
   transportMethodCounts?: Partial<Record<VisitedPlaceTransportMethod, number>> | null;
   description: string | null;
@@ -174,6 +176,12 @@ export type VisitedPlace = {
   connectedResidenceNames: string[] | null;
   linkedPlaces: { id: number; name: string }[];
   linkedFrom: { id: number; name: string }[];
+};
+export type VisitedPlaceCoordinate = {
+  latitude: number;
+  longitude: number;
+  name?: string | null;
+  stayedOvernight?: boolean;
 };
 export type VisitedPlaceTransportMethod =
   | "foot"

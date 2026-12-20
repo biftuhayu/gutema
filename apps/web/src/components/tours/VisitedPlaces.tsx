@@ -1,21 +1,32 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 import { ActionForm } from '@/components/common/ActionForm';
 import { DeleteButton, EditButton } from '@/components/common/Buttons';
 import { DataExportMenu } from '@/components/common/DataExportMenu';
 import { GraphExpandButton } from '@/components/common/GraphExpandButton';
 import { NavigationIcon } from '@/components/common/NavigationIcon';
 import { TransportMethodIcon } from '@/components/tours/TransportMethodIcon';
-import type { Role, VisitedPlace, VisitedPlaceTransportMethod } from '@app/types';
-import { createVisitedPlace, deleteVisitedPlace, updateVisitedPlace } from '@/app/dashboard/actions';
+import type {
+  Role,
+  VisitedPlace,
+  VisitedPlaceCoordinate,
+  VisitedPlaceTransportMethod,
+} from '@app/types';
+import {
+  createVisitedPlace,
+  deleteVisitedPlace,
+  setVisitedPlaceCoordinateStay,
+  updateVisitedPlace,
+} from '@/app/dashboard/actions';
 import {
   RESIDENCE_COORDINATES_STORAGE_KEY,
   getResidenceForYear,
   parseResidencePeriods,
   type ResidencePeriod,
 } from '@/lib/residenceCoordinates';
-import { getVisitYear } from '@/lib/travelDistance';
+import { getVisitYear, getVisitedPlaceCoordinates } from '@/lib/travelDistance';
 
 const transportMethods: { value: VisitedPlaceTransportMethod; label: string }[] = [
   { value: 'foot', label: 'Foot' },
@@ -30,6 +41,111 @@ const transportMethods: { value: VisitedPlaceTransportMethod; label: string }[] 
   { value: 'naval_defense', label: 'Naval defense' },
   { value: 'others', label: 'Others' },
 ];
+
+function OvernightStayIcon() {
+  return (
+    <svg
+      className="visited-overnight-icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M3 18V7M3 15h18v6M3 11h6a4 4 0 0 1 4 4M13 13h4a4 4 0 0 1 4 4" />
+    </svg>
+  );
+}
+
+function VisitedStopIcon() {
+  return (
+    <svg
+      className="visited-stop-icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+      <circle cx="12" cy="10" r="2.5" />
+    </svg>
+  );
+}
+
+function CoordinateStayButton({
+  placeId,
+  placeName,
+  coordinates,
+  coordinateIndex,
+  stayedOvernight,
+}: {
+  placeId: number;
+  placeName: string;
+  coordinates: VisitedPlaceCoordinate[];
+  coordinateIndex: number;
+  stayedOvernight: boolean;
+}) {
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState('');
+  const [isOvernight, setIsOvernight] = useState(stayedOvernight);
+  const router = useRouter();
+  const coordinateName = coordinates[coordinateIndex]?.name?.trim()
+    || (coordinateIndex === 0 ? placeName : `Stop ${coordinateIndex + 1}`);
+
+  useEffect(() => {
+    setIsOvernight(stayedOvernight);
+  }, [stayedOvernight]);
+
+  return (
+    <>
+      <button
+        className={`visited-place-coordinate-status${isOvernight ? ' stayed' : ''}`}
+        type="button"
+        title={isOvernight
+          ? `Mark ${coordinateName} as reached without an overnight stay`
+          : `Mark ${coordinateName} as an overnight stay`}
+        aria-label={isOvernight
+          ? `Mark ${coordinateName} as reached without an overnight stay`
+          : `Mark ${coordinateName} as an overnight stay`}
+        aria-pressed={isOvernight}
+        disabled={pending}
+        onClick={() => {
+          setError('');
+          const previousStatus = isOvernight;
+          const nextStatus = !previousStatus;
+          setIsOvernight(nextStatus);
+          startTransition(async () => {
+            try {
+              const result = await setVisitedPlaceCoordinateStay(
+                placeId,
+                coordinates,
+                coordinateIndex,
+                nextStatus,
+              );
+              if (result?.error) {
+                setIsOvernight(previousStatus);
+                setError(result.error);
+                return;
+              }
+              router.refresh();
+            } catch (saveError) {
+              setIsOvernight(previousStatus);
+              setError(saveError instanceof Error ? saveError.message : 'Could not update this stop.');
+            }
+          });
+        }}
+      >
+        {isOvernight ? <OvernightStayIcon /> : <VisitedStopIcon />}
+      </button>
+      {error && <span className="visited-place-coordinate-error" role="alert">{error}</span>}
+    </>
+  );
+}
 
 function TransportMethodField({
   initialValues,
@@ -161,47 +277,218 @@ function TransportMethodSummary({
   ) : '—';
 }
 
-function GpsFields({ initialLatitude, initialLongitude }: { initialLatitude?: number | null; initialLongitude?: number | null }) {
-  const latitude = useRef<HTMLInputElement>(null);
-  const longitude = useRef<HTMLInputElement>(null);
-  const [reading, setReading] = useState(false);
+function GpsFields({
+  initialCoordinates,
+  initialLatitude,
+  initialLongitude,
+  initialStayedOvernight,
+}: {
+  initialCoordinates?: VisitedPlaceCoordinate[] | null;
+  initialLatitude?: number | null;
+  initialLongitude?: number | null;
+  initialStayedOvernight?: boolean;
+}) {
+  const nextCoordinateId = useRef(0);
+  const getInitialRows = () => {
+    const savedCoordinates = initialCoordinates?.length
+      ? initialCoordinates
+      : initialLatitude != null && initialLongitude != null
+      ? [{ latitude: initialLatitude, longitude: initialLongitude, stayedOvernight: initialStayedOvernight }]
+        : [];
+    if (savedCoordinates.length === 0) {
+      nextCoordinateId.current = 1;
+    return [{ id: 0, name: '', latitude: '', longitude: '', stayedOvernight: initialStayedOvernight ?? false }];
+    }
+    nextCoordinateId.current = savedCoordinates.length;
+    return savedCoordinates.map(({ name, latitude, longitude, stayedOvernight }, id) => ({
+      id,
+      name: name ?? '',
+      latitude: String(latitude),
+      longitude: String(longitude),
+    stayedOvernight: stayedOvernight ?? (id === 0 && (initialStayedOvernight ?? false)),
+    }));
+  };
+  const [rows, setRows] = useState(getInitialRows);
+  const [readingCoordinateId, setReadingCoordinateId] = useState<number | null>(null);
   const [error, setError] = useState('');
+  const [destinationName, setDestinationName] = useState('');
+  const fieldsetRef = useRef<HTMLFieldSetElement>(null);
 
-  function useCurrentLocation() {
+  useEffect(() => {
+    const form = fieldsetRef.current?.closest('form');
+    if (!form) return;
+    const destinationInput = form.querySelector<HTMLInputElement>('input[name="name"]');
+    const syncDestinationName = () => setDestinationName(destinationInput?.value.trim() ?? '');
+    let resetFrame = 0;
+    syncDestinationName();
+    const reset = () => {
+      setRows(getInitialRows());
+      setError('');
+      window.cancelAnimationFrame(resetFrame);
+      resetFrame = window.requestAnimationFrame(syncDestinationName);
+    };
+    destinationInput?.addEventListener('input', syncDestinationName);
+    form.addEventListener('reset', reset);
+    return () => {
+      window.cancelAnimationFrame(resetFrame);
+      destinationInput?.removeEventListener('input', syncDestinationName);
+      form.removeEventListener('reset', reset);
+    };
+  }, [initialCoordinates, initialLatitude, initialLongitude, initialStayedOvernight]);
+
+  function useCurrentLocation(coordinateId: number) {
     if (!navigator.geolocation) {
       setError('GPS location is not available in this browser.');
       return;
     }
 
-    setReading(true);
+    setReadingCoordinateId(coordinateId);
     setError('');
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
-        if (latitude.current) latitude.current.value = coords.latitude.toFixed(7);
-        if (longitude.current) longitude.current.value = coords.longitude.toFixed(7);
-        setReading(false);
+        setRows((current) => current.map((row) => row.id === coordinateId
+          ? {
+            ...row,
+            latitude: coords.latitude.toFixed(7),
+            longitude: coords.longitude.toFixed(7),
+          }
+          : row));
+        setReadingCoordinateId(null);
       },
       (reason) => {
         setError(reason.code === reason.PERMISSION_DENIED
           ? 'Allow location access in your browser to use GPS.'
           : 'Could not get your location. Try again or enter the coordinates.');
-        setReading(false);
+        setReadingCoordinateId(null);
       },
       { enableHighAccuracy: true, timeout: 15000 },
     );
   }
 
+  function updateCoordinate(coordinateId: number, field: 'name' | 'latitude' | 'longitude', value: string) {
+    setRows((current) => current.map((row) => row.id === coordinateId
+      ? { ...row, [field]: value }
+      : row));
+  }
+
   return (
-    <>
-      <div className="visited-gps-fields">
-        <label>Latitude<input ref={latitude} name="latitude" type="number" min={-90} max={90} step="any" defaultValue={initialLatitude ?? ''} placeholder="e.g. 9.03" /></label>
-        <label>Longitude<input ref={longitude} name="longitude" type="number" min={-180} max={180} step="any" defaultValue={initialLongitude ?? ''} placeholder="e.g. 38.74" /></label>
-        <button className="action-link" type="button" onClick={useCurrentLocation} disabled={reading}>
-          {reading ? 'Getting GPS…' : 'Use my current location'}
-        </button>
-      </div>
+    <fieldset className="visited-gps-fields" ref={fieldsetRef}>
+      <legend>Visited coordinates</legend>
+      <p className="visited-coordinate-help">Add a coordinate for each stop on this trip.</p>
+      {rows.map((row, index) => (
+        <div className="visited-coordinate-row" key={row.id}>
+          <div className="visited-coordinate-inputs">
+            <label>
+              Place name {index + 1} (optional)
+              <input
+                name="coordinateNames"
+                type="text"
+                maxLength={160}
+                value={row.name}
+                placeholder={index === 0 ? destinationName || 'Destination' : 'e.g. hotel, city'}
+                onChange={(event) => {
+                  const value = event.currentTarget.value;
+                  updateCoordinate(row.id, 'name', value);
+                }}
+              />
+            </label>
+            <label>
+              Latitude {index + 1}
+              <input
+                name="coordinateLatitudes"
+                type="number"
+                min={-90}
+                max={90}
+                step="any"
+                value={row.latitude}
+                placeholder="e.g. 9.03"
+                onChange={(event) => {
+                  const value = event.currentTarget.value;
+                  updateCoordinate(row.id, 'latitude', value);
+                }}
+              />
+            </label>
+            <label>
+              Longitude {index + 1}
+              <input
+                name="coordinateLongitudes"
+                type="number"
+                min={-180}
+                max={180}
+                step="any"
+                value={row.longitude}
+                placeholder="e.g. 38.74"
+                onChange={(event) => {
+                  const value = event.currentTarget.value;
+                  updateCoordinate(row.id, 'longitude', value);
+                }}
+              />
+            </label>
+          </div>
+          <div className="visited-coordinate-actions">
+            <label
+              className="visited-coordinate-overnight"
+              title={row.stayedOvernight
+                ? `Stayed overnight at ${row.name || `stop ${index + 1}`}`
+                : `Reached ${row.name || `stop ${index + 1}`} without staying overnight`}
+            >
+              <input
+                type="checkbox"
+                name={`coordinateStayedOvernight_${index}`}
+                checked={row.stayedOvernight}
+                aria-label={row.stayedOvernight
+                  ? `Stayed overnight at ${row.name || `stop ${index + 1}`}`
+                  : `Reached ${row.name || `stop ${index + 1}`} without staying overnight`}
+                onChange={(event) => {
+                  const checked = event.currentTarget.checked;
+                  setRows((current) => current.map((item) => item.id === row.id
+                    ? { ...item, stayedOvernight: checked }
+                    : item));
+                }}
+              />
+              <OvernightStayIcon />
+              <span className="sr-only">Select to mark an overnight stay</span>
+            </label>
+            <button
+              className="action-link"
+              type="button"
+              onClick={() => useCurrentLocation(row.id)}
+              disabled={readingCoordinateId !== null}
+            >
+              {readingCoordinateId === row.id ? 'Getting GPS…' : 'Use current location'}
+            </button>
+            {rows.length > 1 && (
+              <button
+                className="action-link"
+                type="button"
+                onClick={() => setRows((current) => current.length <= 1
+                  ? current
+                  : current.filter(({ id }) => id !== row.id))}
+              >
+                Remove
+              </button>
+            )}
+          </div>
+        </div>
+      ))}
+      <button
+        className="action-link visited-coordinate-add"
+        type="button"
+        onClick={() => setRows((current) => [
+          ...current,
+          {
+            id: nextCoordinateId.current++,
+            name: '',
+            latitude: '',
+            longitude: '',
+            stayedOvernight: false,
+          },
+        ])}
+      >
+        Add another coordinate
+      </button>
       {error && <p className="error" role="alert">{error}</p>}
-    </>
+    </fieldset>
   );
 }
 
@@ -393,13 +680,23 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
   };
 
   const exportRows = places.map((place) => {
+    const coordinates = getVisitedPlaceCoordinates(place);
+    const overnightStops = coordinates.flatMap((coordinate, index) => (
+      coordinate.stayedOvernight
+        ? [coordinate.name?.trim() || (index === 0 ? place.name : `Stop ${index + 1}`)]
+        : []
+    ));
     return [
       place.name,
+      overnightStops.length > 0
+        ? overnightStops.join('; ')
+        : place.stayedOvernight && coordinates.length === 0 ? 'Yes (coordinates not recorded)' : 'No',
       place.location ?? '',
       formatVisitedDate(place.startDate) ?? '',
       formatVisitedDate(place.endDate) ?? '',
-      place.latitude ?? '',
-      place.longitude ?? '',
+      coordinates.map((coordinate, index) => (
+        `${coordinate.name?.trim() || (index === 0 ? place.name : `Stop ${index + 1}`)} (${coordinate.latitude.toFixed(6)}, ${coordinate.longitude.toFixed(6)})`
+      )).join('; '),
       formatTransportMethods(place.transportMethods, place.transportMethodCounts),
       place.description ?? '',
       getConnectedResidenceNames(place).join(', '),
@@ -424,7 +721,7 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
             sections={[
               {
                 title: 'Visited places',
-                columns: ['Destination', 'Location', 'Start date', 'End date', 'Latitude', 'Longitude', 'Transport methods', 'Description', 'Connected places'],
+                columns: ['Destination', 'Stayed overnight', 'Location', 'Start date', 'End date', 'Visited coordinates', 'Transport methods', 'Description', 'Connected places'],
                 rows: exportRows,
               },
             ]}
@@ -473,8 +770,7 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
                 <th scope="col">Location</th>
                 <th scope="col">Start date</th>
                 <th scope="col">End date</th>
-                <th scope="col">Latitude</th>
-                <th scope="col">Longitude</th>
+                <th scope="col">Visited<br />coordinates</th>
                 <th scope="col">Transport<br />methods</th>
                 <th scope="col">Description</th>
                 <th scope="col">Connected<br />places</th>
@@ -484,6 +780,7 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
             <tbody>
               {places.map((place) => {
                 const connectedResidenceNames = getConnectedResidenceNames(place);
+                const coordinates = getVisitedPlaceCoordinates(place);
                 const year = getVisitYear(place.startDate);
                 const yearAnchorId = year !== null && firstPlaceByYear.get(year) === place.id
                   ? `visited-place-year-${year}`
@@ -493,12 +790,55 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
                     <td>
                       {yearAnchorId && <span id={yearAnchorId} className="visited-place-year-anchor" aria-hidden="true" />}
                       {place.name}
+                      {coordinates.length === 0 && place.stayedOvernight && (
+                        <span
+                          className="visited-place-overnight-indicator"
+                          title="Stayed overnight; coordinates not recorded"
+                          role="img"
+                          aria-label="Stayed overnight; coordinates not recorded"
+                        >
+                          <OvernightStayIcon />
+                        </span>
+                      )}
                     </td>
                     <td>{place.location || '—'}</td>
                     <td>{formatVisitedDate(place.startDate) ?? '—'}</td>
                     <td>{formatVisitedDate(place.endDate) ?? '—'}</td>
-                    <td>{place.latitude == null ? '—' : Number(place.latitude).toFixed(6)}</td>
-                    <td>{place.longitude == null ? '—' : Number(place.longitude).toFixed(6)}</td>
+                    <td>
+                      {coordinates.length > 0
+                        ? (
+                          <div className="visited-place-coordinate-list">
+                            {coordinates.map((coordinate, index) => (
+                              <div className="visited-place-coordinate-card" key={`${place.id}-coordinate-${index}`}>
+                                <span className="visited-place-coordinate-number">{index + 1}</span>
+                                {role === 'admin' ? (
+                                  <CoordinateStayButton
+                                    placeId={place.id}
+                                    placeName={place.name}
+                                    coordinates={coordinates}
+                                    coordinateIndex={index}
+                                    stayedOvernight={coordinate.stayedOvernight ?? false}
+                                  />
+                                ) : (
+                                  <span
+                                    className={`visited-place-coordinate-status${coordinate.stayedOvernight ? ' stayed' : ''}`}
+                                    title={coordinate.stayedOvernight ? 'Stayed overnight here' : 'Reached this stop; did not stay overnight'}
+                                    role="img"
+                                    aria-label={coordinate.stayedOvernight ? 'Stayed overnight here' : 'Reached this stop; did not stay overnight'}
+                                  >
+                                    {coordinate.stayedOvernight ? <OvernightStayIcon /> : <VisitedStopIcon />}
+                                  </span>
+                                )}
+                                <span className="visited-place-coordinate-details">
+                                  <strong>{coordinate.name?.trim() || (index === 0 ? place.name : `Stop ${index + 1}`)}</strong>
+                                  <span>{coordinate.latitude.toFixed(6)}, {coordinate.longitude.toFixed(6)}</span>
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )
+                        : '—'}
+                    </td>
                     <td><TransportMethodSummary methods={place.transportMethods} counts={place.transportMethodCounts} /></td>
                     <td>{place.description || '—'}</td>
                     <td>
@@ -534,7 +874,12 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
                                 residenceError={residenceError}
                                 selectedResidenceNames={place.connectedResidenceNames ?? []}
                               />
-                              <GpsFields initialLatitude={place.latitude} initialLongitude={place.longitude} />
+                              <GpsFields
+                                initialCoordinates={place.coordinates}
+                                initialLatitude={place.latitude}
+                                initialLongitude={place.longitude}
+                                initialStayedOvernight={place.stayedOvernight}
+                              />
                               <TransportMethodField
                                 initialValues={place.transportMethods}
                                 initialCounts={place.transportMethodCounts}

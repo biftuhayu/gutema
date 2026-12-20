@@ -10,17 +10,8 @@ import {
   parseResidencePeriods,
   type ResidencePeriod,
 } from '@/lib/residenceCoordinates';
-import { getVisitYear } from '@/lib/travelDistance';
+import { getVisitYear, getVisitedPlaceCoordinates } from '@/lib/travelDistance';
 import 'leaflet/dist/leaflet.css';
-
-function hasCoordinates(
-  place: VisitedPlace,
-): place is VisitedPlace & { latitude: number; longitude: number } {
-  return typeof place.latitude === 'number'
-    && Number.isFinite(place.latitude)
-    && typeof place.longitude === 'number'
-    && Number.isFinite(place.longitude);
-}
 
 function googleMapsSearchUrl(latitude: number, longitude: number) {
   const params = new URLSearchParams({
@@ -41,10 +32,12 @@ export function VisitedPlacesFootprint({
   const [mapError, setMapError] = useState(false);
   const [residences, setResidences] = useState<ResidencePeriod[]>([]);
   const [residenceError, setResidenceError] = useState('');
-  const placesWithCoordinates = useMemo(() => places.filter(hasCoordinates), [places]);
+  const placesWithCoordinates = useMemo(() => places
+    .map((place) => ({ place, coordinates: getVisitedPlaceCoordinates(place) }))
+    .filter(({ coordinates }) => coordinates.length > 0), [places]);
   const hasMapPoints = placesWithCoordinates.length > 0 || residences.length > 0;
   const residenceTripCoordinatePairs = useMemo(() => (
-    placesWithCoordinates.flatMap((place) => {
+    placesWithCoordinates.flatMap(({ place, coordinates }) => {
       const year = getVisitYear(place.startDate);
       const automaticResidence = year === null ? null : getResidenceForYear(year, residences);
       const manualResidenceNames = new Set(place.connectedResidenceNames ?? []);
@@ -54,7 +47,7 @@ export function VisitedPlacesFootprint({
         const automaticallyConnected = residence === automaticResidence
           && residence.tripDistancePerYearKm !== null;
         return manuallyConnected || automaticallyConnected
-          ? [{ residence, place, manuallyConnected }]
+          ? [{ residence, place, coordinates, manuallyConnected }]
           : [];
       });
     })
@@ -99,7 +92,9 @@ export function VisitedPlacesFootprint({
       if (cancelled || !mapElement.current) return;
 
       const coordinates = [
-        ...placesWithCoordinates.map(({ latitude, longitude }) => [latitude, longitude] as [number, number]),
+        ...placesWithCoordinates.flatMap(({ coordinates: placeCoordinates }) => (
+          placeCoordinates.map(({ latitude, longitude }) => [latitude, longitude] as [number, number])
+        )),
         ...residences.map(({ latitude, longitude }) => [latitude, longitude] as [number, number]),
       ];
 
@@ -181,12 +176,13 @@ export function VisitedPlacesFootprint({
         iconAnchor: [11, 11],
       });
 
-      residenceTripCoordinatePairs.forEach(({ residence, place, manuallyConnected }) => {
+      residenceTripCoordinatePairs.forEach(({ residence, place, coordinates: placeCoordinates, manuallyConnected }) => {
         const isPlaneTrip = place.transportMethods?.includes('plane') ?? false;
+        const firstCoordinate = placeCoordinates[0];
         L.polyline(
           [
             [residence.latitude, residence.longitude],
-            [place.latitude, place.longitude],
+            [firstCoordinate.latitude, firstCoordinate.longitude],
           ],
           {
             color: isPlaneTrip ? '#7c3aed' : manuallyConnected ? '#15803d' : '#dc2626',
@@ -198,8 +194,8 @@ export function VisitedPlacesFootprint({
         if (isPlaneTrip) {
           L.marker(
             [
-              (residence.latitude + place.latitude) / 2,
-              (residence.longitude + place.longitude) / 2,
+              (residence.latitude + firstCoordinate.latitude) / 2,
+              (residence.longitude + firstCoordinate.longitude) / 2,
             ],
             {
               icon: planeRouteIcon,
@@ -211,20 +207,58 @@ export function VisitedPlacesFootprint({
         }
       });
 
-      placesWithCoordinates.forEach((place) => {
-        const popup = document.createElement('div');
-        const placeName = document.createElement('p');
-        placeName.textContent = place.name;
-        placeName.style.margin = '0 0 .35rem';
-        const googleMapsLink = document.createElement('a');
-        googleMapsLink.href = googleMapsSearchUrl(place.latitude, place.longitude);
-        googleMapsLink.target = '_blank';
-        googleMapsLink.rel = 'noopener noreferrer';
-        googleMapsLink.textContent = 'Open this pin in Google Maps';
-        popup.append(placeName, googleMapsLink);
-        L.marker([place.latitude, place.longitude], { icon: markerIcon, title: place.name })
-          .bindPopup(popup)
-          .addTo(activeMap);
+      placesWithCoordinates.forEach(({ place, coordinates: placeCoordinates }) => {
+        const isPlaneTrip = place.transportMethods?.includes('plane') ?? false;
+        for (let index = 1; index < placeCoordinates.length; index += 1) {
+          const previous = placeCoordinates[index - 1];
+          const current = placeCoordinates[index];
+          L.polyline(
+            [
+              [previous.latitude, previous.longitude],
+              [current.latitude, current.longitude],
+            ],
+            {
+              color: isPlaneTrip ? '#7c3aed' : '#15803d',
+              opacity: 0.8,
+              weight: 2.5,
+            },
+          ).addTo(activeMap);
+          if (isPlaneTrip) {
+            L.marker(
+              [
+                (previous.latitude + current.latitude) / 2,
+                (previous.longitude + current.longitude) / 2,
+              ],
+              {
+                icon: planeRouteIcon,
+                title: `Plane route within ${place.name}`,
+                interactive: false,
+                keyboard: false,
+              },
+            ).addTo(activeMap);
+          }
+        }
+
+        placeCoordinates.forEach((coordinate, index) => {
+          const stopName = coordinate.name?.trim()
+            || (index === 0 ? place.name : `${place.name} - Stop ${index + 1}`);
+          const popup = document.createElement('div');
+          const placeName = document.createElement('p');
+          placeName.textContent = stopName;
+          placeName.style.margin = '0 0 .35rem';
+          const googleMapsLink = document.createElement('a');
+          googleMapsLink.href = googleMapsSearchUrl(coordinate.latitude, coordinate.longitude);
+          googleMapsLink.target = '_blank';
+          googleMapsLink.rel = 'noopener noreferrer';
+          googleMapsLink.textContent = 'Open this pin in Google Maps';
+          popup.append(placeName, googleMapsLink);
+          L.marker([coordinate.latitude, coordinate.longitude], {
+            icon: markerIcon,
+            title: stopName,
+          })
+            .bindPopup(popup)
+            .addTo(activeMap);
+        });
       });
 
       residences.forEach((residence) => {

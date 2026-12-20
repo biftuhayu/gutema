@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { NavigationIcon } from '@/components/common/NavigationIcon';
+import { GraphExpandButton } from '@/components/common/GraphExpandButton';
 import {
   RESIDENCE_COORDINATES_STORAGE_KEY,
   parseResidencePeriods,
@@ -47,6 +48,15 @@ export function ResidenceCoordinatesSettings() {
   const [readingLocation, setReadingLocation] = useState(false);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
+  const residenceDialogRef = useRef<HTMLDialogElement>(null);
+  const residenceDialogTitleId = useId();
+
+  useEffect(() => {
+    const dialog = residenceDialogRef.current;
+    if (!dialog) return;
+    if (draft && !dialog.open) dialog.showModal();
+    else if (!draft && dialog.open) dialog.close();
+  }, [draft]);
 
   useEffect(() => {
     try {
@@ -187,235 +197,277 @@ export function ResidenceCoordinatesSettings() {
 
   return (
     <div className="residence-coordinates-settings">
-      <div>
-        <h3>Residence history</h3>
-        <p className="meta">Residence history is saved in this browser. Add coordinates for each place you lived. Year ranges are inclusive; leave the end year blank for your current residence. Ranges cannot overlap. Enter one annual trip distance in kilometers for each residence period.</p>
-      </div>
-      <div className="residence-history-toolbar">
-        <h4>Saved residence periods</h4>
-        <button
-          className="btn btn-secondary"
-          type="button"
-          onClick={() => {
-            setDraft(createDraft());
-            setError('');
-            setStatus('');
-          }}
-          disabled={!ready || draft !== null}
-        >
-          <span aria-hidden="true">+</span> Add residence
-        </button>
-      </div>
-      <div className="residence-history-table-wrap">
-        <table className="residence-history-table">
-          <thead>
-            <tr>
-              <th scope="col">Residence</th>
-              <th scope="col">From year</th>
-              <th scope="col">To year</th>
-              <th scope="col">Latitude</th>
-              <th scope="col">Longitude</th>
-              <th scope="col" title="Manual annual distance in kilometers for this residence period">
-                Trip distance by year (km)
-              </th>
-              <th scope="col">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {residences.length > 0 ? residences.map((residence, index) => {
-              return (
-                <tr key={residence.id}>
-                  <td>{residence.placeName}</td>
-                  <td>{residence.fromYear}</td>
-                  <td>{residence.toYear ?? 'Present'}</td>
-                  <td>{residence.latitude.toFixed(6)}</td>
-                  <td>{residence.longitude.toFixed(6)}</td>
-                  <td>
-                    <input
-                      className="residence-annual-distance-input"
-                      type="number"
-                      min="0"
-                      step="any"
-                      aria-label={`Annual trip distance in kilometers for ${residence.placeName}`}
-                      defaultValue={residence.tripDistancePerYearKm ?? ''}
-                      disabled={!ready || draft !== null}
-                      onBlur={(event) => saveAnnualDistance(
-                        residence.id,
-                        event.currentTarget.value,
-                        residence.tripDistancePerYearKm,
-                      )}
-                    />
-                  </td>
-                  <td>
-                    <div className="residence-history-actions">
-                      <button
-                        className="residence-history-icon-button move"
-                        type="button"
-                        aria-label={`Move ${residence.placeName} up`}
-                        title={`Move ${residence.placeName} up`}
-                        disabled={!ready || draft !== null || index === 0}
-                        onClick={() => moveResidence(index, -1)}
-                      >
-                        <NavigationIcon name="move-up" />
-                      </button>
-                      <button
-                        className="residence-history-icon-button move"
-                        type="button"
-                        aria-label={`Move ${residence.placeName} down`}
-                        title={`Move ${residence.placeName} down`}
-                        disabled={!ready || draft !== null || index === residences.length - 1}
-                        onClick={() => moveResidence(index, 1)}
-                      >
-                        <NavigationIcon name="move-down" />
-                      </button>
-                      <button
-                        className="residence-history-icon-button edit"
-                        type="button"
-                        aria-label={`Edit ${residence.placeName}`}
-                        title={`Edit ${residence.placeName}`}
+      <div className="residence-history-periods" data-expandable-graph>
+        <div className="residence-history-toolbar">
+          <h3>Residence history</h3>
+          <div className="residence-history-toolbar-actions">
+            <GraphExpandButton viewName="saved residence periods table" />
+            <button
+              className="table-add-icon-button residence-add-icon-button"
+              type="button"
+              aria-label="Add residence"
+              title="Add residence"
+              onClick={() => {
+                setDraft(createDraft());
+                setError('');
+                setStatus('');
+              }}
+              disabled={!ready || draft !== null}
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              >
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div className="residence-history-table-wrap">
+          <table className="residence-history-table">
+            <thead>
+              <tr>
+                <th scope="col">Residence</th>
+                <th scope="col">From year</th>
+                <th scope="col">To year</th>
+                <th scope="col">Latitude</th>
+                <th scope="col">Longitude</th>
+                <th scope="col" title="Manual annual distance in kilometers for this residence period">
+                  Trip distance by year<br />(km)
+                </th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {residences.length > 0 ? residences.map((residence, index) => {
+                return (
+                  <tr key={residence.id}>
+                    <td>{residence.placeName}</td>
+                    <td>{residence.fromYear}</td>
+                    <td>{residence.toYear ?? 'Present'}</td>
+                    <td>{residence.latitude.toFixed(6)}</td>
+                    <td>{residence.longitude.toFixed(6)}</td>
+                    <td>
+                      <input
+                        className="residence-annual-distance-input"
+                        type="number"
+                        min="0"
+                        step="any"
+                        aria-label={`Annual trip distance in kilometers for ${residence.placeName}`}
+                        defaultValue={residence.tripDistancePerYearKm ?? ''}
                         disabled={!ready || draft !== null}
-                        onClick={() => {
-                          setDraft(createDraft(residence));
-                          setError('');
-                          setStatus('');
-                        }}
-                      >
-                        <NavigationIcon name="edit" />
-                      </button>
-                      <button
-                        className="residence-history-icon-button delete"
-                        type="button"
-                        aria-label={`Delete ${residence.placeName}`}
-                        title={`Delete ${residence.placeName}`}
-                        disabled={!ready || draft !== null}
-                        onClick={() => deleteResidence(residence)}
-                      >
-                        <NavigationIcon name="trash" />
-                      </button>
-                    </div>
+                        onBlur={(event) => saveAnnualDistance(
+                          residence.id,
+                          event.currentTarget.value,
+                          residence.tripDistancePerYearKm,
+                        )}
+                      />
+                    </td>
+                    <td>
+                      <div className="residence-history-actions">
+                        <button
+                          className="residence-history-icon-button move"
+                          type="button"
+                          aria-label={`Move ${residence.placeName} up`}
+                          title={`Move ${residence.placeName} up`}
+                          disabled={!ready || draft !== null || index === 0}
+                          onClick={() => moveResidence(index, -1)}
+                        >
+                          <NavigationIcon name="move-up" />
+                        </button>
+                        <button
+                          className="residence-history-icon-button move"
+                          type="button"
+                          aria-label={`Move ${residence.placeName} down`}
+                          title={`Move ${residence.placeName} down`}
+                          disabled={!ready || draft !== null || index === residences.length - 1}
+                          onClick={() => moveResidence(index, 1)}
+                        >
+                          <NavigationIcon name="move-down" />
+                        </button>
+                        <button
+                          className="residence-history-icon-button edit"
+                          type="button"
+                          aria-label={`Edit ${residence.placeName}`}
+                          title={`Edit ${residence.placeName}`}
+                          disabled={!ready || draft !== null}
+                          onClick={() => {
+                            setDraft(createDraft(residence));
+                            setError('');
+                            setStatus('');
+                          }}
+                        >
+                          <NavigationIcon name="edit" />
+                        </button>
+                        <button
+                          className="residence-history-icon-button delete"
+                          type="button"
+                          aria-label={`Delete ${residence.placeName}`}
+                          title={`Delete ${residence.placeName}`}
+                          disabled={!ready || draft !== null}
+                          onClick={() => deleteResidence(residence)}
+                        >
+                          <NavigationIcon name="trash" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              }) : (
+                <tr>
+                  <td className="residence-history-empty" colSpan={7}>
+                    No residence periods saved yet.
                   </td>
                 </tr>
-              );
-            }) : (
-              <tr>
-                <td className="residence-history-empty" colSpan={7}>
-                  No residence periods saved yet.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
-      {draft && (
-        <form className="residence-editor-form" onSubmit={saveResidence}>
-          <h4>{residences.some(({ id }) => id === draft.id) ? 'Edit residence' : 'Add residence'}</h4>
-          <div className="residence-period-fields">
-            <label htmlFor="residence-place-name">
-              Residence
-              <input
-                id="residence-place-name"
-                required
-                minLength={2}
-                maxLength={120}
-                value={draft.placeName}
-                onChange={(event) => updateDraft('placeName', event.currentTarget.value)}
-                placeholder="e.g. Addis Ababa"
-              />
-            </label>
-            <label htmlFor="residence-from-year">
-              From year
-              <input
-                id="residence-from-year"
-                type="number"
-                min={1900}
-                max={9999}
-                step={1}
-                required
-                value={draft.fromYear}
-                onChange={(event) => updateDraft('fromYear', event.currentTarget.value)}
-              />
-            </label>
-            <label htmlFor="residence-to-year">
-              To year
-              <input
-                id="residence-to-year"
-                type="number"
-                min={draft.fromYear || 1900}
-                max={9999}
-                step={1}
-                value={draft.toYear}
-                onChange={(event) => updateDraft('toYear', event.currentTarget.value)}
-                placeholder="Present"
-              />
-            </label>
-            <label htmlFor="residence-latitude">
-              Latitude
-              <input
-                id="residence-latitude"
-                type="number"
-                min={-90}
-                max={90}
-                step="any"
-                required
-                value={draft.latitude}
-                onChange={(event) => updateDraft('latitude', event.currentTarget.value)}
-                placeholder="e.g. 9.03"
-              />
-            </label>
-            <label htmlFor="residence-longitude">
-              Longitude
-              <input
-                id="residence-longitude"
-                type="number"
-                min={-180}
-                max={180}
-                step="any"
-                required
-                value={draft.longitude}
-                onChange={(event) => updateDraft('longitude', event.currentTarget.value)}
-                placeholder="e.g. 38.74"
-              />
-            </label>
-            <label htmlFor="residence-trip-distance">
-              Trip distance by year (km)
-              <input
-                id="residence-trip-distance"
-                type="number"
-                min="0"
-                step="any"
-                value={draft.tripDistancePerYearKm}
-                onChange={(event) => updateDraft('tripDistancePerYearKm', event.currentTarget.value)}
-              />
-            </label>
-          </div>
-          <div className="residence-editor-actions">
-            <button
-              className="btn btn-secondary"
-              type="button"
-              onClick={useCurrentLocation}
-              disabled={readingLocation}
-            >
-              {readingLocation ? 'Getting GPS...' : 'Use my current location'}
-            </button>
-            <div>
+      <dialog
+        ref={residenceDialogRef}
+        className="profile-dialog residence-editor-dialog"
+        aria-labelledby={residenceDialogTitleId}
+        onClose={() => {
+          if (draft) {
+            setDraft(null);
+            setError('');
+            setStatus('');
+          }
+        }}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) event.currentTarget.close();
+        }}
+      >
+        {draft && (
+          <>
+            <div className="profile-dialog-heading">
+              <div>
+                <h2 id={residenceDialogTitleId}>
+                  {residences.some(({ id }) => id === draft.id) ? 'Edit residence' : 'Add residence'}
+                </h2>
+              </div>
               <button
-                className="btn btn-secondary"
+                className="profile-dialog-close"
                 type="button"
-                onClick={() => {
-                  setDraft(null);
-                  setError('');
-                  setStatus('');
-                }}
+                aria-label="Close residence form"
+                onClick={() => residenceDialogRef.current?.close()}
               >
-                Cancel
+                ×
               </button>
-              <button className="btn" type="submit">Save residence</button>
             </div>
-          </div>
-        </form>
-      )}
-      {error && <p className="error" role="alert">{error}</p>}
-      {status && <p className="meta" role="status">{status}</p>}
+            <form className="residence-editor-form" onSubmit={saveResidence}>
+              <div className="residence-period-fields">
+                <label htmlFor="residence-place-name">
+                  <span>Residence <span className="required-field-marker" aria-hidden="true">*</span></span>
+                  <input
+                    id="residence-place-name"
+                    required
+                    minLength={2}
+                    maxLength={120}
+                    value={draft.placeName}
+                    onChange={(event) => updateDraft('placeName', event.currentTarget.value)}
+                    placeholder="e.g. Addis Ababa"
+                  />
+                </label>
+                <label htmlFor="residence-from-year">
+                  <span>From year <span className="required-field-marker" aria-hidden="true">*</span></span>
+                  <input
+                    id="residence-from-year"
+                    type="number"
+                    min={1900}
+                    max={9999}
+                    step={1}
+                    required
+                    value={draft.fromYear}
+                    onChange={(event) => updateDraft('fromYear', event.currentTarget.value)}
+                  />
+                </label>
+                <label htmlFor="residence-to-year">
+                  To year
+                  <input
+                    id="residence-to-year"
+                    type="number"
+                    min={draft.fromYear || 1900}
+                    max={9999}
+                    step={1}
+                    value={draft.toYear}
+                    onChange={(event) => updateDraft('toYear', event.currentTarget.value)}
+                    placeholder="Present"
+                  />
+                </label>
+                <label htmlFor="residence-latitude">
+                  <span>Latitude <span className="required-field-marker" aria-hidden="true">*</span></span>
+                  <input
+                    id="residence-latitude"
+                    type="number"
+                    min={-90}
+                    max={90}
+                    step="any"
+                    required
+                    value={draft.latitude}
+                    onChange={(event) => updateDraft('latitude', event.currentTarget.value)}
+                    placeholder="e.g. 9.03"
+                  />
+                </label>
+                <label htmlFor="residence-longitude">
+                  <span>Longitude <span className="required-field-marker" aria-hidden="true">*</span></span>
+                  <input
+                    id="residence-longitude"
+                    type="number"
+                    min={-180}
+                    max={180}
+                    step="any"
+                    required
+                    value={draft.longitude}
+                    onChange={(event) => updateDraft('longitude', event.currentTarget.value)}
+                    placeholder="e.g. 38.74"
+                  />
+                </label>
+                <label htmlFor="residence-trip-distance">
+                  Trip distance by year (km)
+                  <input
+                    id="residence-trip-distance"
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={draft.tripDistancePerYearKm}
+                    onChange={(event) => updateDraft('tripDistancePerYearKm', event.currentTarget.value)}
+                  />
+                </label>
+              </div>
+              <div className="residence-editor-actions">
+                <button
+                  className="btn btn-secondary"
+                  type="button"
+                  onClick={useCurrentLocation}
+                  disabled={readingLocation}
+                >
+                  {readingLocation ? 'Getting GPS...' : 'Use my current location'}
+                </button>
+                <div>
+                  <button
+                    className="btn btn-secondary"
+                    type="button"
+                    onClick={() => residenceDialogRef.current?.close()}
+                  >
+                    Cancel
+                  </button>
+                  <button className="btn" type="submit">Save residence</button>
+                </div>
+              </div>
+              {error && <p className="error" role="alert">{error}</p>}
+              {status && <p className="meta" role="status">{status}</p>}
+            </form>
+          </>
+        )}
+      </dialog>
+      {!draft && error && <p className="error" role="alert">{error}</p>}
+      {!draft && status && <p className="meta" role="status">{status}</p>}
     </div>
   );
 }
