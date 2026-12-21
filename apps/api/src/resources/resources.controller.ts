@@ -21,11 +21,13 @@ export class ResourcesService {
   async listForUser(userId: number, role: string): Promise<Resource[]> {
     if (role === Role.Admin) return this.withoutDisposal(await this.tables.listBusinessTables());
     const table = await this.tables.tableForUser(userId);
-    if (!table || table === RESOURCE_TABLES.home) return [];
     const ownedNames = new Set(
       (await this.locations.ownedNames(userId)).map((name) => name.trim().toLowerCase()),
     );
-    return this.withoutDisposal((await this.tables.list(table)).filter((resource) =>
+    const tables = new Set<ResourceTableName>([RESOURCE_TABLES.shared]);
+    if (table && table !== RESOURCE_TABLES.home) tables.add(table);
+    const resources = (await Promise.all([...tables].map((resourceTable) => this.tables.list(resourceTable)))).flat();
+    return this.withoutDisposal(resources.filter((resource) =>
       ownedNames.has(resource.location?.trim().toLowerCase() ?? ''),
     ));
   }
@@ -91,7 +93,7 @@ export class ResourcesService {
   async oneForUser(id: number, userId: number, role: string) {
     const allowedTables: ResourceTableName[] = role === Role.Admin
       ? Object.values(RESOURCE_TABLES)
-      : [await this.tables.tableForUser(userId)].filter(
+      : [RESOURCE_TABLES.shared, await this.tables.tableForUser(userId)].filter(
         (table): table is ResourceTableName => table !== null,
       );
     const found = await this.tables.findById(id, allowedTables);
@@ -102,8 +104,7 @@ export class ResourcesService {
 
   async createForUser(dto: CreateResourceDto, userId: number, role: string) {
     await this.locations.assertCanUseLocation(dto.location, userId, role);
-    const ownerId = await this.locations.ownerForLocation(dto.location);
-    const table = await this.tables.tableForLocation(dto.location, ownerId);
+    const table = await this.tables.tableForLocation(dto.location);
     return this.tables.create(table, dto, userId);
   }
 
@@ -120,7 +121,7 @@ export class ResourcesService {
       && dto.costPerDay === undefined
       && dto.purchaseAmount === undefined
       && dto.notes === undefined;
-    if (!statusOnlyUpdate) {
+    if (!statusOnlyUpdate || found.table === RESOURCE_TABLES.shared) {
       await this.locations.assertCanUseLocation(found.resource.location, userId, role);
     }
     const nextLocation = dto.location === undefined ? found.resource.location : dto.location;
@@ -129,10 +130,7 @@ export class ResourcesService {
     }
     const targetTable = dto.location === undefined
       ? found.table
-      : await this.tables.tableForLocation(
-        nextLocation,
-        await this.locations.ownerForLocation(nextLocation),
-      );
+      : await this.tables.tableForLocation(nextLocation);
     const updated = await this.tables.update(found.table, id, found.resource, dto, targetTable);
     if (found.table !== targetTable) {
       await this.disposals.update(
@@ -160,7 +158,7 @@ export class ResourcesService {
   private async findAccessible(id: number, userId: number, role: string) {
     const allowedTables: ResourceTableName[] = role === Role.Admin
       ? Object.values(RESOURCE_TABLES)
-      : [await this.tables.tableForUser(userId)].filter(
+      : [RESOURCE_TABLES.shared, await this.tables.tableForUser(userId)].filter(
         (table): table is ResourceTableName => table !== null,
       );
     const found = await this.tables.findById(id, allowedTables);

@@ -10,6 +10,7 @@ export const RESOURCE_TABLES = {
   biftu: 'resources-biftu',
   hayu: 'resources-hayu',
   asanti: 'resources-asanti',
+  shared: 'resources-shared',
 } as const;
 
 export type ResourceTableName = typeof RESOURCE_TABLES[keyof typeof RESOURCE_TABLES];
@@ -32,7 +33,8 @@ type ResourceRow = {
 };
 
 const ALL_TABLES = Object.values(RESOURCE_TABLES) as ResourceTableName[];
-const TABLE_KEYS = Object.keys(RESOURCE_TABLES) as (keyof typeof RESOURCE_TABLES)[];
+const TABLE_KEYS = (Object.keys(RESOURCE_TABLES) as (keyof typeof RESOURCE_TABLES)[])
+  .filter((key) => key !== 'shared');
 const BUSINESS_TABLES = ALL_TABLES.filter((table) => table !== RESOURCE_TABLES.home);
 const RESOURCE_FIELDS = [
   'name',
@@ -72,6 +74,10 @@ export class ResourceTablesService implements OnModuleInit {
         throw new ServiceUnavailableException('Could not prepare resource purchase tracking. Please restart the API.');
       }
       lockAcquired = true;
+
+      await runner.query(
+        `CREATE TABLE IF NOT EXISTS ${this.quote(RESOURCE_TABLES.shared)} LIKE ${this.quote(RESOURCE_TABLES.asanti)}`,
+      );
 
       for (const table of ALL_TABLES) {
         const columns: { count: number | string }[] = await runner.query(
@@ -178,20 +184,12 @@ export class ResourceTablesService implements OnModuleInit {
     return key ? RESOURCE_TABLES[key] : null;
   }
 
-  async tableForLocation(location: string | null | undefined, ownerId?: number | null): Promise<ResourceTableName> {
+  async tableForLocation(location: string | null | undefined): Promise<ResourceTableName> {
     const normalized = location?.trim().toLowerCase();
     if (!normalized || normalized === 'home') return RESOURCE_TABLES.home;
 
-    if (ownerId != null) {
-      const ownerTable = await this.tableForUser(ownerId);
-      if (ownerTable) return ownerTable;
-    }
-
     const key = TABLE_KEYS.find((candidate) => candidate === normalized);
-    if (!key || key === 'home') {
-      throw new BadRequestException(`No resource table is configured for location "${location}".`);
-    }
-    return RESOURCE_TABLES[key];
+    return key && key !== 'home' ? RESOURCE_TABLES[key] : RESOURCE_TABLES.shared;
   }
 
   async list(table: ResourceTableName): Promise<Resource[]> {
@@ -208,9 +206,9 @@ export class ResourceTablesService implements OnModuleInit {
 
   async listTourResources(userId: number, ownedNames: string[]): Promise<Resource[]> {
     const table = await this.tableForUser(userId);
-    const resources = table && table !== RESOURCE_TABLES.home
-      ? await this.list(table)
-      : [];
+    const tables = new Set<ResourceTableName>([RESOURCE_TABLES.shared]);
+    if (table && table !== RESOURCE_TABLES.home) tables.add(table);
+    const resources = (await Promise.all([...tables].map((resourceTable) => this.list(resourceTable)))).flat();
     const homeNames = new Set(
       (await this.list(RESOURCE_TABLES.home)).map((resource) => resource.name.trim().toLowerCase()),
     );

@@ -60,6 +60,19 @@ const hasTransportOnCoordinateWithoutGps = (f: FormData) => {
       );
   }).some(Boolean);
 };
+const hasNamedCoordinateWithoutGps = (f: FormData) => {
+  const latitudes = f.getAll('coordinateLatitudes');
+  const longitudes = f.getAll('coordinateLongitudes');
+  return f.getAll('coordinateNames').some((name, index) => {
+    if (typeof name !== 'string' || !name.trim()) return false;
+    const latitude = latitudes[index];
+    const longitude = longitudes[index];
+    return typeof latitude !== 'string'
+      || !latitude.trim()
+      || typeof longitude !== 'string'
+      || !longitude.trim();
+  });
+};
 const visitedPlaceStayedOvernight = (f: FormData) => {
   const rowCount = Math.max(
     f.getAll('coordinateLatitudes').length,
@@ -571,6 +584,9 @@ export async function createVisitedPlace(_: FormState, f: FormData) {
   if (hasTransportOnCoordinateWithoutGps(f)) {
     return { error: 'Add both GPS coordinates for each stop with transport methods.' };
   }
+  if (hasNamedCoordinateWithoutGps(f)) {
+    return { error: 'Enter both GPS coordinates for each named stop.' };
+  }
   const coordinates = visitedPlaceCoordinates(f);
   return run('/visited-places', 'POST', {
     name: str(f, 'name'),
@@ -588,6 +604,9 @@ export async function createVisitedPlace(_: FormState, f: FormData) {
 export async function updateVisitedPlace(id: number, _: FormState, f: FormData) {
   if (hasTransportOnCoordinateWithoutGps(f)) {
     return { error: 'Add both GPS coordinates for each stop with transport methods.' };
+  }
+  if (hasNamedCoordinateWithoutGps(f)) {
+    return { error: 'Enter both GPS coordinates for each named stop.' };
   }
   const coordinates = visitedPlaceCoordinates(f);
   return run(`/visited-places/${id}`, 'PATCH', {

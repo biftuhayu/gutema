@@ -155,14 +155,6 @@ export class ResourceLocationsService implements OnModuleInit {
       .map((location) => location.name);
   }
 
-  async ownerForLocation(name: string | null | undefined) {
-    if (!name) return null;
-    const settings = await this.getSettings();
-    return settings.locations.find(
-      (location) => location.name.toLowerCase() === name.trim().toLowerCase(),
-    )?.ownerId ?? null;
-  }
-
   async assertCanUseLocation(location: string | null | undefined, userId: number, role: string) {
     if (role === Role.Admin) return;
     if (!location) throw new ForbiddenException('Assign this resource to a location you own.');

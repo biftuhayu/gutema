@@ -153,12 +153,14 @@ function TransportMethodField({
   coordinateIndex,
   coordinateName,
   unassignedLegacy = false,
+  showHelp = true,
 }: {
   initialValues?: VisitedPlaceTransportMethod[] | null;
   initialCounts?: Partial<Record<VisitedPlaceTransportMethod, number>> | null;
   coordinateIndex?: number;
   coordinateName?: string;
   unassignedLegacy?: boolean;
+  showHelp?: boolean;
 }) {
   const [selectedMethods, setSelectedMethods] = useState<Set<VisitedPlaceTransportMethod>>(
     () => new Set(initialValues ?? []),
@@ -207,11 +209,13 @@ function TransportMethodField({
           : `Transport used to reach ${stopLabel}`}
       </legend>
       {unassignedLegacy && <input type="hidden" name="hasLegacyTransport" value="true" />}
-      <p className="visited-transport-method-help">
-        {coordinateIndex === undefined
-          ? 'These saved methods are not linked to a specific stop. Assign them to coordinates above, then clear them here.'
-          : 'Select methods used to reach this stop and set their frequency.'}
-      </p>
+      {showHelp && (
+        <p className="visited-transport-method-help">
+          {coordinateIndex === undefined
+            ? 'These saved methods are not linked to a specific stop. Assign them to coordinates above, then clear them here.'
+            : 'Select methods used to reach this stop and set their frequency.'}
+        </p>
+      )}
       <div className="visited-transport-method-options">
         {transportMethods.map(({ value, label }) => (
           <div className="visited-transport-method-option" key={value}>
@@ -307,11 +311,15 @@ function GpsFields({
   initialLatitude,
   initialLongitude,
   initialStayedOvernight,
+  initialTransportMethods,
+  initialTransportMethodCounts,
 }: {
   initialCoordinates?: VisitedPlaceCoordinate[] | null;
   initialLatitude?: number | null;
   initialLongitude?: number | null;
   initialStayedOvernight?: boolean;
+  initialTransportMethods?: VisitedPlaceTransportMethod[] | null;
+  initialTransportMethodCounts?: Partial<Record<VisitedPlaceTransportMethod, number>> | null;
 }) {
   const nextCoordinateId = useRef(0);
   const getInitialRows = () => {
@@ -325,6 +333,7 @@ function GpsFields({
       return [{
         id: 0,
         name: '',
+        nameEdited: false,
         latitude: '',
         longitude: '',
         stayedOvernight: initialStayedOvernight ?? false,
@@ -343,6 +352,7 @@ function GpsFields({
     }, id) => ({
       id,
       name: name ?? '',
+      nameEdited: false,
       latitude: String(latitude),
       longitude: String(longitude),
       stayedOvernight: stayedOvernight ?? (id === 0 && (initialStayedOvernight ?? false)),
@@ -409,7 +419,7 @@ function GpsFields({
 
   function updateCoordinate(coordinateId: number, field: 'name' | 'latitude' | 'longitude', value: string) {
     setRows((current) => current.map((row) => row.id === coordinateId
-      ? { ...row, [field]: value }
+      ? { ...row, [field]: value, ...(field === 'name' ? { nameEdited: true } : {}) }
       : row));
   }
 
@@ -421,13 +431,21 @@ function GpsFields({
         <div className="visited-coordinate-row" key={row.id}>
           <div className="visited-coordinate-inputs">
             <label>
-              Place name {index + 1} (optional)
+              Place name (optional)
               <input
                 name="coordinateNames"
                 type="text"
                 maxLength={160}
-                value={row.name}
+                value={row.name || (
+                  !row.nameEdited
+                  && index === 0
+                  && row.latitude !== ''
+                  && row.longitude !== ''
+                    ? destinationName
+                    : ''
+                )}
                 placeholder={index === 0 ? destinationName || 'Destination' : 'e.g. hotel, city'}
+                aria-label={`Stop ${index + 1} place name`}
                 onChange={(event) => {
                   const value = event.currentTarget.value;
                   updateCoordinate(row.id, 'name', value);
@@ -435,7 +453,7 @@ function GpsFields({
               />
             </label>
             <label>
-              Latitude {index + 1}
+              Latitude
               <input
                 name="coordinateLatitudes"
                 type="number"
@@ -444,6 +462,7 @@ function GpsFields({
                 step="any"
                 value={row.latitude}
                 placeholder="e.g. 9.03"
+                aria-label={`Stop ${index + 1} latitude`}
                 onChange={(event) => {
                   const value = event.currentTarget.value;
                   updateCoordinate(row.id, 'latitude', value);
@@ -451,7 +470,7 @@ function GpsFields({
               />
             </label>
             <label>
-              Longitude {index + 1}
+              Longitude
               <input
                 name="coordinateLongitudes"
                 type="number"
@@ -460,6 +479,7 @@ function GpsFields({
                 step="any"
                 value={row.longitude}
                 placeholder="e.g. 38.74"
+                aria-label={`Stop ${index + 1} longitude`}
                 onChange={(event) => {
                   const value = event.currentTarget.value;
                   updateCoordinate(row.id, 'longitude', value);
@@ -492,41 +512,44 @@ function GpsFields({
               <span className="sr-only">Select to mark an overnight stay</span>
             </label>
             <button
-              className="action-link"
+              className="action-link visited-coordinate-icon-action"
               type="button"
+              aria-label={readingCoordinateId === row.id
+                ? `Getting location for stop ${index + 1}`
+                : `Use current location for stop ${index + 1}`}
+              title={readingCoordinateId === row.id ? 'Getting current location…' : 'Use current location'}
               onClick={() => useCurrentLocation(row.id)}
               disabled={readingCoordinateId !== null}
             >
-              {readingCoordinateId === row.id ? 'Getting GPS…' : 'Use current location'}
+              <NavigationIcon name="tours" />
             </button>
             {rows.length > 1 && (
               <button
-                className="action-link"
+                className="action-link action-link-danger visited-coordinate-icon-action"
                 type="button"
+                aria-label={`Remove stop ${index + 1}`}
+                title={`Remove stop ${index + 1}`}
                 onClick={() => setRows((current) => current.length <= 1
                   ? current
                   : current.filter(({ id }) => id !== row.id))}
               >
-                Remove
+                <NavigationIcon name="trash" />
               </button>
             )}
           </div>
-          <TransportMethodField
-            coordinateIndex={index}
-            coordinateName={row.name || (index === 0 ? destinationName : '')}
-            initialValues={row.transportMethods}
-            initialCounts={row.transportMethodCounts}
-          />
         </div>
       ))}
       <button
-        className="action-link visited-coordinate-add"
+        className="action-link visited-coordinate-add visited-coordinate-add-icon"
         type="button"
+        aria-label="Add another coordinate"
+        title="Add another coordinate"
         onClick={() => setRows((current) => [
           ...current,
           {
             id: nextCoordinateId.current++,
             name: '',
+            nameEdited: false,
             latitude: '',
             longitude: '',
             stayedOvernight: false,
@@ -535,8 +558,42 @@ function GpsFields({
           },
         ])}
       >
-        Add another coordinate
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        >
+          <path d="M12 5v14M5 12h14" />
+        </svg>
       </button>
+      <details className="visited-coordinate-transport-group">
+        <summary>Transport methods</summary>
+        <div className="visited-coordinate-transport-group-content">
+          <p className="visited-transport-method-help">
+            Choose the methods used to reach each stop and set their frequency.
+          </p>
+          {rows.map((row, index) => (
+            <TransportMethodField
+              key={row.id}
+              coordinateIndex={index}
+              coordinateName={row.name || (index === 0 ? destinationName : '')}
+              initialValues={row.transportMethods}
+              initialCounts={row.transportMethodCounts}
+              showHelp={false}
+            />
+          ))}
+          {initialTransportMethods?.length ? (
+            <TransportMethodField
+              initialValues={initialTransportMethods}
+              initialCounts={initialTransportMethodCounts}
+              unassignedLegacy
+            />
+          ) : null}
+        </div>
+      </details>
       {error && <p className="error" role="alert">{error}</p>}
     </fieldset>
   );
@@ -815,7 +872,7 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
           <table className={`visited-place-list-table${role === 'admin' ? ' has-actions' : ''}`}>
             <thead>
               <tr>
-                <th scope="col">Destination</th>
+                <th scope="col"><span className="visited-place-vertical-destination">Destination</span></th>
                 <th scope="col">Location</th>
                 <th scope="col">Start date</th>
                 <th scope="col">End date</th>
@@ -837,7 +894,7 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
                   <tr key={place.id} id={`visited-place-${place.id}`}>
                     <td>
                       {yearAnchorId && <span id={yearAnchorId} className="visited-place-year-anchor" aria-hidden="true" />}
-                      {place.name}
+                      <span className="visited-place-vertical-destination">{place.name}</span>
                       {coordinates.length === 0 && place.stayedOvernight && (
                         <span
                           className="visited-place-overnight-indicator"
@@ -858,30 +915,35 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
                           ? (
                             <div className="visited-place-coordinate-list">
                               {coordinates.map((coordinate, index) => (
-                                <div className="visited-place-coordinate-card" key={`${place.id}-coordinate-${index}`}>
-                                  <span className="visited-place-coordinate-number">{index + 1}</span>
-                                  {role === 'admin' ? (
-                                    <CoordinateStayButton
-                                      placeId={place.id}
-                                      placeName={place.name}
-                                      coordinates={coordinates}
-                                      coordinateIndex={index}
-                                      stayedOvernight={coordinate.stayedOvernight ?? false}
-                                    />
-                                  ) : (
-                                    <span
-                                      className={`visited-place-coordinate-status${coordinate.stayedOvernight ? ' stayed' : ''}`}
-                                      title={coordinate.stayedOvernight ? 'Stayed overnight here' : 'Reached this stop; did not stay overnight'}
-                                      role="img"
-                                      aria-label={coordinate.stayedOvernight ? 'Stayed overnight here' : 'Reached this stop; did not stay overnight'}
-                                    >
-                                      {coordinate.stayedOvernight ? <OvernightStayIcon /> : <VisitedStopIcon />}
+                                <div
+                                  className={`visited-place-coordinate-card${coordinate.transportMethods?.length ? ' has-transport' : ''}`}
+                                  key={`${place.id}-coordinate-${index}`}
+                                >
+                                  <div className="visited-place-coordinate-main">
+                                    <span className="visited-place-coordinate-number">{index + 1}</span>
+                                    {role === 'admin' ? (
+                                      <CoordinateStayButton
+                                        placeId={place.id}
+                                        placeName={place.name}
+                                        coordinates={coordinates}
+                                        coordinateIndex={index}
+                                        stayedOvernight={coordinate.stayedOvernight ?? false}
+                                      />
+                                    ) : (
+                                      <span
+                                        className={`visited-place-coordinate-status${coordinate.stayedOvernight ? ' stayed' : ''}`}
+                                        title={coordinate.stayedOvernight ? 'Stayed overnight here' : 'Reached this stop; did not stay overnight'}
+                                        role="img"
+                                        aria-label={coordinate.stayedOvernight ? 'Stayed overnight here' : 'Reached this stop; did not stay overnight'}
+                                      >
+                                        {coordinate.stayedOvernight ? <OvernightStayIcon /> : <VisitedStopIcon />}
+                                      </span>
+                                    )}
+                                    <span className="visited-place-coordinate-details">
+                                      <strong>{coordinate.name?.trim() || (index === 0 ? place.name : `Stop ${index + 1}`)}</strong>
+                                      <span>{coordinate.latitude.toFixed(6)}, {coordinate.longitude.toFixed(6)}</span>
                                     </span>
-                                  )}
-                                  <span className="visited-place-coordinate-details">
-                                    <strong>{coordinate.name?.trim() || (index === 0 ? place.name : `Stop ${index + 1}`)}</strong>
-                                    <span>{coordinate.latitude.toFixed(6)}, {coordinate.longitude.toFixed(6)}</span>
-                                  </span>
+                                  </div>
                                   {coordinate.transportMethods?.length ? (
                                     <div className="visited-place-stop-transport">
                                       <span>Transport</span>
@@ -943,14 +1005,9 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
                                 initialLatitude={place.latitude}
                                 initialLongitude={place.longitude}
                                 initialStayedOvernight={place.stayedOvernight}
+                                initialTransportMethods={place.transportMethods}
+                                initialTransportMethodCounts={place.transportMethodCounts}
                               />
-                              {place.transportMethods?.length ? (
-                                <TransportMethodField
-                                  initialValues={place.transportMethods}
-                                  initialCounts={place.transportMethodCounts}
-                                  unassignedLegacy
-                                />
-                              ) : null}
                               <label>Description<textarea name="description" rows={3} defaultValue={place.description ?? ''} /></label>
                             </ActionForm>
                           </EditButton>
