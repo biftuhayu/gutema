@@ -640,6 +640,35 @@ export async function setVisitedPlaceCoordinateStay(
     stayedOvernight: updatedCoordinates.some((coordinate) => coordinate.stayedOvernight),
   }, '/dashboard/tours');
 }
+export async function moveVisitedPlaceCoordinate(
+  id: number,
+  coordinates: VisitedPlaceCoordinate[],
+  coordinateIndex: number,
+  direction: -1 | 1,
+) {
+  if (
+    !Array.isArray(coordinates)
+    || !Number.isInteger(coordinateIndex)
+    || coordinateIndex < 0
+    || coordinateIndex >= coordinates.length
+    || (direction !== -1 && direction !== 1)
+  ) {
+    return { error: 'Could not move that visited stop.' };
+  }
+  const targetIndex = coordinateIndex + direction;
+  if (targetIndex < 0 || targetIndex >= coordinates.length) {
+    return { error: 'That visited stop is already at the end of the route.' };
+  }
+  const updatedCoordinates = [...coordinates];
+  [updatedCoordinates[coordinateIndex], updatedCoordinates[targetIndex]] = [
+    updatedCoordinates[targetIndex],
+    updatedCoordinates[coordinateIndex],
+  ];
+  return run(`/visited-places/${id}`, 'PATCH', {
+    coordinates: updatedCoordinates,
+    stayedOvernight: updatedCoordinates.some((coordinate) => coordinate.stayedOvernight),
+  }, '/dashboard/tours');
+}
 export async function deleteVisitedPlace(id: number, _: FormState, formData: FormData) {
   return deleteWithPassword(`/visited-places/${id}`, formData, '/dashboard/tours');
 }

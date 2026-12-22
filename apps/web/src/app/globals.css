@@ -2888,7 +2888,14 @@ textarea { min-height: 7rem; resize: vertical; }
 .visited-place-coordinate-transport > strong { color: var(--primary); font-size: .68rem; }
 .visited-place-coordinate-card { display: grid; min-width: 0; grid-template-columns: minmax(0, 1.4fr) minmax(6.5rem, .8fr); align-items: stretch; gap: .5rem; padding: .4rem; border: 1px solid color-mix(in srgb, var(--ink) 18%, var(--line)); border-radius: 0; background: color-mix(in srgb, var(--visited-paper) 96%, var(--surface) 4%); }
 .visited-place-coordinate-card:not(.has-transport) { grid-template-columns: minmax(0, 1fr); }
-.visited-place-coordinate-main { display: grid; min-width: 0; grid-template-columns: auto auto minmax(0, 1fr); align-items: start; gap: .4rem; }
+.visited-place-coordinate-main { display: grid; min-width: 0; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: start; gap: .4rem; }
+.visited-place-coordinate-move-actions { display: grid; align-content: center; gap: .15rem; }
+.visited-place-coordinate-move-button { display: grid; width: 1.35rem; height: 1.15rem; place-items: center; padding: 0; border: 1px solid color-mix(in srgb, var(--ink) 18%, var(--line)); border-radius: .25rem; background: var(--visited-paper); color: var(--muted); cursor: pointer; }
+.visited-place-coordinate-move-button:hover:not(:disabled) { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 7%, var(--visited-paper)); color: var(--primary); }
+.visited-place-coordinate-move-button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.visited-place-coordinate-move-button:disabled { cursor: not-allowed; opacity: .4; }
+.visited-place-coordinate-move-button svg { width: .85rem; height: .85rem; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.visited-place-coordinate-order-error { margin: 0; }
 .visited-place-stop-transport { display: flex; min-width: 0; flex-wrap: wrap; align-content: center; align-items: center; gap: .2rem .45rem; padding: .25rem 0 .25rem .55rem; border: 0; border-left: 1px solid color-mix(in srgb, var(--ink) 20%, var(--line)); color: var(--muted); font-size: .78rem; }
 .visited-place-stop-transport > span:first-child { font-weight: 600; }
 .visited-place-coordinate-number { display: inline-flex; width: 1.15rem; height: 1.15rem; flex: 0 0 auto; align-items: center; justify-content: center; border-radius: 50%; background: color-mix(in srgb, var(--primary) 12%, var(--surface)); color: var(--primary); font-size: .68rem; font-weight: 700; }

@@ -17,6 +17,7 @@ import type {
 import {
   createVisitedPlace,
   deleteVisitedPlace,
+  moveVisitedPlaceCoordinate,
   setVisitedPlaceCoordinateStay,
   updateVisitedPlace,
 } from '@/app/dashboard/actions';
@@ -147,6 +148,49 @@ function CoordinateStayButton({
   );
 }
 
+function CoordinateMoveActions({
+  coordinateName,
+  coordinateIndex,
+  coordinateCount,
+  pending,
+  onMove,
+}: {
+  coordinateName: string;
+  coordinateIndex: number;
+  coordinateCount: number;
+  pending: boolean;
+  onMove: (direction: -1 | 1) => void;
+}) {
+  return (
+    <div className="visited-place-coordinate-move-actions" role="group" aria-label={`Reorder ${coordinateName}`}>
+      <button
+        className="visited-place-coordinate-move-button"
+        type="button"
+        aria-label={`Move ${coordinateName} up`}
+        title="Move up"
+        disabled={pending || coordinateIndex === 0}
+        onClick={() => onMove(-1)}
+      >
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 19V5m-6 6 6-6 6 6" />
+        </svg>
+      </button>
+      <button
+        className="visited-place-coordinate-move-button"
+        type="button"
+        aria-label={`Move ${coordinateName} down`}
+        title="Move down"
+        disabled={pending || coordinateIndex === coordinateCount - 1}
+        onClick={() => onMove(1)}
+      >
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 5v14m6-6-6 6-6-6" />
+        </svg>
+      </button>
+    </div>
+  );
+}
+
 function TransportMethodField({
   initialValues,
   initialCounts,
@@ -176,14 +220,12 @@ function TransportMethodField({
   const methodsFieldName = coordinateIndex === undefined
     ? 'transportMethods'
     : `coordinateTransportMethods_${coordinateIndex}`;
-  const stopLabel = coordinateName?.trim() || `stop ${(coordinateIndex ?? 0) + 1}`;
+  const stopLabel = coordinateName?.trim() || 'unknown trip';
   const countFieldName = (method: VisitedPlaceTransportMethod) => coordinateIndex === undefined
     ? `transportMethodCount_${method}`
     : `coordinateTransportMethodCount_${coordinateIndex}_${method}`;
 
   useEffect(() => {
-    const form = fieldsetRef.current?.closest('form');
-    if (!form) return;
     const reset = () => {
       setSelectedMethods(new Set(initialValues ?? []));
       setCounts(() => {
@@ -194,6 +236,9 @@ function TransportMethodField({
         return initial;
       });
     };
+    reset();
+    const form = fieldsetRef.current?.closest('form');
+    if (!form) return;
     form.addEventListener('reset', reset);
     return () => form.removeEventListener('reset', reset);
   }, [initialCounts, initialValues]);
@@ -367,6 +412,8 @@ function GpsFields({
   const fieldsetRef = useRef<HTMLFieldSetElement>(null);
 
   useEffect(() => {
+    setRows(getInitialRows());
+    setError('');
     const form = fieldsetRef.current?.closest('form');
     if (!form) return;
     const destinationInput = form.querySelector<HTMLInputElement>('input[name="name"]');
@@ -745,9 +792,12 @@ function formatVisitedDate(date: string | null) {
 }
 
 export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: Role }) {
+  const router = useRouter();
   const [residences, setResidences] = useState<ResidencePeriod[]>([]);
   const [residencesReady, setResidencesReady] = useState(false);
   const [residenceError, setResidenceError] = useState('');
+  const [reorderingPlaceId, setReorderingPlaceId] = useState<number | null>(null);
+  const [coordinateOrderError, setCoordinateOrderError] = useState<{ placeId: number; message: string } | null>(null);
 
   useEffect(() => {
     const loadResidences = () => {
@@ -784,6 +834,44 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
       ...(automaticResidence ? [automaticResidence.placeName] : []),
       ...(place.connectedResidenceNames ?? []),
     ])];
+  };
+
+  const moveCoordinate = async (
+    placeId: number,
+    coordinates: VisitedPlaceCoordinate[],
+    coordinateIndex: number,
+    direction: -1 | 1,
+  ) => {
+    const targetIndex = coordinateIndex + direction;
+    if (
+      reorderingPlaceId !== null
+      || targetIndex < 0
+      || targetIndex >= coordinates.length
+    ) {
+      return;
+    }
+
+    setReorderingPlaceId(placeId);
+    setCoordinateOrderError(null);
+    try {
+      const result = await moveVisitedPlaceCoordinate(placeId, coordinates, coordinateIndex, direction);
+      if (!result) {
+        setCoordinateOrderError({ placeId, message: 'Could not move this stop.' });
+        return;
+      }
+      if (result.error) {
+        setCoordinateOrderError({ placeId, message: result.error });
+        return;
+      }
+      router.refresh();
+    } catch (cause) {
+      setCoordinateOrderError({
+        placeId,
+        message: cause instanceof Error ? cause.message : 'Could not move this stop.',
+      });
+    } finally {
+      setReorderingPlaceId(null);
+    }
   };
 
   const exportRows = places.map((place) => {
@@ -943,6 +1031,17 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
                                       <strong>{coordinate.name?.trim() || (index === 0 ? place.name : `Stop ${index + 1}`)}</strong>
                                       <span>{coordinate.latitude.toFixed(6)}, {coordinate.longitude.toFixed(6)}</span>
                                     </span>
+                                    {role === 'admin' && coordinates.length > 1 && (
+                                      <CoordinateMoveActions
+                                        coordinateName={coordinate.name?.trim() || (index === 0 ? place.name : `Stop ${index + 1}`)}
+                                        coordinateIndex={index}
+                                        coordinateCount={coordinates.length}
+                                        pending={reorderingPlaceId !== null}
+                                        onMove={(direction) => {
+                                          void moveCoordinate(place.id, coordinates, index, direction);
+                                        }}
+                                      />
+                                    )}
                                   </div>
                                   {coordinate.transportMethods?.length ? (
                                     <div className="visited-place-stop-transport">
@@ -958,6 +1057,11 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
                             </div>
                           )
                           : <span>—</span>}
+                        {coordinateOrderError?.placeId === place.id && (
+                          <p className="error visited-place-coordinate-order-error" role="alert">
+                            {coordinateOrderError.message}
+                          </p>
+                        )}
                         {place.transportMethods?.length ? (
                           <div className="visited-place-coordinate-transport">
                             <strong>Unassigned visit-level transport</strong>
