@@ -951,11 +951,11 @@ textarea { min-height: 7rem; resize: vertical; }
 .dns-address-table--dns th:nth-child(2) { width: 12%; }
 .dns-address-table--dns th:nth-child(3) { width: 10%; }
 .dns-address-table--dns th:nth-child(4) { width: 17%; }
-.dns-address-table--dns th:nth-child(5) { width: 13%; }
-.dns-address-table--dns th:nth-child(6) { width: 7%; }
+.dns-address-table--dns th:nth-child(5) { width: 11%; }
+.dns-address-table--dns th:nth-child(6) { width: 8%; }
 .dns-address-table--dns th:nth-child(7) { width: 11%; }
 .dns-address-table--dns th:nth-child(8) { width: 6%; }
-.dns-address-table--dns th:nth-child(9) { width: 12%; }
+.dns-address-table--dns th:nth-child(9) { width: 13%; }
 .dns-address-table-wrap--decorated { --visited-paper: color-mix(in srgb, var(--surface) 96%, #e8dfc9); border: 1px solid color-mix(in srgb, var(--ink) 28%, var(--line)); border-radius: .2rem; background: var(--visited-paper); }
 .dns-address-table--dns { min-width: 68rem; border: 1px solid color-mix(in srgb, var(--ink) 32%, var(--line)); border-radius: .2rem; background: var(--visited-paper); color: var(--ink); font-family: Georgia, "Times New Roman", serif; font-size: .92rem; }
 .dns-address-table--dns th, .dns-address-table--dns td { padding: .65rem .6rem; border-right: 1px solid color-mix(in srgb, var(--ink) 32%, var(--line)); border-bottom: 1px solid color-mix(in srgb, var(--ink) 32%, var(--line)); text-align: center; vertical-align: middle; }
@@ -963,7 +963,11 @@ textarea { min-height: 7rem; resize: vertical; }
 .dns-address-table--dns th:last-child, .dns-address-table--dns td:last-child { border-right: 0; }
 .dns-address-table--dns thead th { height: 4.5rem; border-bottom: 2px solid color-mix(in srgb, var(--ink) 58%, var(--line)); background: color-mix(in srgb, var(--visited-paper) 88%, var(--ink) 12%); color: var(--ink); font-family: Georgia, "Times New Roman", serif; font-size: .78rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
 .dns-address-table--dns .dns-address-header-label { display: block; max-width: 100%; margin-inline: auto; overflow-wrap: anywhere; text-align: center; white-space: normal; line-height: 1.2; font-size: .68rem; font-weight: 700; }
-.dns-address-table--dns .dns-address-table-actions { justify-content: flex-start; }
+.dns-address-table--dns .dns-address-table-actions { flex-wrap: nowrap; justify-content: flex-start; gap: .1rem; }
+.dns-address-table--dns .dns-address-order-actions { flex-direction: row; gap: .1rem; }
+.dns-address-table--dns .dns-address-order-button { width: 1.35rem; height: 1.35rem; }
+.dns-address-table--dns .dns-address-table-actions > .action-link { min-height: 2rem; padding: .2rem .35rem; }
+.dns-address-table--dns .dns-address-status { white-space: nowrap; }
 .dns-address-table--dns tbody td { text-align: left; }
 .dns-address-table--dns tbody td:not(:nth-child(6)):not(:nth-child(8)):not(:last-child) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dns-address-table--dns .dns-address-table-links { display: flex; min-width: 0; flex-wrap: nowrap; justify-content: flex-start; gap: .35rem; overflow: hidden; }
