@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useRef, useTransition } from 'react';
+import type { ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { ActionForm } from '@/components/common/ActionForm';
 import { DeleteButton, EditButton } from '@/components/common/Buttons';
@@ -361,6 +362,7 @@ function GpsFields({
   initialStayedOvernight,
   initialTransportMethods,
   initialTransportMethodCounts,
+  children,
 }: {
   initialCoordinates?: VisitedPlaceCoordinate[] | null;
   initialLatitude?: number | null;
@@ -368,6 +370,7 @@ function GpsFields({
   initialStayedOvernight?: boolean;
   initialTransportMethods?: VisitedPlaceTransportMethod[] | null;
   initialTransportMethodCounts?: Partial<Record<VisitedPlaceTransportMethod, number>> | null;
+  children?: (fields: { coordinates: ReactNode; transportMethods: ReactNode }) => ReactNode;
 }) {
   const nextCoordinateId = useRef(0);
   const getInitialRows = () => {
@@ -473,15 +476,14 @@ function GpsFields({
       : row));
   }
 
-  return (
-    <fieldset className="visited-gps-fields" ref={fieldsetRef}>
-      <legend>Visited coordinates</legend>
+  const coordinateFields = (
+    <>
       <p className="visited-coordinate-help">Add a coordinate for each stop on this trip.</p>
       {rows.map((row, index) => (
         <div className={`visited-coordinate-row visited-coordinate-group-${index % 4}`} key={row.id}>
           <div className="visited-coordinate-inputs">
             <label>
-              Place name (optional)
+              Place name
               <input
                 name="coordinateNames"
                 type="text"
@@ -588,6 +590,13 @@ function GpsFields({
               </button>
             )}
           </div>
+          <TransportMethodField
+            coordinateIndex={index}
+            coordinateName={row.name || (index === 0 ? destinationName : '')}
+            initialValues={row.transportMethods}
+            initialCounts={row.transportMethodCounts}
+            showHelp={false}
+          />
         </div>
       ))}
       <button
@@ -620,32 +629,39 @@ function GpsFields({
           <path d="M12 5v14M5 12h14" />
         </svg>
       </button>
+    </>
+  );
+  const transportMethodsPanel = (
+    initialTransportMethods?.length ? (
       <details className="visited-coordinate-transport-group">
-        <summary>Transport methods</summary>
+        <summary>Unassigned transport methods</summary>
         <div className="visited-coordinate-transport-group-content">
-          <p className="visited-transport-method-help">
-            Choose the methods used to reach each stop and set their frequency.
-          </p>
-          {rows.map((row, index) => (
-            <TransportMethodField
-              key={row.id}
-              coordinateIndex={index}
-              coordinateName={row.name || (index === 0 ? destinationName : '')}
-              initialValues={row.transportMethods}
-              initialCounts={row.transportMethodCounts}
-              showHelp={false}
-            />
-          ))}
-          {initialTransportMethods?.length ? (
-            <TransportMethodField
-              initialValues={initialTransportMethods}
-              initialCounts={initialTransportMethodCounts}
-              unassignedLegacy
-            />
-          ) : null}
+          <TransportMethodField
+            initialValues={initialTransportMethods}
+            initialCounts={initialTransportMethodCounts}
+            unassignedLegacy
+          />
         </div>
       </details>
-      {error && <p className="error" role="alert">{error}</p>}
+    ) : null
+  );
+  const coordinateError = error && <p className="error" role="alert">{error}</p>;
+  const coordinates = (
+    <fieldset className="visited-gps-fields" ref={fieldsetRef}>
+      <legend>Visited coordinates</legend>
+      {coordinateFields}
+      {coordinateError}
+    </fieldset>
+  );
+
+  if (children) return children({ coordinates, transportMethods: transportMethodsPanel });
+
+  return (
+    <fieldset className="visited-gps-fields" ref={fieldsetRef}>
+      <legend>Visited coordinates</legend>
+      {coordinateFields}
+      {transportMethodsPanel}
+      {coordinateError}
     </fieldset>
   );
 }
@@ -657,6 +673,7 @@ function VisitedDateRangeFields({
   residencesReady,
   residenceError,
   selectedResidenceNames = [],
+  description,
 }: {
   initialStartDate?: string | null;
   initialEndDate?: string | null;
@@ -664,6 +681,7 @@ function VisitedDateRangeFields({
   residencesReady: boolean;
   residenceError: string;
   selectedResidenceNames?: string[];
+  description?: ReactNode;
 }) {
   const [startDate, setStartDate] = useState(initialStartDate ?? '');
   const [endDate, setEndDate] = useState(initialEndDate ?? '');
@@ -677,33 +695,39 @@ function VisitedDateRangeFields({
 
   return (
     <>
-      <div className="visited-date-fields">
-        <label>Start date
-          <input
-            name="startDate"
-            type="date"
-            value={startDate}
-            max={endDate || undefined}
-            onChange={(event) => updateStartDate(event.currentTarget.value)}
-          />
-        </label>
-        <label>End date
-          <input
-            name="endDate"
-            type="date"
-            value={endDate}
-            min={startDate || undefined}
-            onChange={(event) => setEndDate(event.currentTarget.value)}
-          />
-        </label>
+      <fieldset className="visited-date-range-group">
+        <legend>Trip dates</legend>
+        <div className="visited-date-fields">
+          <label>Start date
+            <input
+              name="startDate"
+              type="date"
+              value={startDate}
+              max={endDate || undefined}
+              onChange={(event) => updateStartDate(event.currentTarget.value)}
+            />
+          </label>
+          <label>End date
+            <input
+              name="endDate"
+              type="date"
+              value={endDate}
+              min={startDate || undefined}
+              onChange={(event) => setEndDate(event.currentTarget.value)}
+            />
+          </label>
+        </div>
+      </fieldset>
+      <div className="visited-place-details-side-column">
+        <ConnectedResidencePreview
+          startDate={startDate}
+          residences={residences}
+          ready={residencesReady}
+          error={residenceError}
+          selectedResidenceNames={selectedResidenceNames}
+        />
+        {description}
       </div>
-      <ConnectedResidencePreview
-        startDate={startDate}
-        residences={residences}
-        ready={residencesReady}
-        error={residenceError}
-        selectedResidenceNames={selectedResidenceNames}
-      />
     </>
   );
 }
@@ -941,10 +965,13 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
               dialogClassName="visited-place-dialog visited-place-create-dialog"
             >
               <ActionForm action={createVisitedPlace} submit="Add place" className="stack visited-place-create-form">
-                <div className="grid">
+                <fieldset className="visited-place-basic-fields">
+                  <legend>Trip details</legend>
+                  <div className="grid">
                   <label><span className="visited-place-field-label">Destination<span className="required-field-marker" aria-hidden="true">*</span></span><input name="name" required minLength={2} maxLength={160} /></label>
                   <label>Location or address<input name="location" maxLength={255} placeholder="City, region, or address" /></label>
-                </div>
+                  </div>
+                </fieldset>
                 <VisitedDateRangeFields
                   residences={residences}
                   residencesReady={residencesReady}
@@ -1100,18 +1127,13 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
                             dialogClassName="visited-place-dialog"
                           >
                             <ActionForm action={updateVisitedPlace.bind(null, place.id)} submit="Save" className="stack visited-place-edit-form" resetOnSuccess={false}>
-                              <div className="grid">
-                                <label><span className="visited-place-field-label">Destination<span className="required-field-marker" aria-hidden="true">*</span></span><input name="name" required minLength={2} maxLength={160} defaultValue={place.name} /></label>
-                                <label>Location or address<input name="location" maxLength={255} defaultValue={place.location ?? ''} /></label>
-                              </div>
-                              <VisitedDateRangeFields
-                                initialStartDate={place.startDate}
-                                initialEndDate={place.endDate}
-                                residences={residences}
-                                residencesReady={residencesReady}
-                                residenceError={residenceError}
-                                selectedResidenceNames={place.connectedResidenceNames ?? []}
-                              />
+                              <fieldset className="visited-place-basic-fields">
+                                <legend>Trip details</legend>
+                                <div className="grid">
+                                  <label><span className="visited-place-field-label">Destination<span className="required-field-marker" aria-hidden="true">*</span></span><input name="name" required minLength={2} maxLength={160} defaultValue={place.name} /></label>
+                                  <label>Location or address<input name="location" maxLength={255} defaultValue={place.location ?? ''} /></label>
+                                </div>
+                              </fieldset>
                               <GpsFields
                                 initialCoordinates={place.coordinates}
                                 initialLatitude={place.latitude}
@@ -1119,8 +1141,28 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
                                 initialStayedOvernight={place.stayedOvernight}
                                 initialTransportMethods={place.transportMethods}
                                 initialTransportMethodCounts={place.transportMethodCounts}
-                              />
-                              <label>Description<textarea name="description" rows={3} defaultValue={place.description ?? ''} /></label>
+                              >
+                                {({ coordinates, transportMethods }) => (
+                                  <div className="visited-place-details-grid">
+                                    <VisitedDateRangeFields
+                                      initialStartDate={place.startDate}
+                                      initialEndDate={place.endDate}
+                                      residences={residences}
+                                      residencesReady={residencesReady}
+                                      residenceError={residenceError}
+                                      selectedResidenceNames={place.connectedResidenceNames ?? []}
+                                      description={
+                                        <fieldset className="visited-place-description-transport-group">
+                                          <legend>Description</legend>
+                                          <label><span className="sr-only">Description</span><textarea name="description" rows={3} defaultValue={place.description ?? ''} /></label>
+                                          {transportMethods}
+                                        </fieldset>
+                                      }
+                                    />
+                                    {coordinates}
+                                  </div>
+                                )}
+                              </GpsFields>
                             </ActionForm>
                           </EditButton>
                           <DeleteButton action={deleteVisitedPlace.bind(null, place.id)} what={place.name} />

@@ -2897,12 +2897,34 @@ textarea { min-height: 7rem; resize: vertical; }
 .visited-place-create-form { min-width: 0; }
 .visited-place-create-form > p { margin: 0; }
 .visited-place-create-form > .btn { justify-self: end; }
-.visited-place-edit-form > .btn { justify-self: end; }
-.visited-place-dialog { width: min(calc(100% - 2rem), 48rem); max-width: none; max-height: min(90vh, 52rem); max-height: min(90dvh, 52rem); overflow: auto; }
+.visited-place-edit-form { grid-template-columns: minmax(0, .8fr) minmax(0, 1.6fr); align-items: start; }
+.visited-place-basic-fields { min-width: 0; margin: 0; padding: .65rem .75rem; border: 1px solid var(--line); border-radius: var(--radius); }
+.visited-place-basic-fields legend { padding: 0 .25rem; color: var(--muted); font-size: .85rem; }
+.visited-place-basic-fields .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.visited-place-edit-form > .visited-place-basic-fields { grid-column: 1 / -1; }
+.visited-place-edit-form > .btn { grid-column: 2; grid-row: 6; align-self: end; justify-self: end; }
+.visited-place-edit-form > .error { grid-column: 1 / -1; }
+.visited-place-dialog { width: min(calc(100% - 2rem), 58rem); max-width: none; max-height: min(92vh, 58rem); max-height: min(92dvh, 58rem); overflow: auto; }
 .visited-place-create-dialog { padding-top: .75rem; }
 .visited-place-create-dialog .profile-dialog-heading { justify-content: flex-end; margin-bottom: .35rem; }
 .visited-place-create-dialog .profile-dialog-heading > div:empty { display: none; }
 .visited-place-dialog .visited-gps-fields { grid-template-columns: minmax(0, 1fr); }
+.visited-place-details-grid { display: contents; }
+.visited-date-range-group { min-width: 0; margin: 0; padding: .65rem .75rem; border: 1px solid var(--line); border-radius: var(--radius); }
+.visited-date-range-group legend { padding: 0 .25rem; color: var(--muted); font-size: .85rem; }
+.visited-place-details-grid > .visited-date-range-group { grid-column: 1 / -1; }
+.visited-place-details-side-column { display: contents; }
+.visited-place-details-side-column > .visited-place-residence-connection { grid-column: 1 / -1; grid-row: 3; width: 100%; }
+.visited-place-details-side-column > .visited-place-description-transport-group { grid-column: 1 / -1; grid-row: 5; min-width: 0; width: 100%; }
+.visited-place-description-transport-group { display: grid; gap: .75rem; margin: 0; padding: .65rem .75rem; border: 1px solid var(--line); border-radius: var(--radius); }
+.visited-place-description-transport-group legend { padding: 0 .25rem; color: var(--muted); font-size: .85rem; }
+.visited-place-description-transport-group > label,
+.visited-place-description-transport-group > .visited-coordinate-transport-group { width: 100%; min-width: 0; }
+.visited-place-description-transport-group > label { grid-column: 1 / -1; }
+.visited-place-description-transport-group > .visited-coordinate-transport-group { margin: 0; }
+.visited-place-details-grid > .visited-gps-fields { grid-column: 1 / -1; grid-row: 4; }
+.visited-place-details-grid .visited-coordinate-row { grid-template-columns: minmax(0, 1fr); align-items: start; gap: .4rem; }
+.visited-place-details-grid .visited-coordinate-actions { justify-content: flex-end; }
 .visited-place-residence-connection { display: grid; gap: .3rem; min-width: 0; margin: 0; padding: .65rem .75rem; border: 1px solid var(--line); border-radius: var(--radius); background: color-mix(in srgb, var(--primary) 3%, var(--surface)); }
 .visited-place-residence-connection legend { padding: 0 .25rem; color: var(--muted); font-size: .85rem; }
 .visited-place-residence-connection p { margin: 0; }
@@ -2999,6 +3021,10 @@ textarea { min-height: 7rem; resize: vertical; }
 .visited-coordinate-group-2 { --visited-coordinate-accent: #c2410c; }
 .visited-coordinate-group-3 { --visited-coordinate-accent: #7e22ce; }
 .visited-coordinate-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .75rem; padding-inline-start: .45rem; border-inline-start: .2rem solid var(--visited-coordinate-accent); }
+.visited-coordinate-row > .visited-transport-method-field { grid-column: 1 / -1; }
+.visited-coordinate-row > .visited-coordinate-transport-field { padding: .45rem .55rem; }
+.visited-coordinate-row > .visited-coordinate-transport-field legend { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.visited-coordinate-row > .visited-coordinate-transport-field .visited-transport-method-options { flex-wrap: nowrap; overflow-x: auto; padding-bottom: .15rem; }
 .visited-coordinate-inputs { display: grid; grid-template-columns: minmax(0, 1.2fr) repeat(2, minmax(7rem, 1fr)); align-items: end; gap: .55rem; }
 .visited-coordinate-inputs > label { min-width: 0; }
 .visited-coordinate-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
@@ -3028,6 +3054,15 @@ textarea { min-height: 7rem; resize: vertical; }
 .visited-place-links label { display: flex; align-items: center; gap: .4rem; color: var(--ink); }
 .visited-place-links input { width: auto; }
 .visited-place-links .meta { width: 100%; margin: 0; }
+@media (max-width: 700px) {
+  .visited-place-edit-form { grid-template-columns: minmax(0, 1fr); }
+  .visited-place-basic-fields .grid { grid-template-columns: minmax(0, 1fr); }
+  .visited-place-edit-form > .btn { grid-row: auto; align-self: auto; }
+  .visited-place-details-side-column > .visited-place-residence-connection { grid-column: 1; grid-row: auto; }
+  .visited-place-details-side-column > .visited-place-description-transport-group { grid-column: 1; grid-row: auto; }
+  .visited-place-details-grid > .visited-gps-fields { grid-column: 1; grid-row: auto; }
+  .visited-place-details-grid > .visited-date-range-group { grid-column: 1; }
+}
 @media (max-width: 560px) {
   .visited-date-fields { grid-template-columns: 1fr; }
   .visited-gps-fields { grid-template-columns: 1fr; }
