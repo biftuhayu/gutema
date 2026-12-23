@@ -221,6 +221,9 @@ function TransportMethodField({
     ? 'transportMethods'
     : `coordinateTransportMethods_${coordinateIndex}`;
   const stopLabel = coordinateName?.trim() || 'unknown trip';
+  const coordinateGroupClass = coordinateIndex === undefined
+    ? ''
+    : ` visited-coordinate-group-${coordinateIndex % 4}`;
   const countFieldName = (method: VisitedPlaceTransportMethod) => coordinateIndex === undefined
     ? `transportMethodCount_${method}`
     : `coordinateTransportMethodCount_${coordinateIndex}_${method}`;
@@ -245,13 +248,13 @@ function TransportMethodField({
 
   return (
     <fieldset
-      className={`visited-transport-method-field${coordinateIndex === undefined ? '' : ' visited-coordinate-transport-field'}`}
+      className={`visited-transport-method-field${coordinateIndex === undefined ? '' : ' visited-coordinate-transport-field'}${coordinateGroupClass}`}
       ref={fieldsetRef}
     >
       <legend>
         {coordinateIndex === undefined
           ? 'Unassigned visit-level transport'
-          : `Transport used to reach ${stopLabel}`}
+          : `Stop ${coordinateIndex + 1} · Transport used to reach ${stopLabel}`}
       </legend>
       {unassignedLegacy && <input type="hidden" name="hasLegacyTransport" value="true" />}
       {showHelp && (
@@ -475,7 +478,7 @@ function GpsFields({
       <legend>Visited coordinates</legend>
       <p className="visited-coordinate-help">Add a coordinate for each stop on this trip.</p>
       {rows.map((row, index) => (
-        <div className="visited-coordinate-row" key={row.id}>
+        <div className={`visited-coordinate-row visited-coordinate-group-${index % 4}`} key={row.id}>
           <div className="visited-coordinate-inputs">
             <label>
               Place name (optional)
@@ -535,6 +538,7 @@ function GpsFields({
             </label>
           </div>
           <div className="visited-coordinate-actions">
+            <span className="visited-coordinate-index-badge" aria-hidden="true">{index + 1}</span>
             <label
               className="visited-coordinate-overnight"
               title={row.stayedOvernight

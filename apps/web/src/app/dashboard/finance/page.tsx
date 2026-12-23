@@ -66,7 +66,7 @@ import {
   updateTransaction,
 } from "../actions";
 
-type SearchParams = Promise<{ date?: string; month?: string }>;
+type SearchParams = Promise<{ date?: string; month?: string; q?: string }>;
 
 const WEEKDAYS = [
   "Sunday",
@@ -145,6 +145,7 @@ export default async function FinancePage({
   const params = await searchParams;
   const today = localDate();
   const selectedDate = validDate(params.date) ? params.date! : today;
+  const expenseSearchQuery = (params.q ?? "").trim().slice(0, 100);
   const selectedMonth = validMonth(params.month)
     ? params.month!
     : selectedDate.slice(0, 7);
@@ -169,6 +170,9 @@ export default async function FinancePage({
       ? api<InvestmentManagementUser[]>("/investment-management/users")
       : ([] as InvestmentManagementUser[]),
   );
+  const allExpensesPromise = expenseSearchQuery
+    ? api<Transaction[]>("/finance/transactions?type=expense")
+    : null;
   const [
     me,
     summary,
@@ -224,6 +228,9 @@ export default async function FinancePage({
     api<InvestmentRiskRecord[]>("/investment-management/projects/risks"),
     api<InvestmentReportRecord[]>("/investment-management/reports"),
   ]);
+  const expensesToSearch = allExpensesPromise
+    ? await allExpensesPromise
+    : dailyExpenses;
   const canManageInvestments = me.role === "admin" || me.role === "operator";
   const totalSaved = savingsGoals.reduce(
     (total, goal) => total + Number(goal.currentAmount),
@@ -443,8 +450,32 @@ export default async function FinancePage({
         ? (metrics.days / daysWithExpenses) * 100
         : 0,
     }));
+  const matchingDailyExpenses = expenseSearchQuery
+    ? expensesToSearch.filter((expense) => {
+        const category =
+          expenseCategories.find(({ value }) => value === expense.category)
+            ?.label ?? expense.category;
+        const searchableText = [
+          category,
+          expense.category,
+          expense.description,
+          expense.todayAt,
+          expense.amount,
+        ]
+          .filter((value) => value !== null && value !== undefined)
+          .join(" ")
+          .toLocaleLowerCase();
+        return searchableText.includes(expenseSearchQuery.toLocaleLowerCase());
+      })
+    : dailyExpenses;
   const sortedDailyExpenses = [...dailyExpenses].sort(
     (expenseA, expenseB) => Number(expenseB.amount) - Number(expenseA.amount),
+  );
+  const sortedExpenseResults = [...matchingDailyExpenses].sort(
+    (expenseA, expenseB) =>
+      (expenseSearchQuery
+        ? expenseB.date.localeCompare(expenseA.date)
+        : 0) || Number(expenseB.amount) - Number(expenseA.amount),
   );
   const todayAtDefaultValue =
     sortedDailyExpenses.find((expense) => Boolean(expense.todayAt?.trim()))
@@ -1210,17 +1241,37 @@ export default async function FinancePage({
           data-expandable-graph
         >
           <div className="history-heading">
-            <ExpenseDateFilter selectedDate={selectedDate} today={today} />
+            <ExpenseDateFilter
+              selectedDate={selectedDate}
+              today={today}
+              searchQuery={expenseSearchQuery}
+            />
             <GraphExpandButton viewName="expense table" />
           </div>
 
-          {dailyExpenses.length === 0 ? (
+          {sortedExpenseResults.length === 0 ? (
             <div className="empty-state">
               <span className="empty-icon" aria-hidden="true">
                 ETB
               </span>
-              <h3>No expenses for this day</h3>
-              <p>Add your first expense above or choose another date.</p>
+              <h3>
+                {expenseSearchQuery
+                  ? "No matching expenses"
+                  : "No expenses for this day"}
+              </h3>
+              <p>
+                {expenseSearchQuery
+                  ? `No expenses match "${expenseSearchQuery}" across all dates.`
+                  : "Add your first expense above or choose another date."}
+              </p>
+              {expenseSearchQuery && (
+                <Link
+                  className="btn btn-secondary"
+                  href={`/dashboard/finance?date=${selectedDate}#expense-management`}
+                >
+                  Clear search
+                </Link>
+              )}
             </div>
           ) : (
             <div className="scroll">
@@ -1235,7 +1286,7 @@ export default async function FinancePage({
                 </colgroup>
                 <thead>
                   <tr>
-                    <th scope="col">Today at</th>
+                    <th scope="col">{expenseSearchQuery ? "Date" : "Today at"}</th>
                     <th className="expense-rank-heading">Rank</th>
                     <th>Expense</th>
                     <th className="num">Amount</th>
@@ -1244,16 +1295,20 @@ export default async function FinancePage({
                   </tr>
                 </thead>
                 <tbody>
-                  {sortedDailyExpenses.map((expense, index) => (
+                  {sortedExpenseResults.map((expense, index) => (
                     <tr key={expense.id}>
-                      {index === 0 && (
+                      {expenseSearchQuery ? (
+                        <td className="expense-today-at-cell">
+                          <time dateTime={expense.date}>{expense.date}</time>
+                        </td>
+                      ) : index === 0 ? (
                         <td
                           className="expense-today-at-cell"
-                          rowSpan={sortedDailyExpenses.length}
+                          rowSpan={sortedExpenseResults.length}
                         >
                           {todayAtDefaultValue || "—"}
                         </td>
-                      )}
+                      ) : null}
                       <td className="expense-rank-cell">
                         <span className="expense-rank">{index + 1}</span>
                       </td>
