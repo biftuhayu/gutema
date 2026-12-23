@@ -2878,8 +2878,8 @@ textarea { min-height: 7rem; resize: vertical; }
 .visited-place-list-table tbody td:first-child { text-align: center; vertical-align: middle; }
 .visited-place-list-table .visited-place-vertical-destination { display: inline-block; max-width: calc(100% - .75rem); overflow-wrap: break-word; word-break: normal; transform: rotate(-30deg); transform-origin: right top; text-align: right; white-space: normal; line-height: 1.2; font-weight: 700; }
 .visited-place-list-table tbody td:first-child .visited-place-vertical-destination { max-width: 100%; margin: 0; transform: none; text-align: center; }
-.visited-place-list-table thead th:first-child { height: 6rem; }
-.visited-place-list-table thead th:first-child .visited-place-vertical-destination { max-width: none; overflow-wrap: normal; white-space: nowrap; font-size: .68rem; }
+.visited-place-list-table thead th { height: 6rem; }
+.visited-place-list-table thead .visited-place-header-label { display: inline-block; max-width: min(8rem, calc(100% - .75rem)); overflow-wrap: normal; transform: rotate(-30deg); transform-origin: right top; text-align: right; white-space: normal; line-height: 1.2; font-size: .68rem; font-weight: 700; }
 .visited-place-list-table th:last-child, .visited-place-list-table td:last-child { border-right: 0; }
 .visited-place-list-table thead th { background: color-mix(in srgb, var(--visited-paper) 88%, var(--ink) 12%); color: var(--ink); font-family: Georgia, "Times New Roman", serif; font-size: .78rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; border-bottom: 2px solid color-mix(in srgb, var(--ink) 58%, var(--line)); }
 .visited-place-list-table tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--visited-paper) 96%, var(--ink) 4%); }

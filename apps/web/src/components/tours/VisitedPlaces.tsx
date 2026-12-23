@@ -964,14 +964,18 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
           <table className={`visited-place-list-table${role === 'admin' ? ' has-actions' : ''}`}>
             <thead>
               <tr>
-                <th scope="col"><span className="visited-place-vertical-destination">Destination</span></th>
-                <th scope="col">Location</th>
-                <th scope="col">Start date</th>
-                <th scope="col">End date</th>
-                <th scope="col">Visited coordinates<br />&amp; transport</th>
-                <th scope="col">Description</th>
-                <th scope="col">Connected<br />places</th>
-                {role === 'admin' && <th scope="col">Actions</th>}
+                <th scope="col"><span className="visited-place-header-label">Destination</span></th>
+                <th scope="col"><span className="visited-place-header-label">Location</span></th>
+                <th scope="col"><span className="visited-place-header-label">Start date</span></th>
+                <th scope="col"><span className="visited-place-header-label">End date</span></th>
+                <th scope="col"><span className="visited-place-header-label">Visited coordinates &amp; transport</span></th>
+                <th scope="col"><span className="visited-place-header-label">Description</span></th>
+                <th scope="col"><span className="visited-place-header-label">Connected places</span></th>
+                {role === 'admin' && (
+                  <th scope="col">
+                    <span className="visited-place-header-label">Actions</span>
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody>
