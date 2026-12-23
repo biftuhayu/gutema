@@ -96,21 +96,27 @@ export function ToursOverviewDashboard({
     return segment;
   });
 
-  const visitFrequencyByPlace = new Map<string, { name: string; count: number }>();
-  visitedPlaces.forEach((place) => {
-    const key = place.name.trim().toLowerCase();
-    const existing = visitFrequencyByPlace.get(key);
+  const visitFrequencyByDestination = new Map<string, { name: string; count: number }>();
+  const visitDestinations = [
+    ...visitedTours.map((tour) => tour.destination),
+    ...visitedPlaces.map((place) => place.name),
+  ];
+  visitDestinations.forEach((destination) => {
+    const name = destination.trim();
+    if (!name) return;
+    const key = name.toLowerCase();
+    const existing = visitFrequencyByDestination.get(key);
     if (existing) {
       existing.count += 1;
     } else {
-      visitFrequencyByPlace.set(key, { name: place.name.trim(), count: 1 });
+      visitFrequencyByDestination.set(key, { name, count: 1 });
     }
   });
-  const placeVisitFrequencies = [...visitFrequencyByPlace.values()]
+  const destinationVisitFrequencies = [...visitFrequencyByDestination.values()]
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-  const maxPlaceVisitFrequency = Math.max(
+  const maxDestinationVisitFrequency = Math.max(
     1,
-    ...placeVisitFrequencies.map(({ count }) => count),
+    ...destinationVisitFrequencies.map(({ count }) => count),
   );
 
   const activityByYear = new Map<number, { trips: number; places: number }>();
@@ -261,13 +267,13 @@ export function ToursOverviewDashboard({
             <div>
               <p className="eyebrow">DESTINATION FREQUENCY</p>
               <h3>Visits by destination</h3>
-              <p className="section-copy">All destinations ranked from most to least visits.</p>
+              <p className="section-copy">Completed tour destinations and visited-place names, grouped by matching name.</p>
             </div>
             <GraphExpandButton viewName="destination visit frequency" />
           </header>
-          {placeVisitFrequencies.length > 0 ? (
+          {destinationVisitFrequencies.length > 0 ? (
             <div className="tour-overview-place-frequency-list">
-              {placeVisitFrequencies.map(({ name, count }) => (
+              {destinationVisitFrequencies.map(({ name, count }) => (
                 <div className="tour-overview-comparison-row" key={name}>
                   <div className="tour-overview-row-heading">
                     <span>{name}</span>
@@ -276,7 +282,7 @@ export function ToursOverviewDashboard({
                   <div className="tour-overview-track">
                     <span
                       style={{
-                        width: `${(count / maxPlaceVisitFrequency) * 100}%`,
+                        width: `${(count / maxDestinationVisitFrequency) * 100}%`,
                         backgroundColor: 'var(--chart-category-4)',
                       }}
                     />

@@ -708,7 +708,7 @@ export function DnsAddressManager({
           </p>
         ) : (
           <div
-            className={`dns-address-table-wrap${category === "dns" ? " dns-address-table-wrap--decorated" : ""}`}
+            className={`dns-address-table-wrap${category === "dns" || category === "social" || category === "website" ? " dns-address-table-wrap--decorated" : ""}`}
           >
             <table
               className={`dns-address-table dns-address-table--${category}`}
@@ -746,30 +746,52 @@ export function DnsAddressManager({
                     </>
                   ) : category === "social" ? (
                     <>
-                      <th scope="col">Account</th>
-                      <th scope="col">Platform</th>
-                      <th scope="col">Username / handle</th>
-                      <th scope="col">Status</th>
-                      <th scope="col">Profile</th>
-                      <th scope="col">Notes &amp; security</th>
+                      <th scope="col">
+                        <span className="dns-address-header-label">Account</span>
+                      </th>
+                      <th scope="col">
+                        <span className="dns-address-header-label">Platform</span>
+                      </th>
+                      <th scope="col">
+                        <span className="dns-address-header-label">Username / handle</span>
+                      </th>
+                      <th scope="col">
+                        <span className="dns-address-header-label">Status</span>
+                      </th>
+                      <th scope="col">
+                        <span className="dns-address-header-label">Profile</span>
+                      </th>
+                      <th scope="col">
+                        <span className="dns-address-header-label">Notes &amp; security</span>
+                      </th>
                     </>
                   ) : (
                     <>
-                      <th scope="col">Website</th>
-                      <th scope="col">Domain</th>
-                      <th scope="col">Registrar / hosting</th>
-                      <th scope="col">Status</th>
-                      <th scope="col">Admin URL</th>
-                      <th scope="col">Renewal date</th>
-                      <th scope="col">Contact, notes &amp; security</th>
+                      <th scope="col">
+                        <span className="dns-address-header-label">Website</span>
+                      </th>
+                      <th scope="col">
+                        <span className="dns-address-header-label">Domain</span>
+                      </th>
+                      <th scope="col">
+                        <span className="dns-address-header-label">Registrar / hosting</span>
+                      </th>
+                      <th scope="col">
+                        <span className="dns-address-header-label">Status</span>
+                      </th>
+                      <th scope="col">
+                        <span className="dns-address-header-label">Admin URL</span>
+                      </th>
+                      <th scope="col">
+                        <span className="dns-address-header-label">Renewal date</span>
+                      </th>
+                      <th scope="col">
+                        <span className="dns-address-header-label">Contact, notes &amp; security</span>
+                      </th>
                     </>
                   )}
                   <th scope="col">
-                    {category === "dns" ? (
-                      <span className="dns-address-header-label">Actions</span>
-                    ) : (
-                      "Actions"
-                    )}
+                    <span className="dns-address-header-label">Actions</span>
                   </th>
                 </tr>
               </thead>

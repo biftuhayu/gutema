@@ -20,6 +20,7 @@ function ToursTable({
   role,
   exportMenu,
   showOwner = false,
+  decorated = false,
   toolbarAction,
   emptyMessage,
 }: {
@@ -27,6 +28,7 @@ function ToursTable({
   role: Role;
   exportMenu: ReactNode;
   showOwner?: boolean;
+  decorated?: boolean;
   toolbarAction?: ReactNode;
   emptyMessage?: string;
 }) {
@@ -46,19 +48,23 @@ function ToursTable({
         {exportMenu}
         <GraphExpandButton viewName="tour table" />
       </div>
-      <div className="tours-table-scroll">
-        <table className={`tours-table${showOwner ? ' tours-table-with-owner' : ''}`}>
+      <div className={`tours-table-scroll${decorated ? ' tours-table-scroll--visited' : ''}`}>
+        <table className={`tours-table${showOwner ? ' tours-table-with-owner' : ''}${decorated ? ' tours-table--visited' : ''}`}>
           <thead>
             <tr>
-              <th className="tour-col-departure">Departure</th>
-              <th className="tour-col-destination">Destination</th>
-              <th className="tour-col-dates">Dates</th>
-              <th className="tour-col-price num">Price</th>
-              <th className="tour-col-resources">Resources</th>
-              <th className="tour-col-description">Description</th>
-              {showOwner && <th className="tour-col-owner">Owner</th>}
-              <th className="tour-col-status">Status</th>
-              {role === 'admin' && <th className="tour-col-actions"><span className="sr-only">Actions</span></th>}
+              <th className="tour-col-departure"><span className="tour-header-label">Departure</span></th>
+              <th className="tour-col-destination"><span className="tour-header-label">Destination</span></th>
+              <th className="tour-col-dates"><span className="tour-header-label">Dates</span></th>
+              <th className="tour-col-price num"><span className="tour-header-label">Price</span></th>
+              <th className="tour-col-resources"><span className="tour-header-label">Resources</span></th>
+              <th className="tour-col-description"><span className="tour-header-label">Description</span></th>
+              {showOwner && <th className="tour-col-owner"><span className="tour-header-label">Owner</span></th>}
+              <th className="tour-col-status"><span className="tour-header-label">Status</span></th>
+              {role === 'admin' && (
+                <th className="tour-col-actions">
+                  <span className={decorated ? 'tour-header-label' : 'sr-only'}>Actions</span>
+                </th>
+              )}
             </tr>
           </thead>
           <tbody>
@@ -191,6 +197,7 @@ export default async function ToursPage() {
               <ToursTable
                 entries={overviewTours}
                 role={me.role}
+                decorated
                 exportMenu={overviewExportMenu}
                 emptyMessage={me.role === 'admin'
                   ? 'No upcoming tours yet. Use Plan a tour to create one.'
@@ -215,7 +222,7 @@ export default async function ToursPage() {
               <div className="visited-section-heading">
                 <h2>Visited tours</h2>
               </div>
-              <ToursTable entries={visitedTours} role={me.role} showOwner exportMenu={visitedToursExportMenu} />
+              <ToursTable entries={visitedTours} role={me.role} showOwner decorated exportMenu={visitedToursExportMenu} />
             </section>
           }
           visitedPlaces={
