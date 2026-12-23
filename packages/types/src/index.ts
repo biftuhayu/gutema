@@ -207,6 +207,8 @@ export type Transaction = {
   todayAt: string | null;
   tourId: number | null;
   tour: Tour | null;
+  edirSavingId: number | null;
+  edirContributionKind: "contribution" | "special" | null;
   createdBy: string;
   createdById?: number | null;
 };

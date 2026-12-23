@@ -1,4 +1,4 @@
-import { BadRequestException, Body, ConflictException, Controller, Delete, Get, Injectable, Module, NotFoundException, Param, ParseIntPipe, Patch, Post, Query, Req, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Delete, Get, Injectable, Module, NotFoundException, OnModuleInit, Param, ParseIntPipe, Patch, Post, Query, Req, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { InjectRepository, TypeOrmModule } from '@nestjs/typeorm';
 import type { Response } from 'express';
@@ -25,7 +25,7 @@ import { SavingsGoal } from './savings-goal.entity';
 import { Transaction, TxType } from './transaction.entity';
 
 @Injectable()
-export class FinanceService extends CrudService<Transaction> {
+export class FinanceService extends CrudService<Transaction> implements OnModuleInit {
   constructor(
     @InjectRepository(Transaction) repo: Repository<Transaction>,
     @InjectRepository(SavingsGoal) private savingsRepo: Repository<SavingsGoal>,
@@ -37,6 +37,16 @@ export class FinanceService extends CrudService<Transaction> {
     @InjectRepository(BusinessInitiative) private businessInitiativesRepo: Repository<BusinessInitiative>,
   ) {
     super(repo);
+  }
+
+  async onModuleInit() {
+    const savings = await this.otherSavingsRepo.find();
+    if (savings.length === 0) return;
+    await this.otherSavingsRepo.manager.transaction(async (manager) => {
+      for (const saving of savings) {
+        await this.syncOtherSavingExpenseTransactions(manager, saving);
+      }
+    });
   }
 
   listBusinessInitiatives() {
@@ -545,7 +555,16 @@ export class FinanceService extends CrudService<Transaction> {
         if (debts.length > 0) await debtRepo.save(debts);
       }
       if (previousName !== name) {
+        const linkedSavings = await otherSavingsRepo.find({
+          where: { name: previousName },
+        });
         await otherSavingsRepo.update({ name: previousName }, { name });
+        if (linkedSavings.length > 0) {
+          await manager.getRepository(Transaction).update(
+            { edirSavingId: In(linkedSavings.map(({ id }) => id)) },
+            { category: name },
+          );
+        }
       }
       return edirName;
     });
@@ -559,57 +578,86 @@ export class FinanceService extends CrudService<Transaction> {
   }
 
   async createOtherSaving(data: CreateOtherSavingDto, createdById: number, createdBy: string) {
-    const period = this.normalizeSavingsPeriod(data.period, data.datePrecision);
-    await this.assertNoOverlappingOtherSaving(data.name.trim(), period);
-    return this.otherSavingsRepo.save(this.otherSavingsRepo.create({
-      name: data.name.trim(),
-      amount: data.amount,
-      specialContributionAmount: data.specialContributionAmount ?? null,
-      description: data.description ?? null,
-      date: period.date,
-      datePrecision: period.datePrecision,
-      createdById,
-      createdBy,
-    }));
+    return this.otherSavingsRepo.manager.transaction(async (manager) => {
+      const otherSavingsRepo = manager.getRepository(OtherSaving);
+      const period = this.normalizeSavingsPeriod(data.period, data.datePrecision);
+      await this.assertNoOverlappingOtherSaving(
+        data.name.trim(),
+        period,
+        undefined,
+        otherSavingsRepo,
+      );
+      const saving = await otherSavingsRepo.save(
+        otherSavingsRepo.create({
+          name: data.name.trim(),
+          amount: data.amount,
+          specialContributionAmount: data.specialContributionAmount ?? null,
+          description: data.description ?? null,
+          date: period.date,
+          datePrecision: period.datePrecision,
+          createdById,
+          createdBy,
+        }),
+      );
+      await this.syncOtherSavingExpenseTransactions(manager, saving);
+      return saving;
+    });
   }
 
   async updateOtherSaving(id: number, data: UpdateOtherSavingDto) {
-    const saving = await this.otherSavingsRepo.findOne({ where: { id } });
-    if (!saving) throw new NotFoundException('Other saving not found');
-    const previousName = saving.name;
-    if (data.name !== undefined) saving.name = data.name.trim();
-    if (data.amount !== undefined) saving.amount = data.amount;
-    if ('specialContributionAmount' in data) {
-      saving.specialContributionAmount =
-        data.specialContributionAmount ?? null;
-    }
-    if (data.description !== undefined) saving.description = data.description?.trim() || null;
-    const datePrecision = data.datePrecision ?? saving.datePrecision ?? SavingsDatePrecision.Day;
-    const existingDate = saving.date ?? saving.createdAt.toISOString().slice(0, 10);
-    const period = data.period ?? this.savingsPeriodInput(existingDate, datePrecision);
-    const normalized = this.normalizeSavingsPeriod(period, datePrecision);
-    if (
-      saving.name !== previousName ||
-      normalized.date !== existingDate ||
-      normalized.datePrecision !== (saving.datePrecision ?? SavingsDatePrecision.Day)
-    ) {
-      await this.assertNoOverlappingOtherSaving(saving.name, normalized, saving.id);
-    }
-    saving.date = normalized.date;
-    saving.datePrecision = normalized.datePrecision;
-    return this.otherSavingsRepo.save(saving);
+    return this.otherSavingsRepo.manager.transaction(async (manager) => {
+      const otherSavingsRepo = manager.getRepository(OtherSaving);
+      const saving = await otherSavingsRepo.findOne({ where: { id } });
+      if (!saving) throw new NotFoundException('Other saving not found');
+      const previousName = saving.name;
+      if (data.name !== undefined) saving.name = data.name.trim();
+      if (data.amount !== undefined) saving.amount = data.amount;
+      if ('specialContributionAmount' in data) {
+        saving.specialContributionAmount =
+          data.specialContributionAmount ?? null;
+      }
+      if (data.description !== undefined) {
+        saving.description = data.description?.trim() || null;
+      }
+      const datePrecision =
+        data.datePrecision ?? saving.datePrecision ?? SavingsDatePrecision.Day;
+      const existingDate =
+        saving.date ?? saving.createdAt.toISOString().slice(0, 10);
+      const period =
+        data.period ?? this.savingsPeriodInput(existingDate, datePrecision);
+      const normalized = this.normalizeSavingsPeriod(period, datePrecision);
+      if (
+        saving.name !== previousName ||
+        normalized.date !== existingDate ||
+        normalized.datePrecision !==
+          (saving.datePrecision ?? SavingsDatePrecision.Day)
+      ) {
+        await this.assertNoOverlappingOtherSaving(
+          saving.name,
+          normalized,
+          saving.id,
+          otherSavingsRepo,
+        );
+      }
+      saving.date = normalized.date;
+      saving.datePrecision = normalized.datePrecision;
+      const updatedSaving = await otherSavingsRepo.save(saving);
+      await this.syncOtherSavingExpenseTransactions(manager, updatedSaving);
+      return updatedSaving;
+    });
   }
 
   private async assertNoOverlappingOtherSaving(
     name: string,
     period: { date: string; datePrecision: SavingsDatePrecision },
     excludeId?: number,
+    otherSavingsRepo: Repository<OtherSaving> = this.otherSavingsRepo,
   ) {
     const currentRange = this.otherSavingPeriodRange(
       period.date,
       period.datePrecision,
     );
-    const existingSavings = await this.otherSavingsRepo.find({ where: { name } });
+    const existingSavings = await otherSavingsRepo.find({ where: { name } });
 
     for (const existing of existingSavings) {
       if (existing.id === excludeId) continue;
@@ -624,6 +672,55 @@ export class FinanceService extends CrudService<Transaction> {
         throw new ConflictException(
           `An Edir contribution for "${name}" already overlaps this period.`,
         );
+      }
+    }
+  }
+
+  private async syncOtherSavingExpenseTransactions(
+    manager: EntityManager,
+    saving: OtherSaving,
+  ) {
+    const transactionsRepo = manager.getRepository(Transaction);
+    const date = saving.date ?? saving.createdAt.toISOString().slice(0, 10);
+    const components = [
+      {
+        kind: 'contribution' as const,
+        amount: Number(saving.amount),
+      },
+      {
+        kind: 'special' as const,
+        amount: Number(saving.specialContributionAmount ?? 0),
+      },
+    ];
+
+    for (const component of components) {
+      const where = {
+        edirSavingId: saving.id,
+        edirContributionKind: component.kind,
+      };
+      const existing = await transactionsRepo.findOne({ where });
+      if (component.amount <= 0) {
+        if (existing) await transactionsRepo.remove(existing);
+        continue;
+      }
+
+      const values = {
+        ...where,
+        type: TxType.Expense,
+        category: saving.name,
+        amount: component.amount,
+        description: saving.description?.trim() || null,
+        date,
+        todayAt: null,
+        tourId: null,
+        createdById: saving.createdById,
+        createdBy: saving.createdBy,
+      };
+      if (existing) {
+        transactionsRepo.merge(existing, values);
+        await transactionsRepo.save(existing);
+      } else {
+        await transactionsRepo.save(transactionsRepo.create(values));
       }
     }
   }
@@ -648,10 +745,16 @@ export class FinanceService extends CrudService<Transaction> {
   }
 
   async removeOtherSaving(id: number) {
-    const saving = await this.otherSavingsRepo.findOne({ where: { id } });
-    if (!saving) throw new NotFoundException('Other saving not found');
-    await this.otherSavingsRepo.remove(saving);
-    return { deleted: true };
+    return this.otherSavingsRepo.manager.transaction(async (manager) => {
+      const otherSavingsRepo = manager.getRepository(OtherSaving);
+      const saving = await otherSavingsRepo.findOne({ where: { id } });
+      if (!saving) throw new NotFoundException('Other saving not found');
+      await manager
+        .getRepository(Transaction)
+        .delete({ edirSavingId: saving.id });
+      await otherSavingsRepo.remove(saving);
+      return { deleted: true };
+    });
   }
 
   listSavingsGoals() {
@@ -955,6 +1058,11 @@ export class FinanceService extends CrudService<Transaction> {
       const repo = manager.getRepository(Transaction);
       const transaction = await repo.findOne({ where: { id } });
       if (!transaction) throw new NotFoundException('Not found');
+      if (transaction.edirSavingId !== null) {
+        throw new BadRequestException(
+          'Edit Edir expenses from Social activities.',
+        );
+      }
 
       const type = data.type ?? transaction.type;
       const todayAt = data.todayAt === undefined
@@ -977,6 +1085,17 @@ export class FinanceService extends CrudService<Transaction> {
       }
       return updated;
     });
+  }
+
+  async remove(id: number) {
+    const transaction = await this.repo.findOne({ where: { id } });
+    if (!transaction) throw new NotFoundException('Not found');
+    if (transaction.edirSavingId !== null) {
+      throw new BadRequestException(
+        'Delete Edir expenses from Social activities.',
+      );
+    }
+    return super.remove(id);
   }
 
   private validateTransactionAmount(type: TxType, amount: number) {

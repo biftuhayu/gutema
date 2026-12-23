@@ -1327,122 +1327,134 @@ export default async function FinancePage({
                       </td>
                       <td>
                         <div className="expense-actions">
-                          <EditButton
-                            title={`Edit ${
-                              expenseCategories.find(
-                                ({ value }) => value === expense.category,
-                              )?.label ?? expense.category
-                            }`}
-                            eyebrow=""
-                            dialogClassName="expense-edit-dialog"
-                            buttonIcon={(
-                              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M12 20h9" />
-                                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z" />
-                              </svg>
-                            )}
-                          >
-                            <ActionForm
-                              action={updateTransaction.bind(null, expense.id)}
-                              submit="Save changes"
-                              className="stack expense-edit-form"
+                          {expense.edirSavingId !== null ? (
+                            <Link
+                              className="clear-filter"
+                              href={`/dashboard/finance?date=${selectedDate}#social-activities`}
+                              title="Manage this contribution in Social activities"
                             >
-                              <div className="expense-edit-details">
-                                <label>
-                                  <span>
-                                    Category
-                                    <span className="required-field-marker" aria-hidden="true">
-                                      *
-                                    </span>
-                                  </span>
-                                  <select
-                                    name="category"
-                                    defaultValue={expense.category}
-                                    required
-                                  >
-                                    {expense.category &&
-                                      !expenseCategories.some(
-                                        ({ value }) => value === expense.category,
-                                      ) && (
-                                        <option value={expense.category}>
-                                          {expense.category}
-                                        </option>
-                                      )}
-                                    {expenseCategories.map(({ value, label }) => (
-                                      <option key={value} value={value}>
-                                        {label}
-                                      </option>
-                                    ))}
-                                  </select>
-                                </label>
-                                <label>
-                                  <span>
-                                    Amount
-                                    <span className="required-field-marker" aria-hidden="true">
-                                      *
-                                    </span>
-                                  </span>
-                                  <CurrencyInput
-                                    name="amount"
-                                    type="number"
-                                    step="0.01"
-                                    min="0"
-                                    defaultValue={expense.amount}
-                                    required
-                                  />
-                                </label>
-                                <label>
-                                  <span>
-                                    Date
-                                    <span className="required-field-marker" aria-hidden="true">
-                                      *
-                                    </span>
-                                  </span>
-                                  <input
-                                    name="date"
-                                    type="date"
-                                    defaultValue={expense.date}
-                                    required
-                                  />
-                                </label>
-                                <label>
-                                  <span>
-                                    Today at
-                                    <span className="required-field-marker" aria-hidden="true">
-                                      *
-                                    </span>
-                                  </span>
-                                  <input
-                                    name="todayAt"
-                                    type="text"
-                                    maxLength={160}
-                                    defaultValue={todayAtDefaultValue}
-                                    required
-                                  />
-                                  <small>
-                                    Shared by all expenses on this date.
-                                  </small>
-                                </label>
-                              </div>
-                              <div className="expense-edit-secondary">
-                                <label>
-                                  Note
-                                  <textarea
-                                    name="description"
-                                    defaultValue={expense.description ?? ""}
-                                    rows={3}
-                                  />
-                                </label>
-                                <CurrentPasswordField />
-                              </div>
-                            </ActionForm>
-                          </EditButton>
-                          {me.role === "admin" && (
-                            <DeleteButton
-                              key={`delete-expense-${expense.id}`}
-                              action={deleteTransaction.bind(null, expense.id)}
-                              what="this expense"
-                            />
+                              Edir
+                            </Link>
+                          ) : (
+                            <>
+                              <EditButton
+                                title={`Edit ${
+                                  expenseCategories.find(
+                                    ({ value }) => value === expense.category,
+                                  )?.label ?? expense.category
+                                }`}
+                                eyebrow=""
+                                dialogClassName="expense-edit-dialog"
+                                buttonIcon={(
+                                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M12 20h9" />
+                                    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z" />
+                                  </svg>
+                                )}
+                              >
+                                <ActionForm
+                                  action={updateTransaction.bind(null, expense.id)}
+                                  submit="Save changes"
+                                  className="stack expense-edit-form"
+                                >
+                                  <div className="expense-edit-details">
+                                    <label>
+                                      <span>
+                                        Category
+                                        <span className="required-field-marker" aria-hidden="true">
+                                          *
+                                        </span>
+                                      </span>
+                                      <select
+                                        name="category"
+                                        defaultValue={expense.category}
+                                        required
+                                      >
+                                        {expense.category &&
+                                          !expenseCategories.some(
+                                            ({ value }) => value === expense.category,
+                                          ) && (
+                                            <option value={expense.category}>
+                                              {expense.category}
+                                            </option>
+                                          )}
+                                        {expenseCategories.map(({ value, label }) => (
+                                          <option key={value} value={value}>
+                                            {label}
+                                          </option>
+                                        ))}
+                                      </select>
+                                    </label>
+                                    <label>
+                                      <span>
+                                        Amount
+                                        <span className="required-field-marker" aria-hidden="true">
+                                          *
+                                        </span>
+                                      </span>
+                                      <CurrencyInput
+                                        name="amount"
+                                        type="number"
+                                        step="0.01"
+                                        min="0"
+                                        defaultValue={expense.amount}
+                                        required
+                                      />
+                                    </label>
+                                    <label>
+                                      <span>
+                                        Date
+                                        <span className="required-field-marker" aria-hidden="true">
+                                          *
+                                        </span>
+                                      </span>
+                                      <input
+                                        name="date"
+                                        type="date"
+                                        defaultValue={expense.date}
+                                        required
+                                      />
+                                    </label>
+                                    <label>
+                                      <span>
+                                        Today at
+                                        <span className="required-field-marker" aria-hidden="true">
+                                          *
+                                        </span>
+                                      </span>
+                                      <input
+                                        name="todayAt"
+                                        type="text"
+                                        maxLength={160}
+                                        defaultValue={todayAtDefaultValue}
+                                        required
+                                      />
+                                      <small>
+                                        Shared by all expenses on this date.
+                                      </small>
+                                    </label>
+                                  </div>
+                                  <div className="expense-edit-secondary">
+                                    <label>
+                                      Note
+                                      <textarea
+                                        name="description"
+                                        defaultValue={expense.description ?? ""}
+                                        rows={3}
+                                      />
+                                    </label>
+                                    <CurrentPasswordField />
+                                  </div>
+                                </ActionForm>
+                              </EditButton>
+                              {me.role === "admin" && (
+                                <DeleteButton
+                                  key={`delete-expense-${expense.id}`}
+                                  action={deleteTransaction.bind(null, expense.id)}
+                                  what="this expense"
+                                />
+                              )}
+                            </>
                           )}
                         </div>
                       </td>
