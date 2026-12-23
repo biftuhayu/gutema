@@ -349,7 +349,7 @@ function DnsAddressLinks({ value }: { value: string }) {
         return (
           <li key={`${link}-${index}`}>
             {href ? (
-              <a href={href} target="_blank" rel="noopener noreferrer">
+              <a href={href} target="_blank" rel="noopener noreferrer" title={link}>
                 {link}
               </a>
             ) : (
@@ -707,7 +707,9 @@ export function DnsAddressManager({
             No {categoryLabel.toLowerCase()} accounts match “{query}”.
           </p>
         ) : (
-          <div className="dns-address-table-wrap">
+          <div
+            className={`dns-address-table-wrap${category === "dns" ? " dns-address-table-wrap--decorated" : ""}`}
+          >
             <table
               className={`dns-address-table dns-address-table--${category}`}
               aria-label={`Registered ${categoryLabel.toLowerCase()} accounts`}
@@ -717,14 +719,30 @@ export function DnsAddressManager({
                 <tr>
                   {category === "dns" ? (
                     <>
-                      <th scope="col">Account name</th>
-                      <th scope="col">Email address</th>
-                      <th scope="col">Provider or service</th>
-                      <th scope="col">Related links</th>
-                      <th scope="col">Purpose / ideas</th>
-                      <th scope="col">Account status</th>
-                      <th scope="col">Notes</th>
-                      <th scope="col">Password / recovery</th>
+                      <th scope="col">
+                        <span className="dns-address-header-label">Account name</span>
+                      </th>
+                      <th scope="col">
+                        <span className="dns-address-header-label">Email address</span>
+                      </th>
+                      <th scope="col">
+                        <span className="dns-address-header-label">Provider or service</span>
+                      </th>
+                      <th scope="col">
+                        <span className="dns-address-header-label">Related links</span>
+                      </th>
+                      <th scope="col">
+                        <span className="dns-address-header-label">Purpose / ideas</span>
+                      </th>
+                      <th scope="col">
+                        <span className="dns-address-header-label">Account status</span>
+                      </th>
+                      <th scope="col">
+                        <span className="dns-address-header-label">Notes</span>
+                      </th>
+                      <th scope="col">
+                        <span className="dns-address-header-label">Password / recovery</span>
+                      </th>
                     </>
                   ) : category === "social" ? (
                     <>
@@ -746,7 +764,13 @@ export function DnsAddressManager({
                       <th scope="col">Contact, notes &amp; security</th>
                     </>
                   )}
-                  <th scope="col">Actions</th>
+                  <th scope="col">
+                    {category === "dns" ? (
+                      <span className="dns-address-header-label">Actions</span>
+                    ) : (
+                      "Actions"
+                    )}
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -754,21 +778,21 @@ export function DnsAddressManager({
                   <tr key={record.id} aria-busy={reorderingId === record.id || undefined}>
                     {category === "dns" ? (
                       <>
-                        <td><strong>{record.name}</strong></td>
-                        <td>{record.email || <span className="dns-address-table-empty">—</span>}</td>
-                        <td>{record.provider || <span className="dns-address-table-empty">—</span>}</td>
+                        <td title={record.name}><strong>{record.name}</strong></td>
+                        <td title={record.email || undefined}>{record.email || <span className="dns-address-table-empty">—</span>}</td>
+                        <td title={record.provider || undefined}>{record.provider || <span className="dns-address-table-empty">—</span>}</td>
                         <td><DnsAddressLinks value={record.links ?? ""} /></td>
                         <td>
                           {record.purpose || record.dnsDetails ? (
                             <div className="dns-address-table-purpose">
-                              {record.purpose && <p className="dns-address-table-text">{record.purpose}</p>}
-                              {record.dnsDetails && <p className="dns-address-table-text">{record.dnsDetails}</p>}
+                              {record.purpose && <p className="dns-address-table-text" title={record.purpose}>{record.purpose}</p>}
+                              {record.dnsDetails && <p className="dns-address-table-text" title={record.dnsDetails}>{record.dnsDetails}</p>}
                             </div>
                           ) : <span className="dns-address-table-empty">—</span>}
                         </td>
                         <td><span className={`dns-address-status is-${record.status}`}>{DNS_ADDRESS_STATUS_LABELS[record.status]}</span></td>
                         <td>
-                          {record.notes || <span className="dns-address-table-empty">—</span>}
+                          {record.notes ? <span title={record.notes}>{record.notes}</span> : <span className="dns-address-table-empty">—</span>}
                         </td>
                         <td><DnsAddressSecret id={record.id} hasSecret={record.hasSecret} /></td>
                       </>

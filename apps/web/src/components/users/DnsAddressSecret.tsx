@@ -51,8 +51,25 @@ export function DnsAddressSecret({
   }
   if (!revealing) {
     return (
-      <button className="link dns-address-reveal-button" type="button" onClick={() => setRevealing(true)}>
-        Reveal password / recovery secret
+      <button
+        aria-label="Reveal password or recovery secret"
+        className="dns-address-reveal-button"
+        title="Reveal password or recovery secret"
+        type="button"
+        onClick={() => setRevealing(true)}
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M2.25 12s3.5-6.5 9.75-6.5 9.75 6.5 9.75 6.5-3.5 6.5-9.75 6.5S2.25 12 2.25 12Z" />
+          <circle cx="12" cy="12" r="2.75" />
+        </svg>
       </button>
     );
   }
