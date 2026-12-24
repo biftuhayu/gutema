@@ -54,8 +54,16 @@ export function TravelDistanceByYear({ places }: { places: VisitedPlace[] }) {
   );
   const recentYears = getRecentTravelDistanceYears(travelSummary)
     .sort((yearA, yearB) => yearB.visits - yearA.visits || yearA.year - yearB.year);
+  const yearsByVisits = [...recentYears]
+    .sort((yearA, yearB) => yearB.visits - yearA.visits || yearB.distance - yearA.distance || yearB.year - yearA.year);
+  const yearsByDistance = [...recentYears]
+    .sort((yearA, yearB) => yearB.distance - yearA.distance || yearB.visits - yearA.visits || yearB.year - yearA.year);
+  const maxVisits = Math.max(1, ...yearsByVisits.map(({ visits }) => visits));
+  const maxDistance = Math.max(1, ...yearsByDistance.map(({ distance }) => distance));
 
-  const maxDistance = Math.max(1, ...recentYears.map(({ distance }) => distance));
+  const rankLabel = (rankIndex: number) => (
+    `${rankIndex + 1}${rankIndex === 0 ? 'st' : rankIndex === 1 ? 'nd' : rankIndex === 2 ? 'rd' : 'th'}`
+  );
 
   return (
     <article className="tour-overview-chart-card tour-overview-distance-card" data-expandable-graph>
@@ -84,38 +92,73 @@ export function TravelDistanceByYear({ places }: { places: VisitedPlace[] }) {
         <p className="empty">No dated, coordinate-mapped visits fall within the saved residence year ranges.</p>
       ) : (
         <>
-          <div className="tour-overview-comparison" aria-label="Annual travel distance by year">
-            {recentYears.map(({ year, distance, visits }, rankIndex) => (
-              <a
-                className="tour-overview-comparison-row tour-overview-distance-link"
-                href={`#visited-place-year-${year}`}
-                aria-label={`Show ${visits} visits ending in ${year} in the visited places table`}
-                key={year}
-              >
-                <div className="tour-overview-distance-row-heading">
-                  <span className="tour-overview-distance-rank">
-                    {rankIndex + 1}
-                    {rankIndex === 0 ? 'st' : rankIndex === 1 ? 'nd' : rankIndex === 2 ? 'rd' : 'th'}
-                  </span>
-                  <div className="tour-overview-distance-visits">
-                    <strong>{visits}</strong>
-                    <span>{visits === 1 ? 'visit' : 'visits'}</span>
-                  </div>
-                  <div className="tour-overview-distance-meta">
-                    <span>{year}</span>
-                    <strong>{formatKilometers(distance)} km</strong>
-                  </div>
-                </div>
-                <div className="tour-overview-track">
-                  <span
-                    style={{
-                      width: `${(distance / maxDistance) * 100}%`,
-                      backgroundColor: 'var(--chart-category-4)',
-                    }}
-                  />
-                </div>
-              </a>
-            ))}
+          <div className="tour-overview-distance-groups">
+            <section className="tour-overview-distance-group" aria-label="Years ranked by visits">
+              <h4>By visits</h4>
+              <div className="tour-overview-comparison">
+                {yearsByVisits.map(({ year, distance, visits }, rankIndex) => (
+                  <a
+                    className="tour-overview-comparison-row tour-overview-distance-link"
+                    href={`#visited-place-year-${year}`}
+                    aria-label={`Show ${visits} visits ending in ${year} in the visited places table`}
+                    key={year}
+                  >
+                    <div className="tour-overview-distance-row-heading">
+                      <span className="tour-overview-distance-rank">{rankLabel(rankIndex)}</span>
+                      <div className="tour-overview-distance-visits">
+                        <strong>{visits}</strong>
+                        <span>{visits === 1 ? 'visit' : 'visits'}</span>
+                      </div>
+                      <div className="tour-overview-distance-meta">
+                        <span>{year}</span>
+                        <strong>{formatKilometers(distance)} km</strong>
+                      </div>
+                    </div>
+                    <div className="tour-overview-track">
+                      <span
+                        style={{
+                          width: `${(visits / maxVisits) * 100}%`,
+                          backgroundColor: 'var(--chart-category-4)',
+                        }}
+                      />
+                    </div>
+                  </a>
+                ))}
+              </div>
+            </section>
+            <section className="tour-overview-distance-group" aria-label="Years ranked by distance">
+              <h4>By km</h4>
+              <div className="tour-overview-comparison">
+                {yearsByDistance.map(({ year, distance, visits }, rankIndex) => (
+                  <a
+                    className="tour-overview-comparison-row tour-overview-distance-link"
+                    href={`#visited-place-year-${year}`}
+                    aria-label={`Show ${visits} visits ending in ${year} in the visited places table`}
+                    key={year}
+                  >
+                    <div className="tour-overview-distance-row-heading">
+                      <span className="tour-overview-distance-rank">{rankLabel(rankIndex)}</span>
+                      <div className="tour-overview-distance-visits">
+                        <strong>{visits}</strong>
+                        <span>{visits === 1 ? 'visit' : 'visits'}</span>
+                      </div>
+                      <div className="tour-overview-distance-meta">
+                        <span>{year}</span>
+                        <strong>{formatKilometers(distance)} km</strong>
+                      </div>
+                    </div>
+                    <div className="tour-overview-track">
+                      <span
+                        style={{
+                          width: `${(distance / maxDistance) * 100}%`,
+                          backgroundColor: 'var(--chart-category-2)',
+                        }}
+                      />
+                    </div>
+                  </a>
+                ))}
+              </div>
+            </section>
           </div>
           {(travelSummary.withoutEndDate > 0
             || travelSummary.withoutCoordinates > 0
