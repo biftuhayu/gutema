@@ -2813,7 +2813,8 @@ textarea { min-height: 7rem; resize: vertical; }
 .tour-overview-distance-card { font-family: Georgia, "Times New Roman", serif; background: var(--visited-paper, var(--surface)); border-color: color-mix(in srgb, var(--ink) 28%, var(--line)); border-radius: .25rem; box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 10%, transparent); }
 .tour-overview-distance-card .graph-card-heading { padding-bottom: .55rem; border-bottom: 1px double color-mix(in srgb, var(--ink) 55%, var(--line)); }
 .tour-overview-distance-card .graph-card-heading h3 { font-family: Georgia, "Times New Roman", serif; font-size: 1.35rem; }
-.tour-overview-distance-card .tour-overview-comparison-row { padding: .15rem 0 .55rem; border-bottom: 1px solid color-mix(in srgb, var(--ink) 18%, var(--line)); }
+.tour-overview-distance-card .tour-overview-comparison { gap: .25rem .8rem; }
+.tour-overview-distance-card .tour-overview-comparison-row { gap: .2rem; padding: .05rem 0 .25rem; border-bottom: 1px solid color-mix(in srgb, var(--ink) 18%, var(--line)); }
 .tour-overview-distance-card .tour-overview-track { height: .28rem; border-radius: 0; background: color-mix(in srgb, var(--ink) 12%, var(--surface)); }
 .tour-overview-distance-card .tour-overview-track > span { border-radius: 0; }
 .tour-overview-place-frequency-list { display: grid; max-height: min(32rem, 60vh); gap: .8rem; overflow-y: auto; align-content: start; padding-right: .25rem; }
@@ -2830,7 +2831,7 @@ textarea { min-height: 7rem; resize: vertical; }
 .tour-overview-distance-row-heading { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: end; gap: .65rem 1rem; }
 .tour-overview-distance-rank { align-self: center; color: var(--muted); font-family: Georgia, "Times New Roman", serif; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 .tour-overview-distance-visits { display: flex; align-items: baseline; gap: .35rem; }
-.tour-overview-distance-visits strong { font-family: Georgia, "Times New Roman", serif; font-size: 2.35rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.tour-overview-distance-visits strong { font-family: Georgia, "Times New Roman", serif; font-size: 1.9rem; line-height: 1; font-variant-numeric: tabular-nums; }
 .tour-overview-distance-visits span { color: var(--muted); font-size: .82rem; }
 .tour-overview-distance-meta { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; font-size: .82rem; }
 .tour-overview-distance-meta strong { font-variant-numeric: tabular-nums; }
