@@ -9,7 +9,7 @@ export type AnnualTravelDistance = {
 
 export type TravelDistanceSummary = {
   years: AnnualTravelDistance[];
-  withoutStartDate: number;
+  withoutEndDate: number;
   withoutCoordinates: number;
   withoutResidencePeriod: number;
 };
@@ -58,6 +58,10 @@ export function getVisitYear(date: string | null) {
   return year ? Number(year) : null;
 }
 
+export function getVisitEndYear(place: VisitedPlace) {
+  return getVisitYear(place.endDate);
+}
+
 function distanceInKilometers(
   start: { latitude: number; longitude: number },
   destination: { latitude: number; longitude: number },
@@ -86,50 +90,49 @@ export function calculateTravelDistanceByYear(
 ): TravelDistanceSummary {
   const byYear = new Map<number, { distance: number; visits: number }>();
   const yearsWithSavedDistance = new Set<number>();
-  let withoutStartDate = 0;
+  let withoutEndDate = 0;
   let withoutCoordinates = 0;
   let withoutResidencePeriod = 0;
 
   places.forEach((place) => {
-    const year = getVisitYear(place.startDate);
+    const year = getVisitEndYear(place);
     if (year === null) {
-      withoutStartDate += 1;
+      withoutEndDate += 1;
       return;
     }
 
-    const residence = getResidenceForYear(year, residences);
     const coordinates = getVisitedPlaceCoordinates(place);
-    if (residence?.tripDistancePerYearKm == null && coordinates.length === 0) {
-      withoutCoordinates += 1;
-      return;
-    }
+    const summary = byYear.get(year) ?? { distance: 0, visits: 0 };
+    summary.visits += coordinates.length > 0 ? coordinates.length : 1;
+    byYear.set(year, summary);
+
+    const residence = getResidenceForYear(year, residences);
     if (!residence) {
       withoutResidencePeriod += 1;
       return;
     }
-
-    const summary = byYear.get(year) ?? { distance: 0, visits: 0 };
-    if (residence.tripDistancePerYearKm !== null) {
-      if (!yearsWithSavedDistance.has(year)) {
-        summary.distance += residence.tripDistancePerYearKm;
-        yearsWithSavedDistance.add(year);
-      }
-    } else if (coordinates.length > 0) {
+    if (residence.tripDistancePerYearKm == null && coordinates.length === 0) {
+      withoutCoordinates += 1;
+      return;
+    }
+    if (coordinates.length > 0) {
       let previousCoordinate: { latitude: number; longitude: number } = residence;
       coordinates.forEach((coordinate) => {
         summary.distance += distanceInKilometers(previousCoordinate, coordinate);
         previousCoordinate = coordinate;
       });
+    } else if (residence.tripDistancePerYearKm !== null
+      && !yearsWithSavedDistance.has(year)) {
+      summary.distance += residence.tripDistancePerYearKm;
+      yearsWithSavedDistance.add(year);
     }
-    summary.visits += 1;
-    byYear.set(year, summary);
   });
 
   return {
     years: [...byYear.entries()]
       .sort(([yearA], [yearB]) => yearA - yearB)
       .map(([year, summary]) => ({ year, ...summary })),
-    withoutStartDate,
+    withoutEndDate,
     withoutCoordinates,
     withoutResidencePeriod,
   };

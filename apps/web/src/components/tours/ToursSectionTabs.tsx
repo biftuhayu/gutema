@@ -19,7 +19,8 @@ function getToursTab(hash: string): ToursTab {
   if (section === 'visited') return 'visited';
   if (section === 'my-footprint') return 'my-footprint';
   if (section === 'visited-places' || section.startsWith('visited-place-')) return 'visited-places';
-  return 'tour-analytics';
+  if (section === 'tour-analytics') return 'tour-analytics';
+  return 'tour-overview';
 }
 
 export function ToursSectionTabs({
@@ -35,7 +36,7 @@ export function ToursSectionTabs({
   visitedPlaces: ReactNode;
   footprint: ReactNode;
 }) {
-  const [activeTab, setActiveTab] = useState<ToursTab>('tour-analytics');
+  const [activeTab, setActiveTab] = useState<ToursTab>('tour-overview');
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const panels: Record<ToursTab, ReactNode> = {
     'tour-analytics': overview,

@@ -28,7 +28,7 @@ import {
   parseResidencePeriods,
   type ResidencePeriod,
 } from '@/lib/residenceCoordinates';
-import { getVisitYear, getVisitedPlaceCoordinates } from '@/lib/travelDistance';
+import { getVisitEndYear, getVisitYear, getVisitedPlaceCoordinates } from '@/lib/travelDistance';
 
 const transportMethods: { value: VisitedPlaceTransportMethod; label: string }[] = [
   { value: 'foot', label: 'Foot' },
@@ -856,7 +856,7 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
   }, []);
 
   const getConnectedResidenceNames = (place: VisitedPlace) => {
-    const year = getVisitYear(place.startDate);
+    const year = getVisitEndYear(place);
     const automaticResidence = year === null ? null : getResidenceForYear(year, residences);
     return [...new Set([
       ...(automaticResidence ? [automaticResidence.placeName] : []),
@@ -904,9 +904,9 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
 
   const exportRows = places.map((place) => {
     const coordinates = getVisitedPlaceCoordinates(place);
-    const overnightStops = coordinates.flatMap((coordinate, index) => (
+    const overnightStops = coordinates.flatMap((coordinate) => (
       coordinate.stayedOvernight
-        ? [coordinate.name?.trim() || (index === 0 ? place.name : `Stop ${index + 1}`)]
+        ? [coordinate.name?.trim() || place.name]
         : []
     ));
     return [
@@ -917,8 +917,8 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
       place.location ?? '',
       formatVisitedDate(place.startDate) ?? '',
       formatVisitedDate(place.endDate) ?? '',
-      coordinates.map((coordinate, index) => (
-        `${coordinate.name?.trim() || (index === 0 ? place.name : `Stop ${index + 1}`)} (${coordinate.latitude.toFixed(6)}, ${coordinate.longitude.toFixed(6)})${coordinate.transportMethods?.length ? ` - ${formatTransportMethods(coordinate.transportMethods, coordinate.transportMethodCounts)}` : ''}`
+      coordinates.map((coordinate) => (
+        `${coordinate.name?.trim() || place.name} (${coordinate.latitude.toFixed(6)}, ${coordinate.longitude.toFixed(6)})${coordinate.transportMethods?.length ? ` - ${formatTransportMethods(coordinate.transportMethods, coordinate.transportMethodCounts)}` : ''}`
       )).join('; '),
       formatTransportMethods(place.transportMethods, place.transportMethodCounts),
       place.description ?? '',
@@ -927,7 +927,7 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
   });
   const firstPlaceByYear = new Map<number, number>();
   places.forEach((place) => {
-    const year = getVisitYear(place.startDate);
+    const year = getVisitEndYear(place);
     if (year !== null && !firstPlaceByYear.has(year)) {
       firstPlaceByYear.set(year, place.id);
     }
@@ -1009,7 +1009,7 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
               {places.map((place) => {
                 const connectedResidenceNames = getConnectedResidenceNames(place);
                 const coordinates = getVisitedPlaceCoordinates(place);
-                const year = getVisitYear(place.startDate);
+                const year = getVisitEndYear(place);
                 const yearAnchorId = year !== null && firstPlaceByYear.get(year) === place.id
                   ? `visited-place-year-${year}`
                   : undefined;
@@ -1063,12 +1063,12 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
                                       </span>
                                     )}
                                     <span className="visited-place-coordinate-details">
-                                      <strong>{coordinate.name?.trim() || (index === 0 ? place.name : `Stop ${index + 1}`)}</strong>
+                                      <strong>{coordinate.name?.trim() || place.name}</strong>
                                       <span>{coordinate.latitude.toFixed(6)}, {coordinate.longitude.toFixed(6)}</span>
                                     </span>
                                     {role === 'admin' && coordinates.length > 1 && (
                                       <CoordinateMoveActions
-                                        coordinateName={coordinate.name?.trim() || (index === 0 ? place.name : `Stop ${index + 1}`)}
+                                        coordinateName={coordinate.name?.trim() || place.name}
                                         coordinateIndex={index}
                                         coordinateCount={coordinates.length}
                                         pending={reorderingPlaceId !== null}

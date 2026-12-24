@@ -3,7 +3,11 @@ import type { Tour, VisitedPlace, VisitedPlaceTransportMethod } from '@app/types
 import { TravelDistanceByYear } from '@/components/tours/TravelDistanceByYear';
 import { DistanceByYearVisitCount } from '@/components/tours/DistanceByYearVisitCount';
 import { TransportMethodIcon } from '@/components/tours/TransportMethodIcon';
-import { countOvernightVisitedCoordinates, getVisitedPlaceCoordinates } from '@/lib/travelDistance';
+import {
+  countOvernightVisitedCoordinates,
+  getVisitEndYear,
+  getVisitedPlaceCoordinates,
+} from '@/lib/travelDistance';
 
 const chartSize = { width: 640, height: 250, left: 36, right: 12, top: 16, bottom: 34 };
 const transportMethodCategories: { method: VisitedPlaceTransportMethod; label: string; color: string }[] = [
@@ -99,7 +103,13 @@ export function ToursOverviewDashboard({
   const visitFrequencyByDestination = new Map<string, { name: string; count: number }>();
   const visitDestinations = [
     ...visitedTours.map((tour) => tour.destination),
-    ...visitedPlaces.map((place) => place.name),
+    ...visitedPlaces.flatMap((place) => [
+      place.name,
+      ...getVisitedPlaceCoordinates(place)
+        .map((coordinate) => coordinate.name?.trim())
+        .filter((name): name is string => typeof name === 'string' && name.length > 0)
+        .filter((name) => name.toLowerCase() !== place.name.trim().toLowerCase()),
+    ]),
   ];
   visitDestinations.forEach((destination) => {
     const name = destination.trim();
@@ -127,7 +137,7 @@ export function ToursOverviewDashboard({
     activityByYear.set(year, activity);
   };
   tours.forEach((tour) => addActivity(getYear(tour.startDate), 'trips'));
-  visitedPlaces.forEach((place) => addActivity(getYear(place.startDate), 'places'));
+  visitedPlaces.forEach((place) => addActivity(getVisitEndYear(place), 'places'));
   const yearlyActivity = [...activityByYear.entries()]
     .sort(([yearA], [yearB]) => yearA - yearB)
     .slice(-8)
@@ -267,7 +277,7 @@ export function ToursOverviewDashboard({
             <div>
               <p className="eyebrow">DESTINATION FREQUENCY</p>
               <h3>Visits by destination</h3>
-              <p className="section-copy">Completed tour destinations and visited-place names, grouped by matching name.</p>
+              <p className="section-copy">Completed tour destinations and visited-place/coordinate names, grouped by matching name.</p>
             </div>
             <GraphExpandButton viewName="destination visit frequency" />
           </header>

@@ -2728,10 +2728,14 @@ CREATE TABLE `visited_places` (
   `location` varchar(255) DEFAULT NULL,
   `latitude` decimal(10,7) DEFAULT NULL,
   `longitude` decimal(10,7) DEFAULT NULL,
+  `coordinates` longtext DEFAULT NULL,
+  `stayedOvernight` tinyint(1) NOT NULL DEFAULT 0,
   `description` text DEFAULT NULL,
   `startDate` date DEFAULT NULL,
   `endDate` date DEFAULT NULL,
-  `transportMethod` varchar(16) DEFAULT NULL
+  `transportMethod` longtext DEFAULT NULL,
+  `transportMethodCounts` longtext DEFAULT NULL,
+  `connectedResidenceNames` longtext DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --

@@ -63,7 +63,7 @@ export function TravelDistanceByYear({ places }: { places: VisitedPlace[] }) {
         <div>
           <p className="eyebrow">DISTANCE BY YEAR</p>
           <h3>Travel from residence</h3>
-          <p className="section-copy">Saved annual trip distance, with straight-line estimates when none is set, by visit start year (latest 8 active years).</p>
+          <p className="section-copy">Saved annual trip distance, with straight-line estimates when none is set, by visit end year (latest 8 active years).</p>
         </div>
         {recentYears.length > 0 && (
           <GraphExpandButton viewName="yearly travel distance" />
@@ -85,16 +85,26 @@ export function TravelDistanceByYear({ places }: { places: VisitedPlace[] }) {
       ) : (
         <>
           <div className="tour-overview-comparison" aria-label="Annual travel distance by year">
-            {recentYears.map(({ year, distance, visits }) => (
+            {recentYears.map(({ year, distance, visits }, rankIndex) => (
               <a
                 className="tour-overview-comparison-row tour-overview-distance-link"
                 href={`#visited-place-year-${year}`}
-                aria-label={`Show ${visits} visits from ${year} in the visited places table`}
+                aria-label={`Show ${visits} visits ending in ${year} in the visited places table`}
                 key={year}
               >
-                <div className="tour-overview-row-heading">
-                  <span>{year}</span>
-                  <strong>{formatKilometers(distance)} km · {visits} {visits === 1 ? 'visit' : 'visits'}</strong>
+                <div className="tour-overview-distance-row-heading">
+                  <span className="tour-overview-distance-rank">
+                    {rankIndex + 1}
+                    {rankIndex === 0 ? 'st' : rankIndex === 1 ? 'nd' : rankIndex === 2 ? 'rd' : 'th'}
+                  </span>
+                  <div className="tour-overview-distance-visits">
+                    <strong>{visits}</strong>
+                    <span>{visits === 1 ? 'visit' : 'visits'}</span>
+                  </div>
+                  <div className="tour-overview-distance-meta">
+                    <span>{year}</span>
+                    <strong>{formatKilometers(distance)} km</strong>
+                  </div>
                 </div>
                 <div className="tour-overview-track">
                   <span
@@ -107,11 +117,11 @@ export function TravelDistanceByYear({ places }: { places: VisitedPlace[] }) {
               </a>
             ))}
           </div>
-          {(travelSummary.withoutStartDate > 0
+          {(travelSummary.withoutEndDate > 0
             || travelSummary.withoutCoordinates > 0
             || travelSummary.withoutResidencePeriod > 0) && (
             <p className="meta">
-              Excludes {travelSummary.withoutStartDate} visits without a start date,{' '}
+              Excludes {travelSummary.withoutEndDate} visits without an end date,{' '}
               {travelSummary.withoutCoordinates} dated visits without coordinates or a saved annual distance, and{' '}
               {travelSummary.withoutResidencePeriod} visits outside saved residence years.
             </p>

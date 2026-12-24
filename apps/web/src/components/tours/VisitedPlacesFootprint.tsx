@@ -10,7 +10,7 @@ import {
   parseResidencePeriods,
   type ResidencePeriod,
 } from '@/lib/residenceCoordinates';
-import { getVisitYear, getVisitedPlaceCoordinates } from '@/lib/travelDistance';
+import { getVisitEndYear, getVisitedPlaceCoordinates } from '@/lib/travelDistance';
 import 'leaflet/dist/leaflet.css';
 
 function googleMapsSearchUrl(latitude: number, longitude: number) {
@@ -38,7 +38,7 @@ export function VisitedPlacesFootprint({
   const hasMapPoints = placesWithCoordinates.length > 0 || residences.length > 0;
   const residenceTripCoordinatePairs = useMemo(() => (
     placesWithCoordinates.flatMap(({ place, coordinates }) => {
-      const year = getVisitYear(place.startDate);
+      const year = getVisitEndYear(place);
       const automaticResidence = year === null ? null : getResidenceForYear(year, residences);
       const manualResidenceNames = new Set(place.connectedResidenceNames ?? []);
 
