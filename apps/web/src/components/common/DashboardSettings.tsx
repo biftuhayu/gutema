@@ -8,6 +8,7 @@ import { LogManagementTabs } from "./LogManagementTabs";
 import { NavigationIcon } from "./NavigationIcon";
 import { ResidenceCoordinatesSettings } from "./ResidenceCoordinatesSettings";
 import { OvernightStayLabelSetting } from "./OvernightStayLabelSetting";
+import { FinanceQuoteSettings } from "./FinanceQuoteSettings";
 import {
   isBodyFontFamily,
   isFontFamily,
@@ -89,6 +90,7 @@ export function DashboardSettings({
           </h2>
           <ResidenceCoordinatesSettings />
           <OvernightStayLabelSetting />
+          <FinanceQuoteSettings />
           <div className="settings-preference-card">
             <label htmlFor="theme-preference">
               Theme

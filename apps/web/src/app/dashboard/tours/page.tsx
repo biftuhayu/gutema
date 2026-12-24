@@ -158,10 +158,10 @@ export default async function ToursPage() {
   const overviewExportMenu = (
     <DataExportMenu
       className="tours-page-export"
-      title="Active and planned tours"
+      title="Trip"
       sections={[
         {
-          title: 'Active and planned tours',
+          title: 'Trip',
           columns: tourExportColumns,
           rows: exportTourRows(overviewTours),
         },

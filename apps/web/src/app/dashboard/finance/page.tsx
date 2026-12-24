@@ -33,6 +33,7 @@ import { SavingsAccountLogoPicker } from "@/components/savings/SavingsAccountLog
 import { SavingsTabs } from "@/components/savings/SavingsTabs";
 import { SavingsGoalSelector } from "@/components/savings/SavingsGoalSelector";
 import { SocialActivitiesSection } from "@/components/tours/SocialActivitiesSection";
+import { FinanceQuoteCard } from "@/components/finance/FinanceQuoteCard";
 import { api, getMe, money } from "@/lib/api";
 import type {
   Debt,
@@ -579,9 +580,6 @@ export default async function FinancePage({
   const incomeCategoryDonut = `conic-gradient(${incomeCategorySlices
     .map(({ color, start, end }) => `${color} ${start}% ${end}%`)
     .join(", ")})`;
-  const savingsAccountNames = new Map(
-    savingsGoals.map((goal) => [goal.id, goal.bankName || goal.name]),
-  );
   const financeExportSections = [
     {
       title: "Financial overview",
@@ -589,185 +587,10 @@ export default async function FinancePage({
       rows: [
         [`Income in ${selectedMonth}`, monthIncome],
         [`Expenses in ${selectedMonth}`, monthTotal],
-        [`Savings in ${selectedMonth}`, monthSavings],
+        ["Monthly savings", monthSavings],
         ["Available balance", availableBalance],
-        [`Expenses on ${selectedDate}`, dayTotal],
+        [`Spent today (${selectedDate})`, spentToday],
       ],
-    },
-    {
-      title: "Daily expenses",
-      columns: [
-        "Date",
-        "Category",
-        "Amount",
-        "Description",
-        "Tour",
-        "Recorded by",
-      ],
-      rows: dailyExpenses.map((expense) => [
-        expense.date,
-        expense.category,
-        expense.amount,
-        expense.description,
-        expense.tour?.name,
-        expense.createdBy,
-      ]),
-    },
-    {
-      title: "Monthly expenses",
-      columns: [
-        "Date",
-        "Category",
-        "Amount",
-        "Description",
-        "Tour",
-        "Recorded by",
-      ],
-      rows: monthlyExpenses.map((expense) => [
-        expense.date,
-        expense.category,
-        expense.amount,
-        expense.description,
-        expense.tour?.name,
-        expense.createdBy,
-      ]),
-    },
-    {
-      title: "Income transactions",
-      columns: [
-        "Date",
-        "Category",
-        "Amount",
-        "Description",
-        "Tour",
-        "Recorded by",
-      ],
-      rows: incomes.map((income) => [
-        income.date,
-        income.category,
-        income.amount,
-        income.description,
-        income.tour?.name,
-        income.createdBy,
-      ]),
-    },
-    {
-      title: "Income by category",
-      columns: ["Category", "Total"],
-      rows: summary.incomeByCategory.map(({ category, total }) => [
-        category,
-        total,
-      ]),
-    },
-    {
-      title: "Monthly cash flow",
-      columns: ["Month", "Income", "Expenses", "Balance"],
-      rows: summary.monthly.map(({ month, income, expense }) => [
-        month,
-        income,
-        expense,
-        income - expense,
-      ]),
-    },
-    {
-      title: "Savings accounts",
-      columns: [
-        "Account",
-        "Bank",
-        "Account number",
-        "Status",
-        "Balance",
-        "Target",
-        "Target date",
-        "Description",
-        "Created by",
-      ],
-      rows: savingsGoals.map((goal) => [
-        goal.name,
-        goal.bankName,
-        goal.accountNumber,
-        goal.accountStatus,
-        goal.currentAmount,
-        goal.targetAmount,
-        goal.targetDate,
-        goal.description,
-        goal.createdBy,
-      ]),
-    },
-    {
-      title: "Savings contributions",
-      columns: ["Account", "Month", "Date precision", "Amount"],
-      rows: savingsContributions.map((contribution) => [
-        savingsAccountNames.get(contribution.accountId) ??
-          `Account ${contribution.accountId}`,
-        contribution.month,
-        contribution.datePrecision,
-        contribution.amount,
-      ]),
-    },
-    {
-      title: "Other savings",
-      columns: [
-        "Name",
-        "Amount",
-        "Special contribution",
-        "Total",
-        "Date",
-        "Date precision",
-        "Description",
-        "Created by",
-      ],
-      rows: otherSavings.map((saving) => [
-        saving.name,
-        saving.amount,
-        saving.specialContributionAmount ?? 0,
-        Number(saving.amount) +
-          Number(saving.specialContributionAmount ?? 0),
-        saving.date,
-        saving.datePrecision,
-        saving.description,
-        saving.createdBy,
-      ]),
-    },
-    {
-      title: "Debts",
-      columns: [
-        "Direction",
-        "Title",
-        "Counterparty",
-        "Principal",
-        "Balance",
-        "Interest rate",
-        "Start date",
-        "Due date",
-        "Description",
-        "Created by",
-      ],
-      rows: debts.map((debt) => [
-        debt.direction,
-        debt.title,
-        debt.counterparty,
-        debt.principalAmount,
-        debt.balance,
-        debt.annualInterestRate,
-        debt.startDate,
-        debt.dueDate,
-        debt.description,
-        debt.createdBy,
-      ]),
-    },
-    {
-      title: "Debt payments",
-      columns: ["Debt", "Date", "Amount", "Note", "Recorded by"],
-      rows: debts.flatMap((debt) =>
-        debt.payments.map((payment) => [
-          debt.title,
-          payment.date,
-          payment.amount,
-          payment.note,
-          payment.createdBy,
-        ]),
-      ),
     },
   ];
 
@@ -791,6 +614,14 @@ export default async function FinancePage({
               className="finance-page-export"
               title="Finance"
               sections={financeExportSections}
+              layout="cards"
+              cardStyles={[
+                { accent: "#16834f", tint: "#eef7f2" },
+                { accent: "#bb3d33", tint: "#fbefee" },
+                { accent: "#202435", tint: "#f2f3f7" },
+                { accent: "#16834f", tint: "#eef7f2" },
+                { accent: "#b7791f", tint: "#faf5ea" },
+              ]}
             />
             <span className="date-chip">{dateLabel(today)}</span>
           </div>
@@ -842,6 +673,7 @@ export default async function FinancePage({
             </span>
           </div>
         </section>
+        <FinanceQuoteCard />
           </div>
 
           <div data-finance-section="expense">
@@ -1187,7 +1019,7 @@ export default async function FinancePage({
           >
             <div className="expense-category-heading">
               <div>
-                <p className="eyebrow">MONTHLY ACTIVITY · FREQUENCY</p>
+                <p className="eyebrow">WHERE HAVE I BEEN THIS MONTH</p>
                 <h3 id="today-at-analysis-title">Today at analysis</h3>
                 <p className="section-copy">
                   Frequency by registered day in {monthLabel}. Spending

@@ -11,6 +11,11 @@ export type ExportSection = {
 };
 
 type ExportFormat = 'csv' | 'excel' | 'pdf';
+export type ExportLayout = 'table' | 'cards';
+export type ExportCardStyle = {
+  accent: string;
+  tint: string;
+};
 
 function safeText(value: ExportCell) {
   if (typeof value !== 'string') return value == null ? '' : String(value);
@@ -18,8 +23,18 @@ function safeText(value: ExportCell) {
   return /^[\s]*[=+\-@]/.test(text) ? `'${text}` : text;
 }
 
+function formattedNumberText(value: ExportCell) {
+  if (typeof value !== 'number' && typeof value !== 'string') return safeText(value);
+  const text = safeText(value).trim();
+  if (!/^[-+]?(?:\d+\.?\d*|\.\d+)$/.test(text)) return text;
+  const number = Number(text);
+  return Number.isFinite(number)
+    ? number.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    : text;
+}
+
 function csvCell(value: ExportCell) {
-  return `"${safeText(value).replaceAll('"', '""')}"`;
+  return `"${formattedNumberText(value).replaceAll('"', '""')}"`;
 }
 
 function safeFileName(value: string) {
@@ -29,6 +44,18 @@ function safeFileName(value: string) {
     .replace(/^-+|-+$/g, '')
     .toLowerCase();
   return name || 'dashboard-export';
+}
+
+function hexToRgb(value: string): [number, number, number] {
+  const hex = value.replace('#', '');
+  const normalized = hex.length === 3
+    ? hex.split('').map((part) => `${part}${part}`).join('')
+    : hex;
+  return [
+    Number.parseInt(normalized.slice(0, 2), 16),
+    Number.parseInt(normalized.slice(2, 4), 16),
+    Number.parseInt(normalized.slice(4, 6), 16),
+  ];
 }
 
 function downloadFile(blob: Blob, filename: string) {
@@ -54,7 +81,12 @@ function downloadCsv(title: string, sections: ExportSection[]) {
   );
 }
 
-async function downloadExcel(title: string, sections: ExportSection[]) {
+async function downloadExcel(
+  title: string,
+  sections: ExportSection[],
+  layout: ExportLayout,
+  cardStyles: ExportCardStyle[],
+) {
   const ExcelJS = await import('exceljs');
   const workbook = new ExcelJS.Workbook();
   workbook.creator = 'Gutema Dashboard';
@@ -73,6 +105,39 @@ async function downloadExcel(title: string, sections: ExportSection[]) {
     usedNames.add(name.toLowerCase());
 
     const sheet = workbook.addWorksheet(name);
+    if (layout === 'cards') {
+      sheet.columns = Array.from({ length: 8 }, () => ({ width: 12 }));
+      sheet.addRow([title]);
+      sheet.getRow(1).font = { bold: true, size: 16, color: { argb: 'FF202435' } };
+      sheet.mergeCells(1, 1, 1, 8);
+      sheet.addRow([`Generated: ${new Date().toLocaleString()}`]);
+      sheet.mergeCells(2, 1, 2, 8);
+
+      for (let index = 0; index < section.rows.length; index += 1) {
+        const row = section.rows[index];
+        const cardStyle = cardStyles[index];
+        const cardIndex = index % 4;
+        const cardRow = 4 + Math.floor(index / 4) * 5;
+        const startColumn = cardIndex * 2 + 1;
+        const endColumn = startColumn + 1;
+        sheet.mergeCells(cardRow, startColumn, cardRow + 2, endColumn);
+        const cardCell = sheet.getCell(cardRow, startColumn);
+        cardCell.value = `${cardStyle ? '● ' : ''}${safeText(row[0])}\n\n${formattedNumberText(row[1])}`;
+        cardCell.alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
+        cardCell.font = { size: 12, bold: true, color: { argb: 'FF202435' } };
+        cardCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: cardStyle ? `FF${cardStyle.tint.replace('#', '')}` : 'FFF7F8FA' } };
+        cardCell.border = {
+          top: { style: 'medium', color: { argb: cardStyle ? `FF${cardStyle.accent.replace('#', '')}` : 'FF98A2B3' } },
+          left: { style: 'thin', color: { argb: 'FF98A2B3' } },
+          bottom: { style: 'medium', color: { argb: cardStyle ? `FF${cardStyle.accent.replace('#', '')}` : 'FF98A2B3' } },
+          right: { style: 'thin', color: { argb: 'FF98A2B3' } },
+        };
+        sheet.getRow(cardRow).height = 22;
+        sheet.getRow(cardRow + 1).height = 22;
+        sheet.getRow(cardRow + 2).height = 22;
+      }
+      continue;
+    }
     sheet.addRow([title]);
     sheet.getRow(1).font = { bold: true, size: 16, color: { argb: 'FF202435' } };
     sheet.addRow([`Generated: ${new Date().toLocaleString()}`]);
@@ -80,8 +145,31 @@ async function downloadExcel(title: string, sections: ExportSection[]) {
     const header = sheet.getRow(3);
     header.font = { bold: true, color: { argb: 'FFFFFFFF' } };
     header.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF3A6FA5' } };
+    header.eachCell((cell) => {
+      cell.border = {
+        top: { style: 'thin', color: { argb: 'FF9AA4B2' } },
+        left: { style: 'thin', color: { argb: 'FF9AA4B2' } },
+        bottom: { style: 'thin', color: { argb: 'FF9AA4B2' } },
+        right: { style: 'thin', color: { argb: 'FF9AA4B2' } },
+      };
+    });
     for (const row of section.rows) {
-      sheet.addRow(row.map((value) => typeof value === 'string' ? safeText(value) : value ?? ''));
+      const exportRow = sheet.addRow(row.map((value) => typeof value === 'number'
+        ? value
+        : typeof value === 'string' && /^[-+]?(?:\d+\.?\d*|\.\d+)$/.test(value.trim())
+          ? Number(value)
+          : safeText(value)));
+      exportRow.eachCell((cell) => {
+        cell.border = {
+          top: { style: 'thin', color: { argb: 'FFD7DCE4' } },
+          left: { style: 'thin', color: { argb: 'FFD7DCE4' } },
+          bottom: { style: 'thin', color: { argb: 'FFD7DCE4' } },
+          right: { style: 'thin', color: { argb: 'FFD7DCE4' } },
+        };
+        if (typeof cell.value === 'number') {
+          cell.numFmt = '#,##0.00';
+        }
+      });
     }
     sheet.views = [{ state: 'frozen', ySplit: 3 }];
     if (section.columns.length > 0) {
@@ -116,7 +204,12 @@ async function downloadExcel(title: string, sections: ExportSection[]) {
   );
 }
 
-async function downloadPdf(title: string, sections: ExportSection[]) {
+async function downloadPdf(
+  title: string,
+  sections: ExportSection[],
+  layout: ExportLayout,
+  cardStyles: ExportCardStyle[],
+) {
   const { jsPDF } = await import('jspdf');
   const columnCount = Math.max(1, ...sections.map((section) => section.columns.length));
   const pdf = new jsPDF({
@@ -158,6 +251,15 @@ async function downloadPdf(title: string, sections: ExportSection[]) {
       pdf.text(Array.isArray(lines) ? lines[0] ?? '' : lines, x + 1.5, y + 1);
       x += widths[index];
     });
+    pdf.setDrawColor(225, 229, 236);
+    x = left;
+    pdf.line(left, y - 4, right, y - 4);
+    pdf.line(left, y + 4, right, y + 4);
+    section.columns.forEach((_, index) => {
+      pdf.line(x, y - 4, x, y + 4);
+      x += widths[index];
+    });
+    pdf.line(right, y - 4, right, y + 4);
     pdf.setTextColor(32, 36, 53);
     pdf.setFont('helvetica', 'normal');
     y += 7;
@@ -165,6 +267,46 @@ async function downloadPdf(title: string, sections: ExportSection[]) {
 
   drawPageHeading();
   for (const section of sections) {
+    if (layout === 'cards') {
+      const cardGap = 5;
+      const cardWidth = (right - left - cardGap * 3) / 4;
+      const cardHeight = 34;
+      section.rows.forEach((row, index) => {
+        const position = index % 4;
+        const cardRow = Math.floor(index / 4);
+        const cardStyle = cardStyles[index];
+        const cardTop = y + cardRow * (cardHeight + cardGap);
+        if (cardTop + cardHeight > pageHeight - 12) {
+          pdf.addPage();
+          drawPageHeading();
+        }
+        const cardLeft = left + position * (cardWidth + cardGap);
+        const cardTopOnPage = cardTop > pageHeight - 12 ? y : cardTop;
+        const tint = cardStyle ? hexToRgb(cardStyle.tint) : [247, 248, 250];
+        const accent = cardStyle ? hexToRgb(cardStyle.accent) : [152, 162, 179];
+        pdf.setFillColor(tint[0], tint[1], tint[2]);
+        pdf.setDrawColor(accent[0], accent[1], accent[2]);
+        pdf.roundedRect(cardLeft, cardTopOnPage, cardWidth, cardHeight, 3, 3, 'FD');
+        pdf.setFillColor(accent[0], accent[1], accent[2]);
+        pdf.rect(cardLeft + 2, cardTopOnPage + 2, cardWidth - 4, 2.2, 'F');
+        pdf.setLineWidth(.55);
+        pdf.line(cardLeft + 4, cardTopOnPage + cardHeight - 4, cardLeft + cardWidth - 4, cardTopOnPage + cardHeight - 4);
+        pdf.setTextColor(32, 36, 53);
+        pdf.setFont('helvetica', 'normal');
+        pdf.setFontSize(columnCount > 6 ? 7 : 8);
+        const labelLines = pdf.splitTextToSize(safeText(row[0]), cardWidth - 8);
+        if (cardStyle) {
+          pdf.setFillColor(accent[0], accent[1], accent[2]);
+          pdf.circle(cardLeft + 5, cardTopOnPage + 7, 1.1, 'F');
+        }
+        pdf.text(Array.isArray(labelLines) ? labelLines : [labelLines], cardLeft + (cardStyle ? 8 : 4), cardTopOnPage + 8, { maxWidth: cardWidth - (cardStyle ? 12 : 8) });
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(12);
+        pdf.text(formattedNumberText(row[1]), cardLeft + 4, cardTopOnPage + 25, { maxWidth: cardWidth - 8 });
+      });
+      y += (Math.ceil(section.rows.length / 4) * (cardHeight + cardGap)) + 8;
+      continue;
+    }
     const weights = section.columns.map((column) => Math.max(8, Math.min(20, column.length)));
     const weightTotal = weights.reduce((sum, weight) => sum + weight, 0) || 1;
     const tableWidth = right - left;
@@ -199,15 +341,20 @@ async function downloadPdf(title: string, sections: ExportSection[]) {
         }
         pdf.setDrawColor(225, 229, 236);
         pdf.line(left, y + rowHeight - 4, right, y + rowHeight - 4);
+        pdf.line(left, y - 4, left, y + rowHeight - 4);
+        pdf.line(right, y - 4, right, y + rowHeight - 4);
         pdf.setFontSize(columnCount > 6 ? 7 : 8);
         let x = left;
         lines.forEach((cellLines, index) => {
-          const cellChunk = cellLines.slice(lineOffset, lineOffset + lineCount);
+          const cellChunk = cellLines.slice(lineOffset, lineOffset + lineCount)
+            .map((line) => formattedNumberText(line));
           if (cellChunk.length > 0) {
             pdf.text(cellChunk, x + 1.5, y, { maxWidth: widths[index] - 3 });
           }
+          pdf.line(x, y - 4, x, y + rowHeight - 4);
           x += widths[index];
         });
+        pdf.line(right, y - 4, right, y + rowHeight - 4);
         y += rowHeight;
         lineOffset += lineCount;
         if (lineOffset < longestCell) {
@@ -234,10 +381,14 @@ export function DataExportMenu({
   title,
   sections,
   className,
+  layout = 'table',
+  cardStyles = [],
 }: {
   title: string;
   sections: ExportSection[];
   className?: string;
+  layout?: ExportLayout;
+  cardStyles?: ExportCardStyle[];
 }) {
   const [exporting, setExporting] = useState<ExportFormat | null>(null);
   const [error, setError] = useState('');
@@ -248,8 +399,8 @@ export function DataExportMenu({
     setError('');
     try {
       if (format === 'csv') downloadCsv(title, sections);
-      if (format === 'excel') await downloadExcel(title, sections);
-      if (format === 'pdf') await downloadPdf(title, sections);
+      if (format === 'excel') await downloadExcel(title, sections, layout, cardStyles);
+      if (format === 'pdf') await downloadPdf(title, sections, layout, cardStyles);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not export this page.');
     } finally {
