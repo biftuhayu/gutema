@@ -394,10 +394,13 @@ async function downloadVisualPdf(title: string, targetSelector: string) {
     useCORS: true,
     onclone: (documentClone) => {
       documentClone.querySelectorAll<HTMLElement>('.data-export').forEach((element) => {
-        element.style.visibility = 'hidden';
+        element.style.setProperty('display', 'none', 'important');
       });
       const clonedTarget = documentClone.querySelector<HTMLElement>(targetSelector);
       if (!clonedTarget) return;
+      const preserveLayoutStyles =
+        targetSelector === '#asset-overview-page' ||
+        targetSelector === '#users-page-panel';
       if (documentClone.documentElement) {
         documentClone.documentElement.style.backgroundColor = '#ffffff';
         documentClone.documentElement.style.color = '#303741';
@@ -414,25 +417,27 @@ async function downloadVisualPdf(title: string, targetSelector: string) {
       const clonedElements = [clonedTarget, ...Array.from(clonedTarget.querySelectorAll<HTMLElement>('*'))];
       const unsupportedColorFunction =
         /(?:^|[^a-z-])(color-mix|color|lab|lch|oklab|oklch|light-dark)\(/i;
-      originalElements.forEach((originalElement, index) => {
-        const clonedElement = clonedElements[index];
-        if (!clonedElement || !('style' in clonedElement)) return;
-        const computed = window.getComputedStyle(originalElement);
-        clonedElement.style.cssText = '';
-        for (let propertyIndex = 0; propertyIndex < computed.length; propertyIndex += 1) {
-          const property = computed[propertyIndex];
-          const value = computed.getPropertyValue(property);
-          if (!property || !value) continue;
-          if (unsupportedColorFunction.test(value)) {
-            if (property.includes('background')) clonedElement.style.setProperty(property, '#ffffff');
-            else if (property.includes('border') || property.includes('outline')) clonedElement.style.setProperty(property, '#d1d5db');
-            else if (property === 'box-shadow') clonedElement.style.setProperty(property, 'none');
-            else if (property.includes('color')) clonedElement.style.setProperty(property, '#303741');
-            continue;
+      if (!preserveLayoutStyles) {
+        originalElements.forEach((originalElement, index) => {
+          const clonedElement = clonedElements[index];
+          if (!clonedElement || !('style' in clonedElement)) return;
+          const computed = window.getComputedStyle(originalElement);
+          clonedElement.style.cssText = '';
+          for (let propertyIndex = 0; propertyIndex < computed.length; propertyIndex += 1) {
+            const property = computed[propertyIndex];
+            const value = computed.getPropertyValue(property);
+            if (!property || !value) continue;
+            if (unsupportedColorFunction.test(value)) {
+              if (property.includes('background')) clonedElement.style.setProperty(property, '#ffffff');
+              else if (property.includes('border') || property.includes('outline')) clonedElement.style.setProperty(property, '#d1d5db');
+              else if (property === 'box-shadow') clonedElement.style.setProperty(property, 'none');
+              else if (property.includes('color')) clonedElement.style.setProperty(property, '#303741');
+              continue;
+            }
+            clonedElement.style.setProperty(property, value);
           }
-          clonedElement.style.setProperty(property, value);
-        }
-      });
+        });
+      }
       documentClone.querySelectorAll<HTMLElement>('*').forEach((element) => {
         if (!element.style?.length) return;
         for (let index = element.style.length - 1; index >= 0; index -= 1) {
@@ -446,7 +451,9 @@ async function downloadVisualPdf(title: string, targetSelector: string) {
           else element.style.removeProperty(property);
         }
       });
-      documentClone.querySelectorAll('style, link[rel="stylesheet"]').forEach((stylesheet) => stylesheet.remove());
+      if (!preserveLayoutStyles) {
+        documentClone.querySelectorAll('style, link[rel="stylesheet"]').forEach((stylesheet) => stylesheet.remove());
+      }
       const cards = clonedTarget.querySelectorAll<HTMLElement>('.stat, .resource-comparison-card');
       cards.forEach((card) => {
         card.style.backgroundColor = '#f5f6f8';
@@ -617,11 +624,14 @@ export function DataExportMenu({
     <div className={`data-export${className ? ` ${className}` : ''}`}>
       <details
         className="data-export-details"
-        onMouseEnter={(event) => {
-          event.currentTarget.open = true;
+        onToggle={(event) => {
+          if (!event.currentTarget.open) return;
+          document.querySelectorAll<HTMLDetailsElement>('details.data-export-details[open]').forEach((details) => {
+            if (details !== event.currentTarget) details.open = false;
+          });
         }}
-        onMouseLeave={(event) => {
-          if (exporting === null) event.currentTarget.open = false;
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') event.currentTarget.open = false;
         }}
       >
         <summary className="btn btn-secondary">

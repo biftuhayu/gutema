@@ -95,7 +95,31 @@ export default async function UsersPage() {
   });
 
   return (
-    <>
+    <div id="users-page-panel" className="users-page-panel">
+      <div className="users-page-panel-heading">
+        <DataExportMenu
+          className="users-panel-export"
+          title="User accounts"
+          visualTarget="#users-page-panel"
+          sections={[
+            {
+              title: "User account summary",
+              columns: ["Metric", "Value"],
+              rows: [
+                ["Total accounts", users.length],
+                ["Admin accounts", roleCount("admin")],
+                ["Operator accounts", roleCount("operator")],
+                ["Active accounts", `${activeCount} of ${users.length}`],
+              ],
+            },
+            {
+              title: "Account activity",
+              columns: ["Account", "Email", "Role", "Access", "Expenses", "Blog posts", "Tours", "Resources", "Total tasks", "Created"],
+              rows: exportRows,
+            },
+          ]}
+        />
+      </div>
       <section
         className="stats users-account-stats"
         aria-label="User account summary"
@@ -128,18 +152,7 @@ export default async function UsersPage() {
           <p className="section-copy">
             Counts are all-time records created by each account.
           </p>
-          <div className="user-activity-table-actions">
-            <DataExportMenu
-              className="users-page-export"
-              title="User activity"
-              sections={[{
-                title: "Account activity",
-                columns: ["Account", "Email", "Role", "Access", "Expenses", "Blog posts", "Tours", "Resources", "Total tasks", "Created"],
-                rows: exportRows,
-              }]}
-            />
-            <GraphExpandButton viewName="account activity table" />
-          </div>
+          <GraphExpandButton viewName="account activity table" />
         </div>
         <table className="user-activity-table">
           <thead>
@@ -189,6 +202,6 @@ export default async function UsersPage() {
           </tbody>
         </table>
       </section>
-    </>
+    </div>
   );
 }

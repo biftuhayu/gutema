@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DataExportMenu } from "@/components/common/DataExportMenu";
 import { GraphExpandButton } from "@/components/common/GraphExpandButton";
 import { NavigationIcon } from "@/components/common/NavigationIcon";
 import { api, money } from "@/lib/api";
@@ -150,7 +151,7 @@ export default async function AssetsPage({
   );
 
   return (
-    <main className="space-y-6">
+    <main id="asset-overview-page" className="space-y-6">
       <header className="asset-overview-intro">
         <span className="asset-overview-icon" aria-hidden="true">
           <NavigationIcon name="asset" />
@@ -162,6 +163,37 @@ export default async function AssetsPage({
             using recorded purchase amounts.
           </p>
         </div>
+        <DataExportMenu
+          className="asset-overview-export"
+          title="Asset overview"
+          visualTarget="#asset-overview-page"
+          sections={[
+            {
+              title: "Asset totals",
+              columns: ["Metric", "Value"],
+              rows: [
+                ["Total assets", totalAssets],
+                ["Savings balance", savingsBalance],
+                ["Inventory purchase value", inventoryValue],
+                [`Saved in ${monthKey}`, savedThisMonth],
+                [`Saved in ${yearKey}`, savedThisYear],
+              ],
+            },
+            {
+              title: "Portfolio mix",
+              columns: ["Category", "Value", "Share"],
+              rows: [
+                ["Savings balance", savingsBalance, `${savingsShare.toFixed(1)}%`],
+                ["Inventory purchase value", inventoryValue, `${inventoryShare.toFixed(1)}%`],
+              ],
+            },
+            {
+              title: `${period === "annual" ? "Annual" : "Monthly"} savings trend`,
+              columns: ["Period", "Contributions"],
+              rows: trend.map((point) => [point.label, point.amount]),
+            },
+          ]}
+        />
       </header>
 
       <section
@@ -500,123 +532,6 @@ export default async function AssetsPage({
         </article>
       </section>
 
-      <section className="grid gap-5 xl:grid-cols-2">
-        <article
-          className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-sm sm:p-6"
-          data-expandable-graph
-        >
-          <div className="flex items-start justify-between gap-3">
-            <h2 className="text-xl font-semibold text-[var(--ink)]">
-              Savings account balances
-            </h2>
-            <GraphExpandButton viewName="savings account balances" />
-          </div>
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[30rem] border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b border-[var(--line)] text-xs uppercase tracking-wide text-[var(--muted)]">
-                  <th className="px-3 py-3 font-semibold">Account</th>
-                  <th className="px-3 py-3 font-semibold">Status</th>
-                  <th className="px-3 py-3 text-right font-semibold">Saved</th>
-                </tr>
-              </thead>
-              <tbody>
-                {savingsRows.map((goal) => (
-                  <tr
-                    key={goal.id}
-                    className="border-b border-[var(--line)] last:border-0"
-                  >
-                    <th className="px-3 py-3 font-medium">
-                      {goal.bankName || goal.name}
-                    </th>
-                    <td className="px-3 py-3 capitalize text-[var(--muted)]">
-                      {goal.accountStatus}
-                    </td>
-                    <td className="px-3 py-3 text-right font-semibold tabular-nums">
-                      {money(Number(goal.currentAmount))}
-                    </td>
-                  </tr>
-                ))}
-                {savingsRows.length === 0 && (
-                  <tr>
-                    <td
-                      colSpan={3}
-                      className="px-3 py-8 text-center text-[var(--muted)]"
-                    >
-                      No savings accounts are recorded.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </article>
-
-        <article
-          className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-sm sm:p-6"
-          data-expandable-graph
-        >
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h2 className="text-xl font-semibold text-[var(--ink)]">
-                Inventory items by price
-              </h2>
-              <p className="mt-1 text-sm text-[var(--muted)]">
-                {assets.length} active items · {money(inventoryValue)} total
-                recorded value
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Link
-                href="/dashboard/resources"
-                className="text-sm font-semibold text-[var(--primary)] hover:underline"
-              >
-                Manage inventory
-              </Link>
-              <GraphExpandButton viewName="inventory items by price" />
-            </div>
-          </div>
-          <div className="mt-4 max-h-[34rem] overflow-auto rounded-xl border border-[var(--line)]">
-            <table className="w-full min-w-[42rem] border-collapse text-left text-sm">
-              <thead className="sticky top-0 bg-[var(--bg)]">
-                <tr className="border-b border-[var(--line)] text-xs uppercase tracking-wide text-[var(--muted)]">
-                  <th className="px-3 py-3 font-semibold">Item</th>
-                  <th className="px-3 py-3 font-semibold">Type</th>
-                  <th className="px-3 py-3 font-semibold">Location</th>
-                  <th className="px-3 py-3 text-right font-semibold">Price</th>
-                </tr>
-              </thead>
-              <tbody>
-                {assets.map(({ resource, source }) => (
-                  <tr
-                    key={`${source}-${resource.id}`}
-                    className="border-b border-[var(--line)] last:border-0"
-                  >
-                    <th className="px-3 py-3 font-medium">{resource.name}</th>
-                    <td className="px-3 py-3 text-[var(--muted)]">
-                      {resource.type || "Uncategorized"}
-                    </td>
-                    <td className="px-3 py-3 text-[var(--muted)]">{source}</td>
-                    <td className="px-3 py-3 text-right font-semibold tabular-nums">
-                      {money(Number(resource.purchaseAmount))}
-                    </td>
-                  </tr>
-                ))}
-                {assets.length === 0 && (
-                  <tr>
-                    <td
-                      colSpan={4}
-                      className="px-3 py-8 text-center text-[var(--muted)]"
-                    >
-                      No inventory items are recorded.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </article>
-      </section>
     </main>
   );
 }

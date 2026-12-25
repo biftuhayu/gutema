@@ -23,7 +23,7 @@ export function AsantiTabs({
   analytics: ReactNode;
   goods: ReactNode;
   leading?: ReactNode;
-  trailing?: ReactNode;
+  trailing?: Partial<Record<TabId, ReactNode>>;
 }) {
   const [activeTab, setActiveTab] = useState<TabId>('overview');
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -65,7 +65,11 @@ export function AsantiTabs({
           ))}
         </div>
         {leading && <div className="asanti-tabs-leading">{leading}</div>}
-        {trailing && <div className="asanti-tabs-trailing">{trailing}</div>}
+        {trailing && (
+          <div className="asanti-tabs-trailing">
+            {trailing[activeTab]}
+          </div>
+        )}
       </div>
       {TABS.map(({ id: tabId }) => (
         <section

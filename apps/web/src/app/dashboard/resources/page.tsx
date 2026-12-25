@@ -39,6 +39,44 @@ function goodsExportRows(resources: Resource[]) {
   ]);
 }
 
+function overviewExportSections(location: string, resources: Resource[], analysis: ResourceAnalysisData) {
+  return [{
+    title: `${location} overview`,
+    columns: ["Metric", "Value"],
+    rows: [
+      ["Price (ETB)", analysis.totalPrice],
+      ["Registered entries", resources.length],
+      ["Unique goods", analysis.uniqueGoods],
+      ["Colors recorded", analysis.uniqueColors],
+    ],
+  }];
+}
+
+function analyticsExportSections(location: string, analysis: ResourceAnalysisData) {
+  return [
+    {
+      title: `${location} goods totals`,
+      columns: ["Goods", "Value"],
+      rows: analysis.goodsBars.map((item) => [item.label, item.displayValue ?? item.value]),
+    },
+    {
+      title: `${location} purchase months`,
+      columns: ["Month", "Value"],
+      rows: analysis.monthBars.map((item) => [item.label, item.displayValue ?? item.value]),
+    },
+    {
+      title: `${location} statuses`,
+      columns: ["Status", "Value"],
+      rows: analysis.statusBars.map((item) => [item.label, item.displayValue ?? item.value]),
+    },
+    {
+      title: `${location} annual purchases`,
+      columns: ["Year", "Paid (ETB)", "Entries", "Unique goods"],
+      rows: analysis.annualPurchases.map((item) => [item.year, item.totalPaid, item.entries, item.uniqueGoods]),
+    },
+  ];
+}
+
 type AnalysisGroup = {
   key: string;
   label: string;
@@ -1166,22 +1204,63 @@ export default async function ResourcesPage() {
         <section className="panel scroll resource-home" id="resource-home" data-expandable-graph>
           <AsantiTabs
             location="Home"
-            trailing={
-              <>
-                {me.role === "admin" && (
-                  <AsantiResourceDialog
-                    location="Home"
-                    locations={locations}
-                    action={createResourceAtHome}
+            trailing={{
+              overview: (
+                <>
+                  {me.role === "admin" && (
+                    <AsantiResourceDialog
+                      location="Home"
+                      locations={locations}
+                      action={createResourceAtHome}
+                    />
+                  )}
+                  <DataExportMenu
+                    title="Home overview"
+                    sections={overviewExportSections("Home", homeResources, homeAnalysis)}
+                    layout="cards"
+                    cardStyles={[
+                      { accent: "#49657a", tint: "#eef3f7" },
+                      { accent: "#49657a", tint: "#eef3f7" },
+                      { accent: "#49657a", tint: "#eef3f7" },
+                      { accent: "#49657a", tint: "#eef3f7" },
+                    ]}
                   />
-                )}
-                <DataExportMenu
-                  title="Home goods"
-                  sections={[{ title: "Home goods", columns: goodsExportColumns, rows: goodsExportRows(homeResources) }]}
-                />
-                <GraphExpandButton viewName="goods table" targetSelector="#resource-home" />
-              </>
-            }
+                  <GraphExpandButton viewName="goods table" targetSelector="#resource-home" />
+                </>
+              ),
+              analytics: (
+                <>
+                  {me.role === "admin" && (
+                    <AsantiResourceDialog
+                      location="Home"
+                      locations={locations}
+                      action={createResourceAtHome}
+                    />
+                  )}
+                  <DataExportMenu
+                    title="Home analytics"
+                    sections={analyticsExportSections("Home", homeAnalysis)}
+                  />
+                  <GraphExpandButton viewName="goods table" targetSelector="#resource-home" />
+                </>
+              ),
+              goods: (
+                <>
+                  {me.role === "admin" && (
+                    <AsantiResourceDialog
+                      location="Home"
+                      locations={locations}
+                      action={createResourceAtHome}
+                    />
+                  )}
+                  <DataExportMenu
+                    title="Home goods"
+                    sections={[{ title: "Home goods", columns: goodsExportColumns, rows: goodsExportRows(homeResources) }]}
+                  />
+                  <GraphExpandButton viewName="goods table" targetSelector="#resource-home" />
+                </>
+              ),
+            }}
             overview={
               <ResourceOverview
                 location="Home"
@@ -1223,21 +1302,60 @@ export default async function ResourcesPage() {
             >
               <AsantiTabs
                 location={locationName}
-                trailing={
-                  <>
-                    {me.role === "admin" && (
-                      <AsantiResourceDialog
-                        location={locationName}
-                        action={createResourceAtLocation.bind(null, locationName)}
+                trailing={{
+                  overview: (
+                    <>
+                      {me.role === "admin" && (
+                        <AsantiResourceDialog
+                          location={locationName}
+                          action={createResourceAtLocation.bind(null, locationName)}
+                        />
+                      )}
+                      <DataExportMenu
+                        title={`${locationName} overview`}
+                        sections={overviewExportSections(locationName, locationResources, analysis)}
+                        layout="cards"
+                        cardStyles={[
+                          { accent: "#49657a", tint: "#eef3f7" },
+                          { accent: "#49657a", tint: "#eef3f7" },
+                          { accent: "#49657a", tint: "#eef3f7" },
+                          { accent: "#49657a", tint: "#eef3f7" },
+                        ]}
                       />
-                    )}
-                    <DataExportMenu
-                      title={`${locationName} goods`}
-                      sections={[{ title: `${locationName} goods`, columns: goodsExportColumns, rows: goodsExportRows(locationResources) }]}
-                    />
-                    <GraphExpandButton viewName="goods table" targetSelector={`#${idPrefix}`} />
-                  </>
-                }
+                      <GraphExpandButton viewName="goods table" targetSelector={`#${idPrefix}`} />
+                    </>
+                  ),
+                  analytics: (
+                    <>
+                      {me.role === "admin" && (
+                        <AsantiResourceDialog
+                          location={locationName}
+                          action={createResourceAtLocation.bind(null, locationName)}
+                        />
+                      )}
+                      <DataExportMenu
+                        title={`${locationName} analytics`}
+                        sections={analyticsExportSections(locationName, analysis)}
+                      />
+                      <GraphExpandButton viewName="goods table" targetSelector={`#${idPrefix}`} />
+                    </>
+                  ),
+                  goods: (
+                    <>
+                      {me.role === "admin" && (
+                        <AsantiResourceDialog
+                          location={locationName}
+                          action={createResourceAtLocation.bind(null, locationName)}
+                        />
+                      )}
+                      <DataExportMenu
+                        title={`${locationName} goods`}
+                        sections={[{ title: `${locationName} goods`, columns: goodsExportColumns, rows: goodsExportRows(locationResources) }]}
+                      />
+                      <GraphExpandButton viewName="goods table" targetSelector={`#${idPrefix}`} />
+                    </>
+                  ),
+                }}
                 overview={
                   <ResourceOverview
                     location={locationName}
