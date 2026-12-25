@@ -17,6 +17,28 @@ const etbFormatter = new Intl.NumberFormat("en-US", {
   currency: "ETB",
 });
 
+const goodsExportColumns = [
+  "Goods",
+  "Quantity",
+  "Price (ETB)",
+  "Color",
+  "Date",
+  "Remark",
+  "Status",
+];
+
+function goodsExportRows(resources: Resource[]) {
+  return resources.map((resource) => [
+    resource.name,
+    `${resource.quantity.toLocaleString("en-US", { maximumFractionDigits: 3 })}${resource.unit ? ` ${resource.unit}` : ""}`,
+    resource.purchaseAmount,
+    resource.color ?? "",
+    resource.date?.slice(0, 10) ?? "",
+    resource.notes ?? "",
+    resource.status,
+  ]);
+}
+
 type AnalysisGroup = {
   key: string;
   label: string;
@@ -735,29 +757,6 @@ function AdminResourceDashboard({
     color: summary.kind === "disposal" ? "var(--bad)" : areaColors[index % areaColors.length],
   }));
   const disposalSummary = areaSummaries.find((summary) => summary.kind === "disposal");
-  const resourceExportRows = resources.map((resource) => {
-    const location = resource.location
-      ? locationByName.get(resource.location.trim().toLowerCase())?.location
-      : undefined;
-    const owner = location?.ownerName
-      ?? userNameById.get(location?.ownerId ?? resource.createdById ?? -1)
-      ?? "Unassigned";
-    return [
-      resource.name,
-      resource.type,
-      resource.quantity,
-      resource.unit,
-      resource.status,
-      resource.location,
-      owner,
-      resource.color,
-      resource.date,
-      resource.costPerDay,
-      resource.purchaseAmount,
-      resource.notes,
-    ];
-  });
-
   return (
     <section className="panel resource-admin-dashboard" id="resource-dashboard">
       <header className="page-heading">
@@ -770,33 +769,24 @@ function AdminResourceDashboard({
         <DataExportMenu
           className="resource-dashboard-export"
           title="Inventory dashboard"
+          visualTarget="#inventory-dashboard-summary"
           sections={[
             {
-              title: "Account activity",
-              columns: ["Account", "Email", "Status", "Role", "Locations", "Entries", "Quantity by unit", "Unique goods"],
-              rows: accounts.map((account) => [
-                account.user.name,
-                account.user.email,
-                account.user.active ? "Active" : "Inactive",
-                account.user.role,
-                account.locationIndices
-                  .map((index) => locations[index]?.name)
-                  .filter(Boolean)
-                  .join(", "),
-                account.entries,
-                formatQuantityTotals([...account.quantityByUnit.values()]),
-                account.uniqueGoods,
-              ]),
-            },
-            {
-              title: "Registered goods",
-              columns: ["Name", "Type", "Quantity", "Unit", "Status", "Location", "Owner", "Color", "Date", "Cost per day", "Price (ETB)", "Notes"],
-              rows: resourceExportRows,
+              title: "Inventory summary",
+              columns: ["Metric", "Value"],
+              rows: [
+                ["Accounts", users.length.toLocaleString("en-US")],
+                ["Active accounts", users.filter((user) => user.active).length.toLocaleString("en-US")],
+                ["Locations", locations.length.toLocaleString("en-US")],
+                ["Registered entries", resources.length.toLocaleString("en-US")],
+                ["Quantity by unit", formatQuantityTotals(totalQuantity)],
+                ["Unique goods", uniqueGoods.toLocaleString("en-US")],
+              ],
             },
           ]}
         />
       </header>
-      <div className="stats">
+      <div className="stats" id="inventory-dashboard-summary">
         <div className="stat">
           <b>{users.length.toLocaleString("en-US")}</b>
           <span>Accounts</span>
@@ -824,14 +814,43 @@ function AdminResourceDashboard({
           <span>Unique goods</span>
         </div>
       </div>
-      <section className="resource-comparison" aria-labelledby="resource-comparison-title">
+      <section className="resource-comparison" id="resource-area-comparison" aria-labelledby="resource-comparison-title">
         <header className="resource-comparison-heading">
           <div>
             <p className="resource-comparison-kicker">COMPARE BY AREA</p>
             <h3 id="resource-comparison-title">Home, locations &amp; disposal</h3>
             <p>Compare registered entries, variety, quantities and recorded purchase amounts.</p>
           </div>
-          <span className="resource-comparison-count">{areaSummaries.length} areas</span>
+          <div className="resource-comparison-actions">
+            <DataExportMenu
+              title="Compare by area"
+              visualTarget="#resource-area-comparison"
+              sections={[
+                {
+                  title: "Comparison highlights",
+                  columns: ["Metric", "Area", "Value"],
+                  rows: [
+                    ["Most entries", entryLeader?.labels.join(", ") ?? "No entries yet", entryLeader?.value.toLocaleString("en-US") ?? ""],
+                    ["Most unique goods", varietyLeader?.labels.join(", ") ?? "No entries yet", varietyLeader?.value.toLocaleString("en-US") ?? ""],
+                    ["Highest recorded purchase total", valueLeader?.labels.join(", ") ?? "No amount recorded", valueLeader ? etbFormatter.format(valueLeader.value) : ""],
+                    ["Marked for disposal", disposalSummary?.entries ? `${disposalSummary.entries} entries` : "0 entries", formatQuantityTotals(disposalSummary?.quantityByUnit ?? [])],
+                  ],
+                },
+                {
+                  title: "Areas",
+                  columns: ["Area", "Type", "Entries", "Unique goods", "Recorded purchase", "Quantity by unit"],
+                  rows: areaSummaries.map((summary) => [
+                    summary.label,
+                    summary.kind,
+                    summary.entries,
+                    summary.uniqueGoods,
+                    etbFormatter.format(summary.recordedValue),
+                    formatQuantityTotals(summary.quantityByUnit),
+                  ]),
+                },
+              ]}
+            />
+          </div>
         </header>
         <div className="resource-comparison-insights">
           <article className="resource-comparison-insight" data-insight="entries">
@@ -864,20 +883,20 @@ function AdminResourceDashboard({
               key={`${summary.kind}-${summary.label}`}
             >
               <header className="resource-comparison-card-heading">
-                <span className="resource-comparison-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                    {summary.kind === "home" ? (
-                      <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" />
-                    ) : summary.kind === "disposal" ? (
-                      <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" />
-                    ) : (
-                      <>
-                        <path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z" />
-                        <circle cx="12" cy="10" r="2" />
-                      </>
-                    )}
-                  </svg>
-                </span>
+                {summary.kind !== "disposal" && (
+                  <span className="resource-comparison-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      {summary.kind === "home" ? (
+                        <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" />
+                      ) : (
+                        <>
+                          <path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z" />
+                          <circle cx="12" cy="10" r="2" />
+                        </>
+                      )}
+                    </svg>
+                  </span>
+                )}
                 <div>
                   <span className="resource-comparison-area-type">
                     {summary.kind === "home" ? "HOME" : summary.kind === "disposal" ? "DISPOSAL" : "LOCATION"}
@@ -937,68 +956,97 @@ function AdminResourceDashboard({
           )}
         </div>
       </div>
-      <h3>Account activity</h3>
-      <div className="scroll">
-        <table className="asanti-table">
-          <thead>
-            <tr>
-              <th scope="col">Account</th>
-              <th scope="col">Status</th>
-              <th scope="col">Locations</th>
-              <th scope="col" className="num">
-                Entries
-              </th>
-              <th scope="col" className="num">
-                Quantity by unit
-              </th>
-              <th scope="col" className="num">
-                Unique goods
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {accounts.map((account) => {
-              return (
-                <tr key={account.user.id}>
-                  <td>
-                    {account.user.name}
-                    <br />
-                    <small>{account.user.email}</small>
-                  </td>
-                  <td>
-                    {account.user.active ? "Active" : "Inactive"} ·{" "}
-                    {account.user.role}
-                  </td>
-                  <td>
-                    {account.locationIndices.length ? (
-                      <div className="resource-admin-location-links">
-                        {account.locationIndices.map((index) => (
-                          <a
-                            key={locations[index].name}
-                            href={`#resource-location-${index}`}
-                          >
-                            {locations[index].name}
-                          </a>
-                        ))}
-                      </div>
-                    ) : (
-                      <span className="meta">None</span>
-                    )}
-                  </td>
-                  <td className="num">
-                    {account.entries.toLocaleString("en-US")}
-                  </td>
-                  <td className="num">
-                    {formatQuantityTotals([...account.quantityByUnit.values()])}
-                  </td>
-                  <td className="num">
-                    {account.uniqueGoods.toLocaleString("en-US")}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+      <div className="account-activity-panel" id="account-activity-panel" data-expandable-graph>
+        <header className="account-activity-heading">
+          <h3>Account activity</h3>
+          <div className="account-activity-actions">
+            <DataExportMenu
+              title="Account activity"
+              sections={[
+                {
+                  title: "Account activity",
+                  columns: ["Account", "Email", "Status", "Role", "Locations", "Entries", "Quantity by unit", "Unique goods"],
+                  rows: accounts.map((account) => [
+                    account.user.name,
+                    account.user.email,
+                    account.user.active ? "Active" : "Inactive",
+                    account.user.role,
+                    account.locationIndices
+                      .map((index) => locations[index]?.name)
+                      .filter(Boolean)
+                      .join(", "),
+                    account.entries,
+                    formatQuantityTotals([...account.quantityByUnit.values()]),
+                    account.uniqueGoods,
+                  ]),
+                },
+              ]}
+            />
+            <GraphExpandButton viewName="account activity" />
+          </div>
+        </header>
+        <div className="scroll">
+          <table className="asanti-table">
+            <thead>
+              <tr>
+                <th scope="col">Account</th>
+                <th scope="col">Status</th>
+                <th scope="col">Locations</th>
+                <th scope="col" className="num">
+                  Entries
+                </th>
+                <th scope="col" className="num">
+                  Quantity by unit
+                </th>
+                <th scope="col" className="num">
+                  Unique goods
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {accounts.map((account) => {
+                return (
+                  <tr key={account.user.id}>
+                    <td>
+                      {account.user.name}
+                      <br />
+                      <small>{account.user.email}</small>
+                    </td>
+                    <td>
+                      {account.user.active ? "Active" : "Inactive"} ·{" "}
+                      {account.user.role}
+                    </td>
+                    <td>
+                      {account.locationIndices.length ? (
+                        <div className="resource-admin-location-links">
+                          {account.locationIndices.map((index) => (
+                            <a
+                              key={locations[index].name}
+                              href={`#resource-location-${index}`}
+                            >
+                              {locations[index].name}
+                            </a>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="meta">None</span>
+                      )}
+                    </td>
+                    <td className="num">
+                      {account.entries.toLocaleString("en-US")}
+                    </td>
+                    <td className="num">
+                      {formatQuantityTotals([...account.quantityByUnit.values()])}
+                    </td>
+                    <td className="num">
+                      {account.uniqueGoods.toLocaleString("en-US")}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
   );
@@ -1115,19 +1163,25 @@ export default async function ResourcesPage() {
             disposalResources={disposalResources}
           />
         )}
-        <section className="panel scroll resource-home" id="resource-home">
-          <header className="page-heading">
-            <h2>Home</h2>
-            {me.role === "admin" && (
-              <AsantiResourceDialog
-                location="Home"
-                locations={locations}
-                action={createResourceAtHome}
-              />
-            )}
-          </header>
+        <section className="panel scroll resource-home" id="resource-home" data-expandable-graph>
           <AsantiTabs
             location="Home"
+            trailing={
+              <>
+                {me.role === "admin" && (
+                  <AsantiResourceDialog
+                    location="Home"
+                    locations={locations}
+                    action={createResourceAtHome}
+                  />
+                )}
+                <DataExportMenu
+                  title="Home goods"
+                  sections={[{ title: "Home goods", columns: goodsExportColumns, rows: goodsExportRows(homeResources) }]}
+                />
+                <GraphExpandButton viewName="goods table" targetSelector="#resource-home" />
+              </>
+            }
             overview={
               <ResourceOverview
                 location="Home"
@@ -1163,18 +1217,27 @@ export default async function ResourcesPage() {
             <section
               className="panel scroll resource-location-card"
               data-location-color={index % 6}
+              data-expandable-graph
               id={idPrefix}
               key={locationName}
             >
-              <header className="page-heading">
-                <h2>{locationName}</h2>
-                <AsantiResourceDialog
-                  location={locationName}
-                  action={createResourceAtLocation.bind(null, locationName)}
-                />
-              </header>
               <AsantiTabs
                 location={locationName}
+                trailing={
+                  <>
+                    {me.role === "admin" && (
+                      <AsantiResourceDialog
+                        location={locationName}
+                        action={createResourceAtLocation.bind(null, locationName)}
+                      />
+                    )}
+                    <DataExportMenu
+                      title={`${locationName} goods`}
+                      sections={[{ title: `${locationName} goods`, columns: goodsExportColumns, rows: goodsExportRows(locationResources) }]}
+                    />
+                    <GraphExpandButton viewName="goods table" targetSelector={`#${idPrefix}`} />
+                  </>
+                }
                 overview={
                   <ResourceOverview
                     location={locationName}
@@ -1211,8 +1274,11 @@ export default async function ResourcesPage() {
         {me.role === "admin" && (
           <section className="panel scroll" id="resource-disposal">
             <header className="page-heading">
-              <h2>Disposal</h2>
               <p className="meta">Goods marked for disposal across all users.</p>
+              <DataExportMenu
+                title="Disposal goods"
+                sections={[{ title: "Disposal goods", columns: goodsExportColumns, rows: goodsExportRows(disposalResources) }]}
+              />
             </header>
             <AsantiResourceTable
               resources={disposalResources}
@@ -1227,10 +1293,13 @@ export default async function ResourcesPage() {
         {unassignedResources.length > 0 && (
           <section className="panel scroll" id="resource-unassigned">
             <header className="page-heading">
-              <h2>Unassigned goods</h2>
               <p className="meta">
                 Choose a location in Edit to move goods into a managed section.
               </p>
+              <DataExportMenu
+                title="Unassigned goods"
+                sections={[{ title: "Unassigned goods", columns: goodsExportColumns, rows: goodsExportRows(unassignedResources) }]}
+              />
             </header>
             <AsantiResourceTable
               resources={unassignedResources}

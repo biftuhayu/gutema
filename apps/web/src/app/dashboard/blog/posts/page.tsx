@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ActionForm } from "@/components/common/ActionForm";
 import { DeleteButton, EditButton } from "@/components/common/Buttons";
 import { DataExportMenu } from "@/components/common/DataExportMenu";
+import { GraphExpandButton } from "@/components/common/GraphExpandButton";
 import { api, getMe } from "@/lib/api";
 import type { BlogIdea, Post } from "@app/types";
 import {
@@ -22,30 +23,29 @@ export default async function BlogPostsPage() {
 
   return (
     <div className="blog-posts-page">
-      <header className="page-heading">
-        <div>
-          <p className="eyebrow">CONTENT MANAGEMENT</p>
+      <section className="panel scroll" data-expandable-graph>
+        <div className="blog-posts-heading">
+          <h2>Manage posts</h2>
+          <div className="blog-posts-heading-actions">
+            <DataExportMenu
+              className="blog-posts-export"
+              title="Blog posts"
+              sections={[{
+                title: "Post list",
+                columns: ["Title", "Author", "Created", "Updated", "Visibility", "Summary"],
+                rows: posts.map((post) => [
+                  post.title,
+                  post.authorName,
+                  post.createdAt,
+                  post.updatedAt ?? post.createdAt,
+                  post.published ? "Published" : "Draft",
+                  post.excerpt,
+                ]),
+              }]}
+            />
+            <GraphExpandButton viewName="manage posts table" />
+          </div>
         </div>
-        <DataExportMenu
-          className="blog-posts-export"
-          title="Blog posts"
-          sections={[{
-            title: "Post list",
-            columns: ["Title", "Author", "Created", "Updated", "Visibility", "Summary"],
-            rows: posts.map((post) => [
-              post.title,
-              post.authorName,
-              post.createdAt,
-              post.updatedAt ?? post.createdAt,
-              post.published ? "Published" : "Draft",
-              post.excerpt,
-            ]),
-          }]}
-        />
-      </header>
-
-      <section className="panel scroll">
-        <h2>Manage posts</h2>
         <p className="blog-posts-hint">Published posts appear on the public blog; drafts stay hidden.</p>
         {posts.length === 0 ? (
           <p className="empty">

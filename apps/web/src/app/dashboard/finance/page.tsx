@@ -903,6 +903,20 @@ export default async function FinancePage({
           monthIncome={monthIncome}
           availableBalance={availableBalance}
           monthSavings={monthSavings}
+          expenseTrendMonths={Array.from({ length: 6 }, (_, index) => {
+            const month = shiftMonth(selectedMonth, index - 5);
+            const summaryMonth = summary.monthly.find((entry) => entry.month === month);
+            return {
+              month,
+              label: new Intl.DateTimeFormat("en-US", {
+                month: "short",
+                year: "2-digit",
+              }).format(new Date(`${month}-01T00:00:00`)),
+              value: month === selectedMonth
+                ? monthTotal
+                : summaryMonth?.expense ?? null,
+            };
+          })}
         />
 
         {expenseCategorySlices.length > 0 && (
@@ -1011,59 +1025,60 @@ export default async function FinancePage({
           </section>
         )}
 
-        {todayAtAnalysis.length > 0 && (
+        {monthlyExpenses.length > 0 && (
           <section
             className="expense-category-breakdown expense-today-at-breakdown"
-            aria-labelledby="today-at-analysis-title"
+            aria-labelledby="monthly-calendar-title"
             data-expandable-graph
           >
             <div className="expense-category-heading">
               <div>
-                <p className="eyebrow">WHERE HAVE I BEEN THIS MONTH</p>
-                <h3 id="today-at-analysis-title">Today at analysis</h3>
+                <p className="eyebrow">MONTHLY SPENDING CALENDAR</p>
+                <h3 id="monthly-calendar-title">Expense heatmap</h3>
                 <p className="section-copy">
-                  Frequency by registered day in {monthLabel}. Spending
-                  includes all expenses on those days.
+                  Daily expense intensity in {monthLabel}. Darker cells represent higher spending.
                 </p>
               </div>
               <div className="graph-card-heading">
-                <span>
-                  {todayAtAnalysis.length}{" "}
-                  {todayAtAnalysis.length === 1 ? "value" : "values"}
-                </span>
+                <span>{daysWithExpenses} active days</span>
                 <GraphExpandButton />
               </div>
             </div>
-            <ul className="today-at-analysis-list">
-              {todayAtAnalysis.map(({ key, label, days, total, share }, index) => (
-                <li key={key} className="today-at-analysis-item">
-                  <span
-                    className="expense-category-rank"
-                    aria-label={`Rank ${index + 1}`}
-                  >
-                    {index + 1}
-                    <sup>{ordinalRank(index + 1)}</sup>
-                  </span>
-                  <span className="today-at-analysis-value">{label}</span>
-                  <div className="today-at-analysis-metrics">
-                    <strong>
-                      {days} {days === 1 ? "day" : "days"}
-                    </strong>
-                    <span>{share.toFixed(1)}% of expense days</span>
-                    <span>{money(total)} spent</span>
-                  </div>
-                  <div className="today-at-frequency-track" aria-hidden="true">
-                    <span
-                      className="today-at-frequency-bar"
-                      style={{
-                        width: `${share}%`,
-                        backgroundColor: `var(--chart-category-${(index % 8) + 1})`,
-                      }}
-                    />
-                  </div>
-                </li>
-              ))}
-            </ul>
+            {(() => {
+              const maxDailyExpense = Math.max(
+                1,
+                ...[...expensesByDay.values()].map(({ total }) => total),
+              );
+              const firstWeekday = new Date(`${monthStart}T12:00:00Z`).getUTCDay();
+              return (
+                <div className="expense-heatmap-calendar" aria-label={`Expense calendar for ${monthLabel}`}>
+                  {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((weekday) => (
+                    <span className="expense-heatmap-weekday" key={weekday}>{weekday}</span>
+                  ))}
+                  {Array.from({ length: firstWeekday }, (_, index) => (
+                    <span className="expense-heatmap-empty" key={`empty-${index}`} />
+                  ))}
+                  {Array.from({ length: daysInMonth }, (_, index) => {
+                    const dayNumber = index + 1;
+                    const date = `${selectedMonth}-${String(dayNumber).padStart(2, "0")}`;
+                    const total = expensesByDay.get(date)?.total ?? 0;
+                    const intensity = total > 0 ? Math.max(.18, total / maxDailyExpense) : 0;
+                    return (
+                      <a
+                        key={date}
+                        className={`expense-heatmap-day${total > 0 ? " has-expenses" : ""}`}
+                        href={`/dashboard/finance?date=${date}&month=${selectedMonth}#spending-snapshot`}
+                        style={total > 0 ? { backgroundColor: `color-mix(in srgb, var(--primary) ${Math.round(intensity * 72)}%, var(--surface))` } : undefined}
+                        title={total > 0 ? `${date}: ${money(total)} spent` : `${date}: No expenses`}
+                      >
+                        <strong>{dayNumber}</strong>
+                        {total > 0 && <span>{money(total)}</span>}
+                      </a>
+                    );
+                  })}
+                </div>
+              );
+            })()}
           </section>
         )}
 

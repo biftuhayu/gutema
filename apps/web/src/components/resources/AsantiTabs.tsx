@@ -15,11 +15,15 @@ export function AsantiTabs({
   overview,
   analytics,
   goods,
+  leading,
+  trailing,
 }: {
   location: string;
   overview: ReactNode;
   analytics: ReactNode;
   goods: ReactNode;
+  leading?: ReactNode;
+  trailing?: ReactNode;
 }) {
   const [activeTab, setActiveTab] = useState<TabId>('overview');
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -41,23 +45,27 @@ export function AsantiTabs({
 
   return (
     <div className="asanti-tabs">
-      <div className="asanti-tab-list" role="tablist" aria-label={`${location} sections`}>
-        {TABS.map(({ id: tabId, label }, index) => (
-          <button
-            key={tabId}
-            ref={(element) => { tabRefs.current[index] = element; }}
-            id={`${instanceId}-${tabId}-tab`}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === tabId}
-            aria-controls={`${instanceId}-${tabId}-panel`}
-            tabIndex={activeTab === tabId ? 0 : -1}
-            onClick={() => setActiveTab(tabId)}
-            onKeyDown={(event) => handleKeyDown(event, index)}
-          >
-            {label}
-          </button>
-        ))}
+      <div className="asanti-tabs-toolbar">
+        <div className="asanti-tab-list" role="tablist" aria-label={`${location} sections`}>
+          {TABS.map(({ id: tabId, label }, index) => (
+            <button
+              key={tabId}
+              ref={(element) => { tabRefs.current[index] = element; }}
+              id={`${instanceId}-${tabId}-tab`}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tabId}
+              aria-controls={`${instanceId}-${tabId}-panel`}
+              tabIndex={activeTab === tabId ? 0 : -1}
+              onClick={() => setActiveTab(tabId)}
+              onKeyDown={(event) => handleKeyDown(event, index)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {leading && <div className="asanti-tabs-leading">{leading}</div>}
+        {trailing && <div className="asanti-tabs-trailing">{trailing}</div>}
       </div>
       {TABS.map(({ id: tabId }) => (
         <section

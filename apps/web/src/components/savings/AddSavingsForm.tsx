@@ -142,7 +142,7 @@ export function AddSavingsAccountDialog() {
         ref={dialogRef}
         id={dialogId}
         className="profile-dialog add-account-dialog"
-        aria-labelledby={`${dialogId}-title`}
+        aria-label="Add savings account"
         onClick={(event) => {
           const bounds = event.currentTarget.getBoundingClientRect();
           const outside =
@@ -156,7 +156,6 @@ export function AddSavingsAccountDialog() {
         <div className="profile-dialog-heading">
           <div>
             <p className="eyebrow">SAVINGS ACCOUNT</p>
-            <h2 id={`${dialogId}-title`}>Add bank account</h2>
           </div>
           <button
             className="profile-dialog-close"
@@ -167,9 +166,6 @@ export function AddSavingsAccountDialog() {
             ×
           </button>
         </div>
-        <p className="section-copy mb-5">
-          Add a bank account and its details.
-        </p>
         <EditDialogContext.Provider value={closeDialog}>
           <ActionForm
             key={formKey}
@@ -179,7 +175,7 @@ export function AddSavingsAccountDialog() {
           >
             <div className="add-account-form-grid">
               <label className="grid gap-1.5 text-sm font-medium">
-                Account name
+                <span>Account name <span className="required-field-marker" aria-hidden="true">*</span></span>
                 <input
                   className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
                   name="name"
@@ -189,10 +185,7 @@ export function AddSavingsAccountDialog() {
                 />
               </label>
               <label className="grid gap-1.5 text-sm font-medium">
-                Bank name{" "}
-                <span className="font-normal text-[var(--muted)]">
-                  (optional)
-                </span>
+                Bank name
                 <input
                   className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
                   name="bankName"
@@ -200,8 +193,8 @@ export function AddSavingsAccountDialog() {
                   maxLength={120}
                 />
               </label>
-              <label className="grid gap-1.5 text-sm font-medium">
-                Account number
+              <label className="grid gap-1.5 text-sm font-medium add-account-number">
+                <span>Account number <span className="required-field-marker" aria-hidden="true">*</span></span>
                 <input
                   className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
                   name="accountNumber"
@@ -218,11 +211,12 @@ export function AddSavingsAccountDialog() {
                 initialScale="normal"
               />
               <label className="grid gap-1.5 text-sm font-medium add-account-full-row">
-                Account status
+                <span>Account status <span className="required-field-marker" aria-hidden="true">*</span></span>
                 <select
                   className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
                   name="accountStatus"
                   defaultValue="open"
+                  required
                 >
                   <option value="open">Open account</option>
                   <option value="closed">Closed account</option>
@@ -265,7 +259,7 @@ export function AddSavingsDialog({ goals }: { goals: GoalOption[] }) {
         ref={dialogRef}
         id={dialogId}
         className="profile-dialog add-saving-dialog"
-        aria-labelledby={`${dialogId}-title`}
+        aria-label="Add saving"
         onClick={(event) => {
           const bounds = event.currentTarget.getBoundingClientRect();
           const outside =
@@ -279,7 +273,6 @@ export function AddSavingsDialog({ goals }: { goals: GoalOption[] }) {
         <div className="profile-dialog-heading">
           <div>
             <p className="eyebrow">SAVINGS PLAN</p>
-            <h2 id={`${dialogId}-title`}>Add saving</h2>
           </div>
           <button
             className="profile-dialog-close"
@@ -290,9 +283,6 @@ export function AddSavingsDialog({ goals }: { goals: GoalOption[] }) {
             ×
           </button>
         </div>
-        <p className="section-copy mb-3">
-          Add money to a savings goal or record a separate saving.
-        </p>
         <EditDialogContext.Provider value={closeDialog}>
           <AddSavingsForm goals={goals} />
         </EditDialogContext.Provider>
@@ -531,7 +521,7 @@ export function AddSavingsForm({ goals }: { goals: GoalOption[] }) {
           </label>
           <SavingsPeriodFields />
           <label className="grid gap-1.5 text-sm font-medium add-savings-full">
-            Note <span className="font-normal text-[var(--muted)]">(optional)</span>
+            Note
             <input
               className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink)]"
               name="description"

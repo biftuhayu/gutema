@@ -27,7 +27,7 @@ export default async function SocialMediaSettingsPage() {
 
   return (
     <>
-      <header className="page-heading">
+      <header className="page-heading blog-settings-heading">
         <div>
           <p className="eyebrow">BLOG CONFIGURATION</p>
           <h1>Social media</h1>
@@ -47,7 +47,12 @@ export default async function SocialMediaSettingsPage() {
       </header>
       <BlogSettingsTabs active="social" />
       <section className="panel">
-        <ActionForm action={updateSocialMediaSettings} submit="Save social media" resetOnSuccess={false}>
+        <ActionForm
+          action={updateSocialMediaSettings}
+          submit="Save social media"
+          resetOnSuccess={false}
+          className="stack social-media-settings-form"
+        >
           {SOCIAL_LINK_FIELDS.map(({ name, label, placeholder }) => (
             <label key={name}>{label}
               <input

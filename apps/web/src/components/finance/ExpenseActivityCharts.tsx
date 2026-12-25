@@ -43,6 +43,7 @@ export function ExpenseActivityCharts({
   monthIncome,
   availableBalance,
   monthSavings,
+  expenseTrendMonths,
 }: {
   dailySpend: DailySpend[];
   monthStart: string;
@@ -50,6 +51,7 @@ export function ExpenseActivityCharts({
   monthIncome: number;
   availableBalance: number;
   monthSavings: number;
+  expenseTrendMonths: { month: string; label: string; value: number | null }[];
 }) {
   const [activeDailyPoint, setActiveDailyPoint] = useState<{
     date: string;
@@ -78,31 +80,14 @@ export function ExpenseActivityCharts({
   const columnHeight = monthTotal
     ? Math.max(5, (monthTotal / expensePeak) * 100)
     : 0;
-  const financialMetrics = [
-    {
-      label: "Total income",
-      value: monthIncome,
-      className: "income",
-    },
-    {
-      label: "Total expenses",
-      value: monthTotal,
-      className: "expense",
-    },
-    {
-      label: "Available balance",
-      value: availableBalance,
-      className: availableBalance >= 0 ? "balance" : "deficit",
-    },
-    {
-      label: "Monthly savings",
-      value: monthSavings,
-      className: "savings",
-    },
-  ];
-  const financialMax = Math.max(
+  const previousMonth = expenseTrendMonths.at(-2)?.value ?? null;
+  const expenseChange = previousMonth !== null && previousMonth > 0
+    ? ((monthTotal - previousMonth) / previousMonth) * 100
+    : null;
+  const expenseTrendMax = Math.max(
     1,
-    ...financialMetrics.map(({ value }) => Math.abs(value)),
+    monthTotal,
+    ...expenseTrendMonths.map(({ value }) => value ?? 0),
   );
 
   return (
@@ -212,36 +197,30 @@ export function ExpenseActivityCharts({
         </div>
       </article>
 
-      <article className="expense-activity-card finance-kpi-comparison" data-expandable-graph>
+      <article className="expense-activity-card finance-kpi-comparison expense-trend-comparison" data-expandable-graph>
         <header className="graph-card-heading">
           <div>
-            <p className="eyebrow">MONTHLY KPI COMPARISON</p>
-            <h3>Financial overview</h3>
-            <p className="section-copy">Key values for {monthName}.</p>
+            <p className="eyebrow">EXPENSE TREND · PAST 6 MONTHS</p>
+            <h3>Six-month expense comparison</h3>
+            <p className="section-copy">The five past months plus {monthName}.</p>
           </div>
           <GraphExpandButton />
         </header>
-        <div className="finance-kpi-chart" role="img" aria-label={`Financial KPI comparison for ${monthName}`}>
-          {financialMetrics.map(({ label, value, className }) => (
-            <div className={`finance-kpi-row ${className}`} key={label}>
-              <div className="finance-kpi-row-heading">
-                <span>{label}</span>
-                <strong>{formatMoney(value)}</strong>
+        <div className="expense-month-comparison" role="img" aria-label={`Six-month expense trend ending ${monthName}`}>
+          {expenseTrendMonths.map(({ month, label, value }, index) => (
+            <div className={`expense-month-column${index === expenseTrendMonths.length - 1 ? " current" : ""}`} key={month}>
+              <strong>{value === null ? "—" : formatMoney(value)}</strong>
+              <div className="expense-month-column-track">
+                <span style={{ height: `${value === null ? 0 : Math.max(4, (value / expenseTrendMax) * 100)}%` }} />
               </div>
-              <div className="finance-kpi-track" title={`${label}: ${formatMoney(value)}`}>
-                <span
-                  style={{
-                    width: `${Math.max(4, (Math.abs(value) / financialMax) * 100)}%`,
-                  }}
-                />
-              </div>
+              <span>{label}</span>
             </div>
           ))}
         </div>
-        <p className="finance-kpi-note">
-          {availableBalance >= 0
-            ? "Your available balance remains positive after expenses and savings."
-            : "Expenses and savings currently exceed income for this month."}
+        <p className={`expense-trend-change${expenseChange !== null && expenseChange > 0 ? " increase" : " decrease"}`}>
+          {expenseChange === null
+            ? "Previous-month data is unavailable."
+            : `${expenseChange > 0 ? "Up" : expenseChange < 0 ? "Down" : "Unchanged"} ${Math.abs(expenseChange).toFixed(1)}% vs ${expenseTrendMonths.at(-2)?.label ?? "the previous month"}.`}
         </p>
       </article>
 

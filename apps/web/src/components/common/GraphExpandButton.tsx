@@ -2,13 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 
-export function GraphExpandButton({ viewName = "graph" }: { viewName?: string } = {}) {
+export function GraphExpandButton({
+  viewName = "graph",
+  targetSelector,
+}: {
+  viewName?: string;
+  targetSelector?: string;
+} = {}) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
-    const graphCard =
-      buttonRef.current?.closest<HTMLElement>("[data-expandable-graph]");
+    const graphCard = targetSelector
+      ? document.querySelector<HTMLElement>(targetSelector)
+      : buttonRef.current?.closest<HTMLElement>("[data-expandable-graph]");
     if (!graphCard) return;
     graphCard.classList.toggle("graph-card-expanded", expanded);
     if (!expanded) return;
@@ -25,7 +32,7 @@ export function GraphExpandButton({ viewName = "graph" }: { viewName?: string } 
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [expanded]);
+  }, [expanded, targetSelector]);
 
   return (
     <button

@@ -14,7 +14,7 @@ export default async function BlogSettingsPage() {
 
   return (
     <>
-      <header className="page-heading">
+      <header className="page-heading blog-settings-heading">
         <div>
           <p className="eyebrow">BLOG CONFIGURATION</p>
           <h1>Blog settings</h1>
@@ -32,7 +32,12 @@ export default async function BlogSettingsPage() {
       </header>
       <BlogSettingsTabs active="blog" />
       <section className="panel">
-        <ActionForm action={updateBlogSettings} submit="Save settings" resetOnSuccess={false}>
+        <ActionForm
+          action={updateBlogSettings}
+          submit="Save settings"
+          resetOnSuccess={false}
+          className="stack blog-settings-form"
+        >
           <label>Blog title
             <input name="title" defaultValue={settings.title} maxLength={120} required />
           </label>

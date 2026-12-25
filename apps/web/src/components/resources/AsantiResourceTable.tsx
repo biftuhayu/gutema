@@ -3,9 +3,7 @@
 import { useState } from 'react';
 import { ActionForm } from '@/components/common/ActionForm';
 import { DeleteButton, EditButton, StatusSelect } from '@/components/common/Buttons';
-import { DataExportMenu } from '@/components/common/DataExportMenu';
 import { CurrentPasswordField } from '@/components/common/CurrentPasswordField';
-import { GraphExpandButton } from '@/components/common/GraphExpandButton';
 import type { Resource, ResourceLocation, Role } from '@app/types';
 import { deleteResource, moveResource, setResourceDisposal, setResourceStatus, updateResourceItem } from '@/app/dashboard/actions';
 
@@ -42,6 +40,7 @@ export function AsantiResourceTable({
 }) {
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState('');
+  const [searchText, setSearchText] = useState('');
   const normalizedQuery = query.trim().toLowerCase();
   const filteredResources = resources
     .filter((resource) =>
@@ -56,27 +55,6 @@ export function AsantiResourceTable({
   const currentPage = Math.min(page, pageCount);
   const start = (currentPage - 1) * PAGE_SIZE;
   const visibleResources = filteredResources.slice(start, start + PAGE_SIZE);
-  const exportColumns = [
-    'Goods',
-    'Quantity',
-    'Price (ETB)',
-    'Color',
-    'Date',
-    'Remark',
-    ...(disposalMode ? ['Location'] : []),
-    'Status',
-  ];
-  const exportRows = filteredResources.map((resource) => [
-    resource.name,
-    `${resource.quantity.toLocaleString('en-US', { maximumFractionDigits: 3 })}${resource.unit ? ` ${resource.unit}` : ''}`,
-    resource.purchaseAmount,
-    resource.color ?? '',
-    resource.date?.slice(0, 10) ?? '',
-    resource.notes ?? '',
-    ...(disposalMode ? [resource.location?.trim() || 'Home'] : []),
-    resource.status,
-  ]);
-
   if (resources.length === 0) {
     return (
       <p className="empty">
@@ -88,25 +66,37 @@ export function AsantiResourceTable({
   return (
     <div data-expandable-graph>
       <div className="asanti-table-toolbar">
-        <label className="asanti-search">
-          Search goods
-          <input
-            type="search"
-            value={query}
-            aria-label="Search goods, units, colors, remarks, or dates"
-            placeholder="Search goods, units, colors, remarks, or dates"
-            onChange={(event) => {
-              setQuery(event.currentTarget.value);
+        <div className="asanti-search">
+          <form
+            className="log-management-search asanti-goods-search"
+            role="search"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setQuery(searchText.trim());
               setPage(1);
             }}
-          />
-        </label>
-        <div className="asanti-table-toolbar-actions">
-          <GraphExpandButton viewName="goods table" />
-          <DataExportMenu
-            title={`${location} goods`}
-            sections={[{ title: `${location} goods`, columns: exportColumns, rows: exportRows }]}
-          />
+          >
+            <label className="sr-only" htmlFor={`goods-search-${location}`}>
+              Search goods
+            </label>
+            <input
+              id={`goods-search-${location}`}
+              type="search"
+              value={searchText}
+              aria-label="Search goods, units, colors, remarks, or dates"
+              placeholder="Search goods, units, colors, remarks, or dates"
+              onChange={(event) => {
+                setSearchText(event.currentTarget.value);
+              }}
+            />
+            <button className="btn btn-secondary" type="submit">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="10.8" cy="10.8" r="6.3" />
+                <path d="m15.5 15.5 4.2 4.2" />
+              </svg>
+              Search
+            </button>
+          </form>
         </div>
       </div>
       {filteredResources.length === 0 ? (

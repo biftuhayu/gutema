@@ -377,34 +377,239 @@ async function downloadPdf(
   downloadFile(pdf.output('blob'), `${safeFileName(title)}.pdf`);
 }
 
+async function downloadVisualPdf(title: string, targetSelector: string) {
+  const target = document.querySelector<HTMLElement>(targetSelector);
+  if (!target) throw new Error('Could not find the page content to export.');
+
+  const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
+    import('html2canvas-pro'),
+    import('jspdf'),
+  ]);
+  let clonedCardBounds: Array<{ top: number; bottom: number }> = [];
+  let clonedTargetWidth = 0;
+  const captured = await html2canvas(target, {
+    backgroundColor: '#ffffff',
+    logging: false,
+    scale: Math.min(2, window.devicePixelRatio || 1),
+    useCORS: true,
+    onclone: (documentClone) => {
+      documentClone.querySelectorAll<HTMLElement>('.data-export').forEach((element) => {
+        element.style.visibility = 'hidden';
+      });
+      const clonedTarget = documentClone.querySelector<HTMLElement>(targetSelector);
+      if (!clonedTarget) return;
+      if (documentClone.documentElement) {
+        documentClone.documentElement.style.backgroundColor = '#ffffff';
+        documentClone.documentElement.style.color = '#303741';
+      }
+      if (documentClone.body) {
+        documentClone.body.style.backgroundColor = '#ffffff';
+        documentClone.body.style.color = '#303741';
+      }
+      clonedTarget.style.width = '1400px';
+      clonedTarget.style.maxWidth = '1400px';
+      clonedTarget.style.margin = '0';
+
+      const originalElements = [target, ...Array.from(target.querySelectorAll<HTMLElement>('*'))];
+      const clonedElements = [clonedTarget, ...Array.from(clonedTarget.querySelectorAll<HTMLElement>('*'))];
+      const unsupportedColorFunction =
+        /(?:^|[^a-z-])(color-mix|color|lab|lch|oklab|oklch|light-dark)\(/i;
+      originalElements.forEach((originalElement, index) => {
+        const clonedElement = clonedElements[index];
+        if (!clonedElement || !('style' in clonedElement)) return;
+        const computed = window.getComputedStyle(originalElement);
+        clonedElement.style.cssText = '';
+        for (let propertyIndex = 0; propertyIndex < computed.length; propertyIndex += 1) {
+          const property = computed[propertyIndex];
+          const value = computed.getPropertyValue(property);
+          if (!property || !value) continue;
+          if (unsupportedColorFunction.test(value)) {
+            if (property.includes('background')) clonedElement.style.setProperty(property, '#ffffff');
+            else if (property.includes('border') || property.includes('outline')) clonedElement.style.setProperty(property, '#d1d5db');
+            else if (property === 'box-shadow') clonedElement.style.setProperty(property, 'none');
+            else if (property.includes('color')) clonedElement.style.setProperty(property, '#303741');
+            continue;
+          }
+          clonedElement.style.setProperty(property, value);
+        }
+      });
+      documentClone.querySelectorAll<HTMLElement>('*').forEach((element) => {
+        if (!element.style?.length) return;
+        for (let index = element.style.length - 1; index >= 0; index -= 1) {
+          const property = element.style[index];
+          const value = element.style.getPropertyValue(property);
+          if (!/(color-mix|(?:^|[^a-z-])(?:color|lab|lch|oklab|oklch|light-dark)\(|oklab)/i.test(value)) continue;
+          if (property.includes('background')) element.style.setProperty(property, '#ffffff');
+          else if (property.includes('border') || property.includes('outline')) element.style.setProperty(property, '#d1d5db');
+          else if (property === 'box-shadow') element.style.setProperty(property, 'none');
+          else if (property.includes('color')) element.style.setProperty(property, '#303741');
+          else element.style.removeProperty(property);
+        }
+      });
+      documentClone.querySelectorAll('style, link[rel="stylesheet"]').forEach((stylesheet) => stylesheet.remove());
+      const cards = clonedTarget.querySelectorAll<HTMLElement>('.stat, .resource-comparison-card');
+      cards.forEach((card) => {
+        card.style.backgroundColor = '#f5f6f8';
+        card.style.backgroundImage = 'none';
+      });
+      const accentCards = clonedTarget.querySelectorAll<HTMLElement>('.resource-comparison-card');
+      accentCards.forEach((card, index) => {
+        const accents = ['#3b82f6', '#10b981', '#ef4444', '#8b5cf6'];
+        card.style.borderTop = `4px solid ${accents[index % accents.length]}`;
+      });
+      clonedTarget.querySelectorAll<HTMLElement>('.resource-comparison-cards').forEach((grid) => {
+        grid.style.display = 'grid';
+        grid.style.gridTemplateColumns = 'repeat(3, minmax(0, 1fr))';
+        grid.style.alignItems = 'stretch';
+        grid.style.gap = '12px';
+      });
+      clonedTarget.querySelectorAll<HTMLElement>('.resource-comparison-card').forEach((card) => {
+        card.style.height = 'auto';
+        card.style.minHeight = '100%';
+        card.style.overflow = 'visible';
+      });
+      clonedTarget.querySelectorAll<HTMLElement>('.resource-comparison-card-heading > div').forEach((heading) => {
+        heading.style.minWidth = '0';
+        heading.style.flex = '1 1 auto';
+      });
+      clonedTarget.querySelectorAll<HTMLElement>('.resource-comparison-card-heading h4').forEach((heading) => {
+        heading.style.maxWidth = 'none';
+        heading.style.overflow = 'visible';
+        heading.style.textOverflow = 'clip';
+        heading.style.whiteSpace = 'normal';
+        heading.style.overflowWrap = 'anywhere';
+      });
+      clonedTarget.querySelectorAll<HTMLElement>('.resource-comparison-charts').forEach((grid) => {
+        grid.style.display = 'grid';
+        grid.style.gridTemplateColumns = 'repeat(2, minmax(0, 1fr))';
+        grid.style.alignItems = 'stretch';
+        grid.style.gap = '12px';
+      });
+      clonedTarget.querySelectorAll<HTMLElement>('.resource-comparison-charts .resource-analysis-chart').forEach((chart) => {
+        chart.style.height = 'auto';
+        chart.style.minHeight = '100%';
+        chart.style.overflow = 'visible';
+      });
+      clonedTarget.querySelectorAll<HTMLElement>('.resource-analysis-bar-label').forEach((label) => {
+        label.style.overflow = 'visible';
+        label.style.textOverflow = 'clip';
+        label.style.whiteSpace = 'normal';
+      });
+      clonedTarget.querySelectorAll<HTMLElement>('.asanti-table').forEach((table) => {
+        table.style.minWidth = '0';
+        table.style.width = '100%';
+      });
+      clonedTarget.querySelectorAll<HTMLElement>('table').forEach((table) => {
+        table.style.tableLayout = 'fixed';
+        table.style.width = '100%';
+      });
+      const cloneRect = clonedTarget.getBoundingClientRect();
+      clonedTargetWidth = cloneRect.width;
+      clonedCardBounds = Array.from(clonedTarget.querySelectorAll<HTMLElement>(
+        '.stat, .resource-comparison-insight, .resource-comparison-card, .resource-comparison-charts .resource-analysis-chart, .resource-location-card, .asanti-table, table',
+      )).map((card) => {
+        const rect = card.getBoundingClientRect();
+        return {
+          top: Math.max(0, rect.top - cloneRect.top),
+          bottom: Math.max(0, rect.bottom - cloneRect.top),
+        };
+      }).filter((bounds) => bounds.bottom > bounds.top);
+    },
+  });
+
+  const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  const pageWidth = pdf.internal.pageSize.getWidth();
+  const pageHeight = pdf.internal.pageSize.getHeight();
+  const margin = 10;
+  const contentWidth = pageWidth - margin * 2;
+  const contentHeight = pageHeight - margin * 2;
+  const pixelsPerPageHeight = captured.width * contentHeight / contentWidth;
+  const sliceHeight = Math.max(1, Math.floor(pixelsPerPageHeight));
+  const captureScale = captured.width / Math.max(1, clonedTargetWidth);
+  const cardBounds = clonedCardBounds.map((bounds) => ({
+    top: bounds.top * captureScale,
+    bottom: bounds.bottom * captureScale,
+  }));
+
+  for (let sourceY = 0, pageIndex = 0; sourceY < captured.height; pageIndex += 1) {
+    if (pageIndex > 0) pdf.addPage();
+    const nominalEnd = Math.min(sourceY + sliceHeight, captured.height);
+    let pageEnd = nominalEnd;
+
+    const crossingCards = cardBounds
+      .filter((bounds) => bounds.top < nominalEnd && bounds.bottom > nominalEnd)
+      .sort((a, b) => a.top - b.top);
+
+    if (crossingCards.length > 0) {
+      const firstCard = crossingCards[0];
+      if (firstCard.top > sourceY) pageEnd = firstCard.top;
+      else pageEnd = Math.min(captured.height, firstCard.bottom);
+    }
+
+    const height = Math.max(1, Math.min(pageEnd - sourceY, captured.height - sourceY));
+    const slice = document.createElement('canvas');
+    slice.width = captured.width;
+    slice.height = height;
+    const context = slice.getContext('2d');
+    if (!context) throw new Error('Could not prepare the page export.');
+    context.drawImage(captured, 0, sourceY, captured.width, height, 0, 0, captured.width, height);
+    const renderedHeight = height * contentWidth / captured.width;
+    const fitScale = Math.min(contentWidth / contentWidth, contentHeight / renderedHeight);
+    const renderedWidth = contentWidth * fitScale;
+    const fittedHeight = renderedHeight * fitScale;
+    pdf.addImage(
+      slice.toDataURL('image/jpeg', 0.92),
+      'JPEG',
+      margin + (contentWidth - renderedWidth) / 2,
+      margin,
+      renderedWidth,
+      fittedHeight,
+    );
+    sourceY += height;
+  }
+
+  downloadFile(pdf.output('blob'), `${safeFileName(title)}.pdf`);
+}
+
 export function DataExportMenu({
   title,
   sections,
   className,
   layout = 'table',
   cardStyles = [],
+  visualTarget,
 }: {
   title: string;
   sections: ExportSection[];
   className?: string;
   layout?: ExportLayout;
   cardStyles?: ExportCardStyle[];
+  visualTarget?: string;
 }) {
   const [exporting, setExporting] = useState<ExportFormat | null>(null);
   const [error, setError] = useState('');
   const hasRows = sections.some((section) => section.rows.length > 0);
 
   async function exportData(format: ExportFormat) {
+    const pageUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    const scrollPosition = { x: window.scrollX, y: window.scrollY };
     setExporting(format);
     setError('');
     try {
       if (format === 'csv') downloadCsv(title, sections);
       if (format === 'excel') await downloadExcel(title, sections, layout, cardStyles);
-      if (format === 'pdf') await downloadPdf(title, sections, layout, cardStyles);
+      if (format === 'pdf') {
+        if (visualTarget) await downloadVisualPdf(title, visualTarget);
+        else await downloadPdf(title, sections, layout, cardStyles);
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not export this page.');
     } finally {
       setExporting(null);
+      const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+      if (currentUrl === pageUrl) {
+        window.requestAnimationFrame(() => window.scrollTo(scrollPosition.x, scrollPosition.y));
+      }
     }
   }
 
@@ -416,7 +621,7 @@ export function DataExportMenu({
           event.currentTarget.open = true;
         }}
         onMouseLeave={(event) => {
-          event.currentTarget.open = false;
+          if (exporting === null) event.currentTarget.open = false;
         }}
       >
         <summary className="btn btn-secondary">

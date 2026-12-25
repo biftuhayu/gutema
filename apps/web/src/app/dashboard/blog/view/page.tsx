@@ -15,12 +15,16 @@ export default async function BlogViewPage() {
   return (
     <div className="blog-view-page">
       <header className="page-heading blog-view-heading">
-        <div>
-          <p className="eyebrow">PUBLISHED CONTENT</p>
-          <h1>{settings.title}</h1>
+        <div className="blog-view-media-post">
+          <div className="blog-view-media-avatar" aria-hidden="true">
+            {settings.title.trim().charAt(0).toUpperCase() || "B"}
+          </div>
+          <div className="blog-view-media-copy">
+            <p className="blog-view-media-author">{settings.title}</p>
           {settings.description && (
             <p className="page-subtitle">{settings.description}</p>
           )}
+          </div>
         </div>
         <div className="blog-view-heading-actions">
           <div className="blog-view-count" aria-label={`${posts.length} published stories`}>
