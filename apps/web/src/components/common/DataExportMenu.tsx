@@ -319,7 +319,9 @@ async function downloadPdf(
 
     for (const [rowIndex, row] of section.rows.entries()) {
       const lines = section.columns.map((_, index) => {
-        const content = safeText(row[index]);
+        const content = section.columns[index]?.trim().toLowerCase() === 'created'
+          ? safeText(row[index]).replace(/Z$/i, '')
+          : safeText(row[index]);
         const wrapped = pdf.splitTextToSize(content, Math.max(4, widths[index] - 4));
         return Array.isArray(wrapped) ? wrapped : [wrapped];
       });
@@ -629,6 +631,9 @@ export function DataExportMenu({
           document.querySelectorAll<HTMLDetailsElement>('details.data-export-details[open]').forEach((details) => {
             if (details !== event.currentTarget) details.open = false;
           });
+        }}
+        onMouseLeave={(event) => {
+          if (exporting === null) event.currentTarget.open = false;
         }}
         onKeyDown={(event) => {
           if (event.key === 'Escape') event.currentTarget.open = false;
