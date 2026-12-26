@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ActionForm } from "@/components/common/ActionForm";
 import { CurrentPasswordField } from "@/components/common/CurrentPasswordField";
 import { CurrencyInput } from "@/components/common/CurrencyInput";
+import { shouldCloseDialogOnBackdropClick } from "@/components/common/dialog";
 import {
   addSavingsContribution,
   createSavingsPlan,
@@ -144,13 +145,7 @@ export function AddSavingsAccountDialog() {
         className="profile-dialog add-account-dialog"
         aria-label="Add savings account"
         onClick={(event) => {
-          const bounds = event.currentTarget.getBoundingClientRect();
-          const outside =
-            event.clientX < bounds.left ||
-            event.clientX > bounds.right ||
-            event.clientY < bounds.top ||
-            event.clientY > bounds.bottom;
-          if (outside) closeDialog();
+          if (shouldCloseDialogOnBackdropClick(event)) closeDialog();
         }}
       >
         <div className="profile-dialog-heading">
@@ -261,13 +256,7 @@ export function AddSavingsDialog({ goals }: { goals: GoalOption[] }) {
         className="profile-dialog add-saving-dialog"
         aria-label="Add saving"
         onClick={(event) => {
-          const bounds = event.currentTarget.getBoundingClientRect();
-          const outside =
-            event.clientX < bounds.left ||
-            event.clientX > bounds.right ||
-            event.clientY < bounds.top ||
-            event.clientY > bounds.bottom;
-          if (outside) closeDialog();
+          if (shouldCloseDialogOnBackdropClick(event)) closeDialog();
         }}
       >
         <div className="profile-dialog-heading">
@@ -334,13 +323,7 @@ export function CreateSavingsPlanDialog({
         className="profile-dialog create-savings-plan-dialog"
         aria-label="Create a savings plan"
         onClick={(event) => {
-          const bounds = event.currentTarget.getBoundingClientRect();
-          const outside =
-            event.clientX < bounds.left ||
-            event.clientX > bounds.right ||
-            event.clientY < bounds.top ||
-            event.clientY > bounds.bottom;
-          if (outside) closeDialog();
+          if (shouldCloseDialogOnBackdropClick(event)) closeDialog();
         }}
       >
         <div className="profile-dialog-heading">

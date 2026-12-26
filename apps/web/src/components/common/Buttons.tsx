@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from 'react';
 import { EditDialogContext } from './EditDialogContext';
+import { shouldCloseDialogOnBackdropClick } from './dialog';
 import type { FormState } from '@app/types';
 import { NavigationIcon } from './NavigationIcon';
 
@@ -69,13 +70,7 @@ export function EditButton({
         aria-labelledby={title ? `${dialogId}-title` : undefined}
         aria-label={!title ? eyebrow || 'Edit dialog' : undefined}
         onClick={(event) => {
-          const bounds = event.currentTarget.getBoundingClientRect();
-          const outside =
-            event.clientX < bounds.left ||
-            event.clientX > bounds.right ||
-            event.clientY < bounds.top ||
-            event.clientY > bounds.bottom;
-          if (outside) closeDialog();
+          if (shouldCloseDialogOnBackdropClick(event)) closeDialog();
         }}
       >
         <div className="profile-dialog-heading">
@@ -142,13 +137,7 @@ export function DeleteButton({
         aria-labelledby={`${dialogId}-title`}
         aria-describedby={`${dialogId}-description`}
         onClick={(event) => {
-          const bounds = event.currentTarget.getBoundingClientRect();
-          const outside =
-            event.clientX < bounds.left ||
-            event.clientX > bounds.right ||
-            event.clientY < bounds.top ||
-            event.clientY > bounds.bottom;
-          if (outside) closeDialog();
+          if (shouldCloseDialogOnBackdropClick(event)) closeDialog();
         }}
       >
         <div className="profile-dialog-heading">
@@ -238,13 +227,7 @@ export function ResetButton({
         aria-labelledby={`${dialogId}-title`}
         aria-describedby={`${dialogId}-description`}
         onClick={(event) => {
-          const bounds = event.currentTarget.getBoundingClientRect();
-          const outside =
-            event.clientX < bounds.left ||
-            event.clientX > bounds.right ||
-            event.clientY < bounds.top ||
-            event.clientY > bounds.bottom;
-          if (outside) closeDialog();
+          if (shouldCloseDialogOnBackdropClick(event)) closeDialog();
         }}
       >
         <div className="profile-dialog-heading">

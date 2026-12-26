@@ -4,6 +4,7 @@ import { useCallback, useId, useRef } from "react";
 import { createInvestment } from "@/app/dashboard/actions";
 import { ActionForm } from "@/components/common/ActionForm";
 import { CurrencyInput } from "@/components/common/CurrencyInput";
+import { shouldCloseDialogOnBackdropClick } from "@/components/common/dialog";
 import {
   investmentStatusOptions,
   investmentTypeOptions,
@@ -31,13 +32,7 @@ export function InvestmentDialog({ today }: { today: string }) {
         className="profile-dialog overflow-y-auto investment-dialog"
         aria-labelledby={`${dialogId}-title`}
         onClick={(event) => {
-          const bounds = event.currentTarget.getBoundingClientRect();
-          const outside =
-            event.clientX < bounds.left ||
-            event.clientX > bounds.right ||
-            event.clientY < bounds.top ||
-            event.clientY > bounds.bottom;
-          if (outside) closeDialog();
+          if (shouldCloseDialogOnBackdropClick(event)) closeDialog();
         }}
       >
         <div className="profile-dialog-heading">

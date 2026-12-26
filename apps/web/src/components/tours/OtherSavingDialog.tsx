@@ -5,6 +5,7 @@ import { useCallback, useId, useRef, useState } from "react";
 import { createOtherSaving } from "@/app/dashboard/actions";
 import { ActionForm } from "@/components/common/ActionForm";
 import { CurrencyInput } from "@/components/common/CurrencyInput";
+import { shouldCloseDialogOnBackdropClick } from "@/components/common/dialog";
 import { SavingsPeriodFields } from "@/components/savings/AddSavingsForm";
 import type { EdirName } from "@app/types";
 
@@ -55,13 +56,7 @@ export function OtherSavingDialog({ names }: { names: EdirName[] }) {
         className="profile-dialog overflow-y-auto"
         aria-label="Add Edir saving"
         onClick={(event) => {
-          const bounds = event.currentTarget.getBoundingClientRect();
-          const outside =
-            event.clientX < bounds.left ||
-            event.clientX > bounds.right ||
-            event.clientY < bounds.top ||
-            event.clientY > bounds.bottom;
-          if (outside) closeDialog();
+          if (shouldCloseDialogOnBackdropClick(event)) closeDialog();
         }}
       >
         <div className="profile-dialog-heading">

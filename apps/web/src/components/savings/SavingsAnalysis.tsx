@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { shouldCloseDialogOnBackdropClick } from "@/components/common/dialog";
 import {
   updateSavingsContributionMonth,
   updateSavingsContributionYear,
@@ -1010,13 +1011,7 @@ export function SavingsAnalysis({
             className="profile-dialog edit-dialog savings-contribution-edit-dialog"
             aria-labelledby="edit-savings-contribution-title"
             onClick={(event) => {
-              const bounds = event.currentTarget.getBoundingClientRect();
-              const clickedBackdrop =
-                event.clientX < bounds.left
-                || event.clientX > bounds.right
-                || event.clientY < bounds.top
-                || event.clientY > bounds.bottom;
-              if (clickedBackdrop) closeEditDialog();
+              if (shouldCloseDialogOnBackdropClick(event)) closeEditDialog();
             }}
           >
             {editingContribution && (

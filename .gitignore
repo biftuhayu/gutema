@@ -4,3 +4,10 @@ dist
 .next-dev
 .env
 *.tsbuildinfo
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/

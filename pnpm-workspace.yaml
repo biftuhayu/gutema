@@ -2,5 +2,6 @@ packages:
   - "apps/*"
   - "packages/*"
 allowBuilds:
-  '@nestjs/core': set this to true or false
-  core-js: set this to true or false
+  '@nestjs/core': true
+  core-js: false
+  sharp: true

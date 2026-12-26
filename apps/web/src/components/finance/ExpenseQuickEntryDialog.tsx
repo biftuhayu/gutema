@@ -4,6 +4,7 @@ import { useCallback, useId, useRef } from "react";
 import { createExpense } from "@/app/dashboard/actions";
 import { ActionForm } from "@/components/common/ActionForm";
 import { CurrencyInput } from "@/components/common/CurrencyInput";
+import { shouldCloseDialogOnBackdropClick } from "@/components/common/dialog";
 import { expenseCategories } from "@/components/finance/expenseCategories";
 
 export function ExpenseQuickEntryDialog({
@@ -43,13 +44,7 @@ export function ExpenseQuickEntryDialog({
         className="profile-dialog overflow-y-auto"
         aria-labelledby={`${dialogId}-title`}
         onClick={(event) => {
-          const bounds = event.currentTarget.getBoundingClientRect();
-          const outside =
-            event.clientX < bounds.left ||
-            event.clientX > bounds.right ||
-            event.clientY < bounds.top ||
-            event.clientY > bounds.bottom;
-          if (outside) closeDialog();
+          if (shouldCloseDialogOnBackdropClick(event)) closeDialog();
         }}
       >
         <div className="profile-dialog-heading">

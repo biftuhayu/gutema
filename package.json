@@ -7,10 +7,8 @@
     "dev:web": "pnpm --filter web dev",
     "build": "pnpm -r build"
   },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "@nestjs/core",
-      "sharp"
-    ]
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12"
   }
 }
