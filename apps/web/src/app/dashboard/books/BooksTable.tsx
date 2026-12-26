@@ -117,8 +117,13 @@ export function BooksTable({ books, canManage }: { books: Book[]; canManage: boo
               ? `${books.length} ${books.length === 1 ? 'book' : 'books'}`
               : `Showing ${filteredBooks.length} of ${books.length} books`}
           </p>
-          <label className="phone-book-search">
-            Search books
+          <form
+            className="phone-book-search"
+            onSubmit={(event) => {
+              event.preventDefault();
+              event.currentTarget.querySelector<HTMLInputElement>('input[type="search"]')?.blur();
+            }}
+          >
             <input
               type="search"
               value={query}
@@ -129,12 +134,19 @@ export function BooksTable({ books, canManage }: { books: Book[]; canManage: boo
                 setPage(1);
               }}
             />
-          </label>
+            <button type="submit" className="phone-book-search-button">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="6.5" />
+                <path d="m16 16 4 4" />
+              </svg>
+              Search
+            </button>
+          </form>
         </div>
         <BookExportButtons books={filteredBooks} />
         {canManage && (
           <EditButton
-            title="Add a book"
+            title=""
             eyebrow="BOOK CATALOG"
             buttonLabel=""
             buttonAriaLabel="Add a book"

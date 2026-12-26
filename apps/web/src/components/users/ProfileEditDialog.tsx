@@ -178,7 +178,6 @@ export function ProfileEditDialog({
                   setCropVertical(50);
                 }}
               /></label>
-              <CurrentPasswordField />
             </div>
             {selectedPhoto && (
               <div className="profile-crop-controls" aria-label="Adjust photo crop">

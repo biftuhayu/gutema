@@ -1,5 +1,4 @@
 import { API_URL, getToken } from '@/lib/api';
-import { verifyCurrentPassword } from '@/lib/password';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,13 +28,6 @@ export async function POST(request: Request) {
   const photo = form.get('photo');
   if (!(photo instanceof File) || photo.size === 0) {
     return Response.json({ message: 'Choose a photo to upload.' }, { status: 400 });
-  }
-  const passwordError = await verifyCurrentPassword(form);
-  if (passwordError) {
-    return Response.json(
-      { message: passwordError.error ?? 'Password verification failed.' },
-      { status: 400 },
-    );
   }
 
   const upload = new FormData();

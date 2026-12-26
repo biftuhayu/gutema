@@ -10,7 +10,7 @@ export default async function BooksPage() {
 
   return (
     <>
-      <header className="page-heading">
+      <header className="page-heading books-page-heading">
         <div>
           <h2>Book</h2>
           <p className="page-subtitle">Manage the shared book collection and inventory.</p>

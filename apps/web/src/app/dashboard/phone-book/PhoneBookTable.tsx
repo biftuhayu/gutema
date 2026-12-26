@@ -183,8 +183,13 @@ export function PhoneBookTable({
               ? `${contacts.length} ${contacts.length === 1 ? 'contact' : 'contacts'}`
               : `Showing ${filteredContacts.length} of ${contacts.length} contacts`}
           </p>
-          <label className="phone-book-search">
-            Search contacts
+          <form
+            className="phone-book-search"
+            onSubmit={(event) => {
+              event.preventDefault();
+              event.currentTarget.querySelector<HTMLInputElement>('input[type="search"]')?.blur();
+            }}
+          >
             <input
               type="search"
               value={query}
@@ -196,7 +201,14 @@ export function PhoneBookTable({
                 setPageInput('');
               }}
             />
-          </label>
+            <button type="submit" className="phone-book-search-button">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="6.5" />
+                <path d="m16 16 4 4" />
+              </svg>
+              Search
+            </button>
+          </form>
           {reviewFilterActive && (
             <button
               type="button"
@@ -239,7 +251,7 @@ export function PhoneBookTable({
         <PhoneBookExportButtons contacts={filteredContacts} />
         {canManage && (
           <EditButton
-            title="Register a contact"
+            title=""
             eyebrow="PHONE BOOK"
             buttonLabel=""
             buttonAriaLabel="Register a contact"
@@ -314,7 +326,7 @@ export function PhoneBookTable({
                     {canManage && (
                       <td className="phone-book-actions-cell">
                         <div className="phone-book-actions" role="group" aria-label={`${contact.name} actions`}>
-                          <EditButton title="Edit contact">
+                          <EditButton title="Edit contact" eyebrow="">
                             <ActionForm
                               action={updatePhoneBookEntry.bind(null, contact.id)}
                               submit="Save changes"

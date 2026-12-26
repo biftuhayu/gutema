@@ -26,7 +26,7 @@ export default async function PhoneBookPage() {
 
   return (
     <>
-      <header className="page-heading">
+      <header className="page-heading phone-book-page-heading">
         <div>
           <h2>Phone book</h2>
         </div>
