@@ -268,6 +268,7 @@ export type DebtSource =
 export type DebtPayment = {
   id: number;
   debtId: number;
+  edirSavingId?: number | null;
   amount: number;
   date: string;
   note: string | null;

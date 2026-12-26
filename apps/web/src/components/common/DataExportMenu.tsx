@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 export type ExportCell = string | number | boolean | null | undefined;
 
@@ -597,6 +597,7 @@ export function DataExportMenu({
 }) {
   const [exporting, setExporting] = useState<ExportFormat | null>(null);
   const [error, setError] = useState('');
+  const closeTimer = useRef<number | null>(null);
   const hasRows = sections.some((section) => section.rows.length > 0);
 
   async function exportData(format: ExportFormat) {
@@ -626,6 +627,12 @@ export function DataExportMenu({
     <div className={`data-export${className ? ` ${className}` : ''}`}>
       <details
         className="data-export-details"
+        onMouseEnter={() => {
+          if (closeTimer.current !== null) {
+            window.clearTimeout(closeTimer.current);
+            closeTimer.current = null;
+          }
+        }}
         onToggle={(event) => {
           if (!event.currentTarget.open) return;
           document.querySelectorAll<HTMLDetailsElement>('details.data-export-details[open]').forEach((details) => {
@@ -633,7 +640,12 @@ export function DataExportMenu({
           });
         }}
         onMouseLeave={(event) => {
-          if (exporting === null) event.currentTarget.open = false;
+          if (exporting !== null) return;
+          const details = event.currentTarget;
+          closeTimer.current = window.setTimeout(() => {
+            details.open = false;
+            closeTimer.current = null;
+          }, 250);
         }}
         onKeyDown={(event) => {
           if (event.key === 'Escape') event.currentTarget.open = false;

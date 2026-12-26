@@ -185,9 +185,8 @@ export class FinanceService extends CrudService<Transaction> implements OnModule
   }
 
   async listDebts() {
-    const today = this.localDate();
     await this.debtsRepo.manager.transaction((manager) =>
-      this.synchronizeOverduePenalties(manager, today),
+      this.synchronizeMissedContributionDebtPayments(manager),
     );
     return this.debtsRepo
       .createQueryBuilder('debt')
@@ -225,65 +224,69 @@ export class FinanceService extends CrudService<Transaction> implements OnModule
     createdById: number,
     createdBy: string,
   ) {
-    const edirName = await this.edirNamesRepo.findOne({
-      where: { id: data.edirNameId },
+    return this.debtsRepo.manager.transaction(async (manager) => {
+      const debtsRepo = manager.getRepository(Debt);
+      const edirName = await manager.getRepository(EdirName).findOne({
+        where: { id: data.edirNameId },
+      });
+      if (!edirName) throw new NotFoundException('Edir not found');
+      const monthlyAmount = Number(edirName.defaultContributionAmount);
+      if (!Number.isFinite(monthlyAmount) || monthlyAmount <= 0) {
+        throw new BadRequestException(
+          'Set a default monthly contribution for this Edir in Settings first',
+        );
+      }
+      if (edirName.name.length > 120) {
+        throw new BadRequestException(
+          'Edir name is too long to use as a debt counterparty',
+        );
+      }
+
+      const months = [...new Set(data.months)].sort();
+      const existingDebts = await debtsRepo.find({
+        where: {
+          source: DebtSource.MissedContribution,
+          edirNameId: edirName.id,
+          contributionMonth: In(months),
+        },
+      });
+      const existingMonths = new Set(
+        existingDebts.map((debt) => debt.contributionMonth),
+      );
+      const monthsToCreate = months.filter(
+        (month) => !existingMonths.has(month),
+      );
+
+      if (monthsToCreate.length > 0) {
+        await debtsRepo.save(
+          monthsToCreate.map((month) =>
+            debtsRepo.create({
+              direction: DebtDirection.Borrowed,
+              source: DebtSource.MissedContribution,
+              edirNameId: edirName.id,
+              contributionMonth: month,
+              title: `Missed contribution - ${month}`,
+              counterparty: edirName.name,
+              principalAmount: monthlyAmount,
+              balance: monthlyAmount,
+              annualInterestRate: edirName.defaultOverduePenaltyRate,
+              overduePenaltyAppliedAt: null,
+              startDate: `${month}-01`,
+              dueDate: null,
+              description: `Monthly Edir contribution for ${month}`,
+              createdById,
+              createdBy,
+            }),
+          ),
+        );
+      }
+
+      await this.synchronizeMissedContributionDebtPayments(manager);
+      return {
+        createdCount: monthsToCreate.length,
+        skippedCount: months.length - monthsToCreate.length,
+      };
     });
-    if (!edirName) throw new NotFoundException('Edir not found');
-    const monthlyAmount = Number(edirName.defaultContributionAmount);
-    if (!Number.isFinite(monthlyAmount) || monthlyAmount <= 0) {
-      throw new BadRequestException(
-        'Set a default monthly contribution for this Edir in Settings first',
-      );
-    }
-    if (edirName.name.length > 120) {
-      throw new BadRequestException(
-        'Edir name is too long to use as a debt counterparty',
-      );
-    }
-
-    const months = [...new Set(data.months)].sort();
-    const existingDebts = await this.debtsRepo.find({
-      where: {
-        source: DebtSource.MissedContribution,
-        edirNameId: edirName.id,
-        contributionMonth: In(months),
-      },
-    });
-    const existingMonths = new Set(
-      existingDebts.map((debt) => debt.contributionMonth),
-    );
-    const monthsToCreate = months.filter(
-      (month) => !existingMonths.has(month),
-    );
-
-    if (monthsToCreate.length > 0) {
-      await this.debtsRepo.save(
-        monthsToCreate.map((month) =>
-          this.debtsRepo.create({
-            direction: DebtDirection.Borrowed,
-            source: DebtSource.MissedContribution,
-            edirNameId: edirName.id,
-            contributionMonth: month,
-            title: `Missed contribution - ${month}`,
-            counterparty: edirName.name,
-            principalAmount: monthlyAmount,
-            balance: monthlyAmount,
-            annualInterestRate: edirName.defaultOverduePenaltyRate,
-            overduePenaltyAppliedAt: null,
-            startDate: `${month}-01`,
-            dueDate: null,
-            description: `Monthly Edir contribution for ${month}`,
-            createdById,
-            createdBy,
-          }),
-        ),
-      );
-    }
-
-    return {
-      createdCount: monthsToCreate.length,
-      skippedCount: months.length - monthsToCreate.length,
-    };
   }
 
   async updateDebt(id: number, data: UpdateDebtDto) {
@@ -472,6 +475,203 @@ export class FinanceService extends CrudService<Transaction> implements OnModule
     if (changedDebts.length > 0) await debtsRepo.save(changedDebts);
   }
 
+  private async synchronizeMissedContributionDebtPayments(
+    manager: EntityManager,
+  ) {
+    const debtsRepo = manager.getRepository(Debt);
+    const paymentsRepo = manager.getRepository(DebtPayment);
+    const initialMissedDebts = await debtsRepo
+      .createQueryBuilder('debt')
+      .setLock('pessimistic_write')
+      .where('debt.source = :source', {
+        source: DebtSource.MissedContribution,
+      })
+      .getMany();
+    const linkedPayments = await paymentsRepo
+      .createQueryBuilder('payment')
+      .setLock('pessimistic_write')
+      .where('payment.edirSavingId IS NOT NULL')
+      .getMany();
+
+    const debtsById = new Map(
+      initialMissedDebts.map((debt) => [debt.id, debt]),
+    );
+    const additionalDebtIds = [
+      ...new Set(
+        linkedPayments
+          .map((payment) => payment.debtId)
+          .filter((id) => !debtsById.has(id)),
+      ),
+    ];
+    if (additionalDebtIds.length > 0) {
+      const additionalDebts = await debtsRepo
+        .createQueryBuilder('debt')
+        .setLock('pessimistic_write')
+        .where('debt.id IN (:...ids)', { ids: additionalDebtIds })
+        .getMany();
+      for (const debt of additionalDebts) debtsById.set(debt.id, debt);
+    }
+
+    const restoredDebtIds = new Set<number>();
+    for (const payment of linkedPayments) {
+      const debt = debtsById.get(payment.debtId);
+      if (!debt) continue;
+      const balanceCents = Math.round(Number(debt.balance) * 100);
+      const paymentCents = Math.round(Number(payment.amount) * 100);
+      debt.balance = (balanceCents + paymentCents) / 100;
+      restoredDebtIds.add(debt.id);
+    }
+    if (restoredDebtIds.size > 0) {
+      await debtsRepo.save(
+        [...restoredDebtIds]
+          .map((id) => debtsById.get(id))
+          .filter((debt): debt is Debt => debt !== undefined),
+      );
+    }
+
+    await this.synchronizeOverduePenalties(manager, this.localDate());
+    const missedDebts = await debtsRepo
+      .createQueryBuilder('debt')
+      .setLock('pessimistic_write')
+      .where('debt.source = :source', {
+        source: DebtSource.MissedContribution,
+      })
+      .getMany();
+    const edirNameIdsByName = new Map(
+      (await manager.getRepository(EdirName).find()).map((edirName) => [
+        edirName.name.trim().toLowerCase(),
+        edirName.id,
+      ]),
+    );
+    const savings = await manager.getRepository(OtherSaving).find();
+    savings.sort((first, second) => {
+      const firstDate =
+        first.date ?? first.createdAt.toISOString().slice(0, 10);
+      const secondDate =
+        second.date ?? second.createdAt.toISOString().slice(0, 10);
+      return firstDate.localeCompare(secondDate) || first.id - second.id;
+    });
+
+    const remainingByDebtId = new Map(
+      missedDebts.map((debt) => [
+        debt.id,
+        Math.max(0, Math.round(Number(debt.balance) * 100)),
+      ]),
+    );
+    const allocations = new Map<
+      string,
+      {
+        debtId: number;
+        saving: OtherSaving;
+        amountCents: number;
+        date: string;
+      }
+    >();
+
+    for (const saving of savings) {
+      const edirNameId = edirNameIdsByName.get(saving.name.trim().toLowerCase());
+      if (edirNameId === undefined) continue;
+      const date =
+        (saving.date ?? saving.createdAt.toISOString().slice(0, 10)).slice(0, 10);
+      const month = date.slice(0, 7);
+      const year = date.slice(0, 4);
+      const matchedDebts = missedDebts
+        .filter(
+          (debt) =>
+            debt.edirNameId === edirNameId &&
+            debt.contributionMonth !== null &&
+            (saving.datePrecision === SavingsDatePrecision.Year
+              ? debt.contributionMonth.startsWith(`${year}-`)
+              : debt.contributionMonth === month),
+        )
+        .sort((first, second) =>
+          (first.contributionMonth ?? '').localeCompare(
+            second.contributionMonth ?? '',
+          ),
+        );
+      // A yearly record is a single amount allocated across that year's debts.
+      let contributionCents = Math.max(
+        0,
+        Math.round(Number(saving.amount) * 100),
+      );
+
+      for (const debt of matchedDebts) {
+        if (contributionCents === 0) break;
+        const balanceCents = remainingByDebtId.get(debt.id) ?? 0;
+        const paymentCents = Math.min(contributionCents, balanceCents);
+        if (paymentCents === 0) continue;
+
+        const key = `${debt.id}:${saving.id}`;
+        allocations.set(key, {
+          debtId: debt.id,
+          saving,
+          amountCents: paymentCents,
+          date,
+        });
+        remainingByDebtId.set(debt.id, balanceCents - paymentCents);
+        contributionCents -= paymentCents;
+      }
+    }
+
+    const existingPaymentsByKey = new Map<string, DebtPayment>();
+    for (const payment of linkedPayments) {
+      if (payment.edirSavingId !== null) {
+        existingPaymentsByKey.set(
+          `${payment.debtId}:${payment.edirSavingId}`,
+          payment,
+        );
+      }
+    }
+    const paymentsToSave: DebtPayment[] = [];
+    const paymentsToRemove: DebtPayment[] = [];
+    for (const [key, payment] of existingPaymentsByKey) {
+      const allocation = allocations.get(key);
+      if (!allocation) {
+        paymentsToRemove.push(payment);
+        continue;
+      }
+
+      payment.amount = allocation.amountCents / 100;
+      payment.date = allocation.date;
+      payment.note = `Applied from Social Activities contribution #${allocation.saving.id}`;
+      payment.createdById = allocation.saving.createdById;
+      payment.createdBy = allocation.saving.createdBy;
+      paymentsToSave.push(payment);
+      allocations.delete(key);
+    }
+    if (paymentsToRemove.length > 0) {
+      await paymentsRepo.remove(paymentsToRemove);
+    }
+    if (paymentsToSave.length > 0) {
+      await paymentsRepo.save(paymentsToSave);
+    }
+    if (allocations.size > 0) {
+      await paymentsRepo.save(
+        [...allocations.values()].map((allocation) =>
+          paymentsRepo.create({
+            debtId: allocation.debtId,
+            edirSavingId: allocation.saving.id,
+            amount: allocation.amountCents / 100,
+            date: allocation.date,
+            note: `Applied from Social Activities contribution #${allocation.saving.id}`,
+            createdById: allocation.saving.createdById,
+            createdBy: allocation.saving.createdBy,
+          }),
+        ),
+      );
+    }
+
+    const changedDebts = missedDebts.filter((debt) => {
+      const remainingCents = remainingByDebtId.get(debt.id) ?? 0;
+      if (Math.round(Number(debt.balance) * 100) === remainingCents) {
+        return false;
+      }
+      debt.balance = remainingCents / 100;
+      return true;
+    });
+    if (changedDebts.length > 0) await debtsRepo.save(changedDebts);
+  }
+
   listOtherSavings() {
     return this.otherSavingsRepo.find({ order: { date: 'DESC', createdAt: 'DESC', id: 'DESC' } });
   }
@@ -600,6 +800,7 @@ export class FinanceService extends CrudService<Transaction> implements OnModule
         }),
       );
       await this.syncOtherSavingExpenseTransactions(manager, saving);
+      await this.synchronizeMissedContributionDebtPayments(manager);
       return saving;
     });
   }
@@ -643,6 +844,7 @@ export class FinanceService extends CrudService<Transaction> implements OnModule
       saving.datePrecision = normalized.datePrecision;
       const updatedSaving = await otherSavingsRepo.save(saving);
       await this.syncOtherSavingExpenseTransactions(manager, updatedSaving);
+      await this.synchronizeMissedContributionDebtPayments(manager);
       return updatedSaving;
     });
   }
@@ -753,6 +955,7 @@ export class FinanceService extends CrudService<Transaction> implements OnModule
         .getRepository(Transaction)
         .delete({ edirSavingId: saving.id });
       await otherSavingsRepo.remove(saving);
+      await this.synchronizeMissedContributionDebtPayments(manager);
       return { deleted: true };
     });
   }
