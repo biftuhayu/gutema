@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
 import { CollapsibleSideNav } from '@/components/common/CollapsibleSideNav';
 import { NavigationIcon } from '@/components/common/NavigationIcon';
 
@@ -15,52 +17,73 @@ const sections = [
   { id: 'business', label: 'Business', icon: 'business' },
 ] as const;
 
-const expenseSectionIds = [
-  'expense',
-  'spending-snapshot',
-  'monthly-activity',
-  'expense-management',
-];
+type FinanceSection = (typeof sections)[number]['id'];
+type FinanceSearchParams = {
+  date?: string;
+  month?: string;
+  q?: string;
+  section?: string | string[];
+};
 
-export function FinanceSectionNav() {
-  const [activeSection, setActiveSection] = useState('finance-overview');
+function isFinanceSection(value: string): value is FinanceSection {
+  return sections.some(({ id }) => id === value);
+}
+
+export function FinanceSectionNav({
+  activeSection,
+  searchParams,
+}: {
+  activeSection: FinanceSection;
+  searchParams: FinanceSearchParams;
+}) {
+  const router = useRouter();
 
   useEffect(() => {
-    const updateActiveSection = () => {
-      const section = window.location.hash.slice(1);
-      const activeId = expenseSectionIds.includes(section)
-        ? 'expense'
-        : sections.find(({ id }) => id === section)?.id;
-      setActiveSection(activeId ?? 'finance-overview');
+    const hash = window.location.hash.slice(1);
+    const hashSection = hash === 'spending-snapshot'
+      || hash === 'monthly-activity'
+      || hash === 'expense-management'
+      ? 'expense'
+      : hash;
+    if (
+      searchParams.section
+      || !isFinanceSection(hashSection)
+      || hashSection === activeSection
+    ) return;
 
-      if (activeId && document.getElementById(section)) {
-        window.requestAnimationFrame(() => {
-          document.getElementById(section)?.scrollIntoView({
-            behavior: 'smooth',
-            block: 'start',
-          });
-        });
-      }
-    };
-
-    updateActiveSection();
-    window.addEventListener('hashchange', updateActiveSection);
-    return () => window.removeEventListener('hashchange', updateActiveSection);
-  }, []);
+    const params = new URLSearchParams();
+    for (const key of ['date', 'month', 'q'] as const) {
+      const value = searchParams[key];
+      if (value) params.set(key, value);
+    }
+    params.set('section', hashSection);
+    router.replace(`/dashboard/finance?${params.toString()}#${hash}`, { scroll: false });
+  }, [activeSection, router, searchParams]);
 
   return (
     <CollapsibleSideNav title="Finance" ariaLabel="Finance sections">
       {sections.map(({ id, label, icon }) => (
-        <a
+        <Link
           key={id}
-          href={`#${id}`}
+          href={sectionHref(id, searchParams)}
+          prefetch={false}
           aria-label={label}
           aria-current={activeSection === id ? 'location' : undefined}
         >
           <NavigationIcon name={icon} />
           <span className="finance-sidenav-label">{label}</span>
-        </a>
+        </Link>
       ))}
     </CollapsibleSideNav>
   );
+}
+
+function sectionHref(section: FinanceSection, searchParams: FinanceSearchParams) {
+  const params = new URLSearchParams();
+  for (const key of ['date', 'month', 'q'] as const) {
+    const value = searchParams[key];
+    if (value) params.set(key, value);
+  }
+  params.set('section', section);
+  return `/dashboard/finance?${params.toString()}#${section}`;
 }

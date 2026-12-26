@@ -67,7 +67,33 @@ import {
   updateTransaction,
 } from "../actions";
 
-type SearchParams = Promise<{ date?: string; month?: string; q?: string }>;
+type FinanceSection =
+  | "finance-overview"
+  | "income"
+  | "expense"
+  | "saving"
+  | "social-activities"
+  | "investment"
+  | "debt"
+  | "business";
+
+type SearchParams = Promise<{
+  date?: string;
+  month?: string;
+  q?: string;
+  section?: string | string[];
+}>;
+
+const FINANCE_SECTIONS: FinanceSection[] = [
+  "finance-overview",
+  "income",
+  "expense",
+  "saving",
+  "social-activities",
+  "investment",
+  "debt",
+  "business",
+];
 
 const WEEKDAYS = [
   "Sunday",
@@ -147,6 +173,14 @@ export default async function FinancePage({
   const today = localDate();
   const selectedDate = validDate(params.date) ? params.date! : today;
   const expenseSearchQuery = (params.q ?? "").trim().slice(0, 100);
+  const requestedSection = Array.isArray(params.section)
+    ? params.section[0]
+    : params.section;
+  const activeSection = FINANCE_SECTIONS.find((section) => section === requestedSection)
+    ?? "finance-overview";
+  const shouldLoad = (...sections: FinanceSection[]) => sections.includes(activeSection);
+  const listForSection = <T,>(include: boolean, path: string) =>
+    include ? api<T[]>(path) : Promise.resolve<T[]>([]);
   const selectedMonth = validMonth(params.month)
     ? params.month!
     : selectedDate.slice(0, 7);
@@ -165,13 +199,20 @@ export default async function FinancePage({
   }).format(new Date(`${monthStart}T12:00:00`));
   const previousMonth = shiftMonth(selectedMonth, -1);
   const nextMonth = shiftMonth(selectedMonth, 1);
+  const emptySummary: Summary = {
+    income: 0,
+    expense: 0,
+    balance: 0,
+    monthly: [],
+    incomeByCategory: [],
+  };
   const mePromise = getMe();
   const investmentUsersPromise = mePromise.then(({ role }) =>
-    role === "admin" || role === "operator"
+    activeSection === "investment" && (role === "admin" || role === "operator")
       ? api<InvestmentManagementUser[]>("/investment-management/users")
       : ([] as InvestmentManagementUser[]),
   );
-  const allExpensesPromise = expenseSearchQuery
+  const allExpensesPromise = activeSection === "expense" && expenseSearchQuery
     ? api<Transaction[]>("/finance/transactions?type=expense")
     : null;
   const [
@@ -201,33 +242,63 @@ export default async function FinancePage({
     investmentReports,
   ] = await Promise.all([
     mePromise,
-    api<Summary>("/finance/summary"),
-    api<Transaction[]>(
+    shouldLoad("finance-overview", "expense", "income")
+      ? api<Summary>("/finance/summary")
+      : Promise.resolve(emptySummary),
+    listForSection<Transaction>(shouldLoad("finance-overview", "expense"),
       `/finance/transactions?type=expense&from=${selectedDate}&to=${selectedDate}`,
     ),
-    api<Transaction[]>(
+    listForSection<Transaction>(shouldLoad("finance-overview", "expense", "social-activities"),
       `/finance/transactions?type=expense&from=${monthStart}&to=${monthEnd}`,
     ),
-    api<Transaction[]>("/finance/transactions?type=income"),
-    api<SavingsGoal[]>("/finance/savings"),
-    api<SavingsContributionMonth[]>("/finance/savings/analysis"),
-    api<OtherSaving[]>("/finance/savings/other"),
-    api<EdirName[]>("/finance/savings/edir-names"),
-    api<Debt[]>("/finance/debts"),
-    api<Investment[]>("/finance/investments"),
-    api<BusinessInitiative[]>("/finance/business-initiatives"),
-    api<InvestmentManagementType[]>("/investment-management/types"),
+    listForSection<Transaction>(shouldLoad("finance-overview", "income"),
+      "/finance/transactions?type=income",
+    ),
+    listForSection<SavingsGoal>(shouldLoad("saving"), "/finance/savings"),
+    listForSection<SavingsContributionMonth>(shouldLoad("finance-overview", "saving"),
+      "/finance/savings/analysis",
+    ),
+    listForSection<OtherSaving>(shouldLoad("saving", "social-activities"),
+      "/finance/savings/other",
+    ),
+    listForSection<EdirName>(shouldLoad("saving", "social-activities", "debt"),
+      "/finance/savings/edir-names",
+    ),
+    listForSection<Debt>(shouldLoad("social-activities", "debt"), "/finance/debts"),
+    listForSection<Investment>(shouldLoad("investment"), "/finance/investments"),
+    listForSection<BusinessInitiative>(shouldLoad("business"), "/finance/business-initiatives"),
+    listForSection<InvestmentManagementType>(shouldLoad("investment"),
+      "/investment-management/types",
+    ),
     investmentUsersPromise,
-    api<InvestorProfile[]>("/investment-management/investors"),
-    api<InvestmentProjectRecord[]>("/investment-management/projects"),
-    api<ManagedInvestment[]>("/investment-management/investments"),
-    api<InvestmentTransactionRecord[]>("/investment-management/transactions"),
-    api<ProjectExpenseRecord[]>("/investment-management/projects/expenses"),
-    api<ProjectRevenueRecord[]>("/investment-management/projects/revenues"),
-    api<InvestmentAssetRecord[]>("/investment-management/projects/assets"),
-    api<InvestmentReturnRecord[]>("/investment-management/returns"),
-    api<InvestmentRiskRecord[]>("/investment-management/projects/risks"),
-    api<InvestmentReportRecord[]>("/investment-management/reports"),
+    listForSection<InvestorProfile>(shouldLoad("investment"), "/investment-management/investors"),
+    listForSection<InvestmentProjectRecord>(shouldLoad("investment"),
+      "/investment-management/projects",
+    ),
+    listForSection<ManagedInvestment>(shouldLoad("investment"),
+      "/investment-management/investments",
+    ),
+    listForSection<InvestmentTransactionRecord>(shouldLoad("investment"),
+      "/investment-management/transactions",
+    ),
+    listForSection<ProjectExpenseRecord>(shouldLoad("investment"),
+      "/investment-management/projects/expenses",
+    ),
+    listForSection<ProjectRevenueRecord>(shouldLoad("investment"),
+      "/investment-management/projects/revenues",
+    ),
+    listForSection<InvestmentAssetRecord>(shouldLoad("investment"),
+      "/investment-management/projects/assets",
+    ),
+    listForSection<InvestmentReturnRecord>(shouldLoad("investment"),
+      "/investment-management/returns",
+    ),
+    listForSection<InvestmentRiskRecord>(shouldLoad("investment"),
+      "/investment-management/projects/risks",
+    ),
+    listForSection<InvestmentReportRecord>(shouldLoad("investment"),
+      "/investment-management/reports",
+    ),
   ]);
   const expensesToSearch = allExpensesPromise
     ? await allExpensesPromise
@@ -596,9 +667,10 @@ export default async function FinancePage({
 
   return (
     <div className="finance-layout">
-      <FinanceSectionNav />
+      <FinanceSectionNav activeSection={activeSection} searchParams={params} />
       <div className="finance-page">
-        <FinanceSectionViews>
+        <FinanceSectionViews activeSection={activeSection}>
+          {activeSection === "finance-overview" && (
           <div data-finance-section="finance-overview">
         <header className="page-heading" id="finance-overview">
           <div>
@@ -675,7 +747,9 @@ export default async function FinancePage({
         </section>
         <FinanceQuoteCard />
           </div>
+          )}
 
+          {activeSection === "expense" && (
           <div data-finance-section="expense">
         <ExpenseSectionTabs />
 
@@ -740,7 +814,7 @@ export default async function FinancePage({
               <div className="expense-calendar-heading">
                 <Link
                   className="expense-calendar-nav"
-                  href={`/dashboard/finance?date=${selectedDate}&month=${previousMonth}#spending-snapshot`}
+                  href={`/dashboard/finance?date=${selectedDate}&month=${previousMonth}&section=expense#spending-snapshot`}
                   aria-label="Previous month"
                 >
                   &lt;
@@ -748,7 +822,7 @@ export default async function FinancePage({
                 <h3>{monthLabel}</h3>
                 <Link
                   className="expense-calendar-nav"
-                  href={`/dashboard/finance?date=${selectedDate}&month=${nextMonth}#spending-snapshot`}
+                  href={`/dashboard/finance?date=${selectedDate}&month=${nextMonth}&section=expense#spending-snapshot`}
                   aria-label="Next month"
                 >
                   &gt;
@@ -775,7 +849,7 @@ export default async function FinancePage({
                   return (
                     <Link
                       className={`expense-calendar-day ${registered ? "is-registered" : "is-unregistered"}${selected ? " is-selected" : ""}`}
-                      href={`/dashboard/finance?date=${day.date}&month=${selectedMonth}#spending-snapshot`}
+                      href={`/dashboard/finance?date=${day.date}&month=${selectedMonth}&section=expense#spending-snapshot`}
                       aria-label={`${dateLabel(day.date)}: ${registered ? "registered" : "unregistered"}`}
                       aria-current={selected ? "date" : undefined}
                       key={day.date}
@@ -1067,7 +1141,7 @@ export default async function FinancePage({
                       <a
                         key={date}
                         className={`expense-heatmap-day${total > 0 ? " has-expenses" : ""}`}
-                        href={`/dashboard/finance?date=${date}&month=${selectedMonth}#spending-snapshot`}
+                        href={`/dashboard/finance?date=${date}&month=${selectedMonth}&section=expense#spending-snapshot`}
                         style={total > 0 ? { backgroundColor: `color-mix(in srgb, var(--primary) ${Math.round(intensity * 72)}%, var(--surface))` } : undefined}
                         title={total > 0 ? `${date}: ${money(total)} spent` : `${date}: No expenses`}
                       >
@@ -1114,7 +1188,7 @@ export default async function FinancePage({
               {expenseSearchQuery && (
                 <Link
                   className="btn btn-secondary"
-                  href={`/dashboard/finance?date=${selectedDate}#expense-management`}
+                  href={`/dashboard/finance?date=${selectedDate}&section=expense#expense-management`}
                 >
                   Clear search
                 </Link>
@@ -1177,7 +1251,7 @@ export default async function FinancePage({
                           {expense.edirSavingId !== null ? (
                             <Link
                               className="clear-filter"
-                              href={`/dashboard/finance?date=${selectedDate}#social-activities`}
+                              href={`/dashboard/finance?date=${selectedDate}&section=social-activities#social-activities`}
                               title="Manage this contribution in Social activities"
                             >
                               Edir
@@ -1324,6 +1398,9 @@ export default async function FinancePage({
         </section>
 
           </div>
+          )}
+
+          {activeSection === "income" && (
           <div data-finance-section="income">
         <section className="panel income-panel" id="income">
           <IncomeTabs
@@ -1703,6 +1780,9 @@ export default async function FinancePage({
           </IncomeTabs>
         </section>
           </div>
+          )}
+
+          {activeSection === "saving" && (
           <div data-finance-section="saving">
         <section
           className="scroll-mt-8 rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-5 pb-5 pt-0 shadow-sm sm:px-7 sm:pb-7"
@@ -2343,6 +2423,9 @@ export default async function FinancePage({
           />
         </section>
           </div>
+          )}
+
+          {activeSection === "social-activities" && (
           <div data-finance-section="social-activities">
         <SocialActivitiesSection
           expenses={monthlyExpenses}
@@ -2354,6 +2437,9 @@ export default async function FinancePage({
           isAdmin={me.role === "admin"}
         />
           </div>
+          )}
+
+          {activeSection === "investment" && (
           <div data-finance-section="investment">
         <InvestmentSection
           investments={investments}
@@ -2378,6 +2464,9 @@ export default async function FinancePage({
           reports={investmentReports}
         />
           </div>
+          )}
+
+          {activeSection === "business" && (
           <div data-finance-section="business">
         <BusinessSection
           initiatives={businessInitiatives}
@@ -2385,6 +2474,9 @@ export default async function FinancePage({
           isAdmin={me.role === "admin"}
         />
           </div>
+          )}
+
+          {activeSection === "debt" && (
           <div data-finance-section="debt">
         <DebtManagementSection
           debts={debts}
@@ -2393,6 +2485,7 @@ export default async function FinancePage({
           isAdmin={me.role === "admin"}
         />
           </div>
+          )}
         </FinanceSectionViews>
       </div>
     </div>

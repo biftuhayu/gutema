@@ -1091,10 +1091,13 @@ function AdminResourceDashboard({
 }
 
 export default async function ResourcesPage() {
-  const me = await getMe();
-  const [resources, homeResources, locations, users, disposalResources, moveLocations] = await Promise.all([
+  const [me, resources, homeResources, moveLocations] = await Promise.all([
+    getMe(),
     api<Resource[]>("/resources"),
     api<Resource[]>("/resources/home"),
+    api<ResourceLocation[]>("/resource-locations/transfer-options"),
+  ]);
+  const [locations, users, disposalResources] = await Promise.all([
     api<ResourceLocation[]>(
       me.role === "admin"
         ? "/resource-locations/manage"
@@ -1102,7 +1105,6 @@ export default async function ResourcesPage() {
     ),
     me.role === "admin" ? api<User[]>("/users") : Promise.resolve([]),
     me.role === "admin" ? api<Resource[]>("/resources/disposal") : Promise.resolve([]),
-    api<ResourceLocation[]>("/resource-locations/transfer-options"),
   ]);
   const configuredLocations = new Set(
     locations.map((location) => location.name.trim().toLowerCase()),

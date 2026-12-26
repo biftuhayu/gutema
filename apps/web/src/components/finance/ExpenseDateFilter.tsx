@@ -14,7 +14,7 @@ export function ExpenseDateFilter({
   searchQuery: string;
 }) {
   const router = useRouter();
-  const todayHref = `/dashboard/finance?date=${today}#expense-management`;
+  const todayHref = `/dashboard/finance?date=${today}&section=expense#expense-management`;
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -28,12 +28,13 @@ export function ExpenseDateFilter({
     const params = new URLSearchParams();
     if (date) params.set("date", date);
     if (query) params.set("q", query);
+    params.set("section", "expense");
     router.push(`/dashboard/finance?${params.toString()}#expense-management`);
   }
 
   return (
     <form
-      action="/dashboard/finance#expense-management"
+      action="/dashboard/finance?section=expense#expense-management"
       method="get"
       className="date-filter"
       key={`${selectedDate}:${searchQuery}`}
