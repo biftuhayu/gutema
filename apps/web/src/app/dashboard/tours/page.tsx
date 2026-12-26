@@ -14,6 +14,8 @@ import type { Resource, Role, Tour, VisitedPlace } from '@app/types';
 import { deleteTour, setTourStatus, updateTour } from '../actions';
 
 const STATUS = ['planned', 'ongoing', 'completed', 'cancelled'].map((s) => ({ value: s, label: s[0].toUpperCase() + s.slice(1) }));
+type ToursTab = 'tour-analytics' | 'tour-overview' | 'visited' | 'visited-places' | 'my-footprint';
+const TOURS_TABS: ToursTab[] = ['tour-analytics', 'tour-overview', 'visited', 'visited-places', 'my-footprint'];
 
 function ToursTable({
   entries,
@@ -127,13 +129,29 @@ function ToursTable({
   );
 }
 
-export default async function ToursPage() {
+export default async function ToursPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ section?: string | string[] }>;
+}) {
+  const params = await searchParams;
+  const requestedSection = Array.isArray(params.section) ? params.section[0] : params.section;
+  const activeTab = TOURS_TABS.find((tab) => tab === requestedSection) ?? 'tour-overview';
+  const needsTours = activeTab === 'tour-overview' || activeTab === 'visited' || activeTab === 'tour-analytics';
+  const needsVisitedPlaces = activeTab === 'visited-places' || activeTab === 'my-footprint' || activeTab === 'tour-analytics';
+  const needsTourMoney = activeTab === 'tour-overview' || activeTab === 'visited';
+  const mePromise = getMe();
+  const resourcesPromise = activeTab === 'tour-overview'
+    ? api<Resource[]>('/resources/tour-options')
+    : Promise.resolve<Resource[]>([]);
   const [me, tours, resources, visitedPlaces, tourMoney] = await Promise.all([
-    getMe(),
-    api<Tour[]>('/tours'),
-    api<Resource[]>('/resources/tour-options'),
-    api<VisitedPlace[]>('/visited-places'),
-    api<{ tourId: number; profit: number }[]>('/tours/money-summary'),
+    mePromise,
+    needsTours ? api<Tour[]>('/tours') : Promise.resolve<Tour[]>([]),
+    resourcesPromise,
+    needsVisitedPlaces ? api<VisitedPlace[]>('/visited-places') : Promise.resolve<VisitedPlace[]>([]),
+    needsTourMoney
+      ? api<{ tourId: number; profit: number }[]>('/tours/money-summary')
+      : Promise.resolve<{ tourId: number; profit: number }[]>([]),
   ]);
   const tourProfits = new Map(tourMoney.map(({ tourId, profit }) => [tourId, profit]));
   const entries = tours.map((tour) => ({
@@ -187,12 +205,13 @@ export default async function ToursPage() {
       <div className="finance-page tours-page">
         {me.role === 'admin' && <PlanTourDialog resources={resources} />}
         <ToursSectionTabs
-          overview={
+          activeTab={activeTab}
+          overview={activeTab === 'tour-analytics' ? (
             <section className="panel">
               <ToursOverviewDashboard tours={tours} visitedPlaces={visitedPlaces} />
             </section>
-          }
-          dashboard={
+          ) : null}
+          dashboard={activeTab === 'tour-overview' ? (
             <section className="panel">
               <ToursTable
                 entries={overviewTours}
@@ -216,25 +235,25 @@ export default async function ToursPage() {
                 ) : undefined}
               />
             </section>
-          }
-          visitedTours={
+          ) : null}
+          visitedTours={activeTab === 'visited' ? (
             <section className="panel">
               <div className="visited-section-heading">
                 <h2>Visited tours</h2>
               </div>
               <ToursTable entries={visitedTours} role={me.role} showOwner decorated exportMenu={visitedToursExportMenu} />
             </section>
-          }
-          visitedPlaces={
+          ) : null}
+          visitedPlaces={activeTab === 'visited-places' ? (
             <section className="panel">
               <VisitedPlaces places={visitedPlaces} role={me.role} />
             </section>
-          }
-          footprint={
+          ) : null}
+          footprint={activeTab === 'my-footprint' ? (
             <section className="panel">
               <VisitedPlacesFootprint places={visitedPlaces} />
             </section>
-          }
+          ) : null}
         />
       </div>
     </div>

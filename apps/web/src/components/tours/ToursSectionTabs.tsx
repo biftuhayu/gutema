@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useTransition, type KeyboardEvent, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
 import { NavigationIcon } from '@/components/common/NavigationIcon';
 
 const tabs = [
@@ -13,31 +14,38 @@ const tabs = [
 
 type ToursTab = (typeof tabs)[number]['id'];
 
-function getToursTab(hash: string): ToursTab {
+function getToursTab(hash: string): ToursTab | null {
   const section = hash.slice(1);
   if (section === 'tour-overview' || section === 'plan-a-tour') return 'tour-overview';
   if (section === 'visited') return 'visited';
   if (section === 'my-footprint') return 'my-footprint';
   if (section === 'visited-places' || section.startsWith('visited-place-')) return 'visited-places';
   if (section === 'tour-analytics') return 'tour-analytics';
-  return 'tour-overview';
+  return null;
+}
+
+function isToursTab(value: string | null): value is ToursTab {
+  return tabs.some(({ id }) => id === value);
 }
 
 export function ToursSectionTabs({
+  activeTab,
   overview,
   dashboard,
   visitedTours,
   visitedPlaces,
   footprint,
 }: {
+  activeTab: ToursTab;
   overview: ReactNode;
   dashboard: ReactNode;
   visitedTours: ReactNode;
   visitedPlaces: ReactNode;
   footprint: ReactNode;
 }) {
-  const [activeTab, setActiveTab] = useState<ToursTab>('tour-overview');
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const [isPending, startTransition] = useTransition();
+  const router = useRouter();
   const panels: Record<ToursTab, ReactNode> = {
     'tour-analytics': overview,
     'tour-overview': dashboard,
@@ -50,8 +58,17 @@ export function ToursSectionTabs({
     let firstScrollFrame = 0;
     let secondScrollFrame = 0;
     const syncTab = () => {
-      const { hash } = window.location;
-      setActiveTab(getToursTab(hash));
+      const { hash, search } = window.location;
+      const params = new URLSearchParams(search);
+      const queryTab = params.get('section');
+      const hashTab = getToursTab(hash);
+      const nextTab = hashTab ?? (isToursTab(queryTab) ? queryTab : activeTab);
+      if (queryTab !== nextTab && (queryTab !== null || hashTab !== null)) {
+        params.set('section', nextTab);
+        const query = params.toString();
+        router.replace(`/dashboard/tours${query ? `?${query}` : ''}${hash}`, { scroll: false });
+      }
+
       const targetId = hash.slice(1);
       if (!targetId.startsWith('visited-place-year-')) return;
 
@@ -75,11 +92,14 @@ export function ToursSectionTabs({
       window.removeEventListener('hashchange', syncTab);
       window.removeEventListener('popstate', syncTab);
     };
-  }, []);
+  }, [activeTab, router]);
 
   function selectTab(id: ToursTab) {
-    setActiveTab(id);
-    window.location.hash = id;
+    const params = new URLSearchParams(window.location.search);
+    params.set('section', id);
+    startTransition(() => {
+      router.push(`/dashboard/tours?${params.toString()}#${id}`, { scroll: false });
+    });
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -99,7 +119,7 @@ export function ToursSectionTabs({
   return (
     <>
       <div className="tours-section-bar">
-        <div className="tours-section-tabs" role="tablist" aria-label="Tour sections">
+        <div className="tours-section-tabs" role="tablist" aria-label="Tour sections" aria-busy={isPending}>
           {tabs.map(({ id, label }, index) => (
             <button
               key={id}
@@ -135,7 +155,7 @@ export function ToursSectionTabs({
           hidden={activeTab !== id}
           className="tours-section-panel"
         >
-          {panels[id]}
+          {activeTab === id && panels[id]}
         </div>
       ))}
     </>

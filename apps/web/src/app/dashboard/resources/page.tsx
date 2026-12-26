@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { NavigationIcon } from "@/components/common/NavigationIcon";
 import { CollapsibleSideNav } from "@/components/common/CollapsibleSideNav";
 import { GraphExpandButton } from "@/components/common/GraphExpandButton";
@@ -1058,12 +1059,13 @@ function AdminResourceDashboard({
                       {account.locationIndices.length ? (
                         <div className="resource-admin-location-links">
                           {account.locationIndices.map((index) => (
-                            <a
+                            <Link
                               key={locations[index].name}
-                              href={`#resource-location-${index}`}
+                              href={`/dashboard/resources?section=resource-location-${index}#resource-location-${index}`}
+                              prefetch={false}
                             >
                               {locations[index].name}
-                            </a>
+                            </Link>
                           ))}
                         </div>
                       ) : (
@@ -1090,27 +1092,68 @@ function AdminResourceDashboard({
   );
 }
 
-export default async function ResourcesPage() {
-  const [me, resources, homeResources, moveLocations] = await Promise.all([
-    getMe(),
+export default async function ResourcesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ section?: string | string[] }>;
+}) {
+  const params = await searchParams;
+  const requestedSection = Array.isArray(params.section)
+    ? params.section[0]
+    : params.section;
+  const mePromise = getMe();
+  const roleDataPromise = mePromise.then(async (me) => {
+    const defaultSection = me.role === "admin" ? "resource-dashboard" : "resource-home";
+    const section = requestedSection === "resource-dashboard" && me.role !== "admin"
+      ? "resource-home"
+      : requestedSection ?? defaultSection;
+    const [locations, users, disposalResources, moveLocations] = await Promise.all([
+      api<ResourceLocation[]>(
+        me.role === "admin"
+          ? "/resource-locations/manage"
+          : "/resource-locations",
+      ),
+      me.role === "admin" ? api<User[]>("/users") : Promise.resolve<User[]>([]),
+      me.role === "admin" ? api<Resource[]>("/resources/disposal") : Promise.resolve<Resource[]>([]),
+      section === "resource-dashboard"
+        ? Promise.resolve<ResourceLocation[]>([])
+        : api<ResourceLocation[]>("/resource-locations/transfer-options"),
+    ]);
+    return { locations, users, disposalResources, moveLocations };
+  });
+  const [me, resources, homeResources, roleData] = await Promise.all([
+    mePromise,
     api<Resource[]>("/resources"),
     api<Resource[]>("/resources/home"),
-    api<ResourceLocation[]>("/resource-locations/transfer-options"),
+    roleDataPromise,
   ]);
-  const [locations, users, disposalResources] = await Promise.all([
-    api<ResourceLocation[]>(
-      me.role === "admin"
-        ? "/resource-locations/manage"
-        : "/resource-locations",
-    ),
-    me.role === "admin" ? api<User[]>("/users") : Promise.resolve([]),
-    me.role === "admin" ? api<Resource[]>("/resources/disposal") : Promise.resolve([]),
-  ]);
+  const { locations, users, disposalResources, moveLocations } = roleData;
+  const locationSection = requestedSection?.match(/^resource-location-(\d+)$/);
+  const requestedLocationIndex = locationSection ? Number(locationSection[1]) : -1;
+  const activeSection = requestedSection === "resource-dashboard" && me.role === "admin"
+    ? "resource-dashboard"
+    : requestedSection === "resource-home"
+      ? "resource-home"
+      : requestedSection === "resource-disposal" && me.role === "admin"
+        ? "resource-disposal"
+        : requestedSection === "resource-unassigned" && resources.some((resource) => {
+          const locationKey = resource.location?.trim().toLowerCase();
+          return !locationKey
+            || !locations.some((location) => location.name.trim().toLowerCase() === locationKey);
+        })
+          ? "resource-unassigned"
+          : requestedLocationIndex >= 0 && requestedLocationIndex < locations.length
+            ? `resource-location-${requestedLocationIndex}`
+            : me.role === "admin"
+              ? "resource-dashboard"
+              : "resource-home";
   const configuredLocations = new Set(
     locations.map((location) => location.name.trim().toLowerCase()),
   );
-  const homeAnalysis = buildResourceAnalysis(homeResources);
-  const accountPriceRanking = me.role === "admin"
+  const homeAnalysis = buildResourceAnalysis(
+    activeSection === "resource-home" ? homeResources : [],
+  );
+  const accountPriceRanking = me.role === "admin" && activeSection.startsWith("resource-location-")
     ? buildAccountPriceRanking(users, resources, locations)
     : undefined;
   const currentAccountLocationIndex = locations.findIndex(
@@ -1125,39 +1168,50 @@ export default async function ResourcesPage() {
       continue;
     }
 
-    const locationResources = resourcesByLocation.get(locationKey);
-    if (locationResources) locationResources.push(resource);
-    else resourcesByLocation.set(locationKey, [resource]);
+    if (activeSection.startsWith("resource-location-")) {
+      const locationResources = resourcesByLocation.get(locationKey);
+      if (locationResources) locationResources.push(resource);
+      else resourcesByLocation.set(locationKey, [resource]);
+    }
   }
 
   return (
     <div
       className="finance-layout resource-layout"
       id="resource-layout"
-      data-resource-section={me.role === "admin" ? "resource-dashboard" : "resource-home"}
+      data-resource-section={activeSection}
     >
-      <ResourceDefaultSection id={me.role === "admin" ? "resource-dashboard" : "resource-home"} />
+      <ResourceDefaultSection id={activeSection} />
       <CollapsibleSideNav
         className="resource-sidenav"
         title="Inventory"
         ariaLabel="Inventory sections"
       >
         {me.role === "admin" && (
-          <a className="resource-dashboard-nav-link" href="#resource-dashboard">
+          <Link
+            className="resource-dashboard-nav-link"
+            href="/dashboard/resources?section=resource-dashboard#resource-dashboard"
+            prefetch={false}
+          >
             <NavigationIcon name="summary" />
             <span className="finance-sidenav-label">Dashboard</span>
-          </a>
+          </Link>
         )}
-        <a className="resource-home-nav-link" href="#resource-home">
+        <Link
+          className="resource-home-nav-link"
+          href="/dashboard/resources?section=resource-home#resource-home"
+          prefetch={false}
+        >
           <NavigationIcon name="overview" />
           <span className="finance-sidenav-label">Home</span>
-        </a>
+        </Link>
         {locations.map((location, index) => (
-          <a
+          <Link
             key={location.name}
             className="resource-location-nav-link"
             data-location-color={index % 6}
-            href={`#resource-location-${index}`}
+            href={`/dashboard/resources?section=resource-location-${index}#resource-location-${index}`}
+            prefetch={false}
           >
             {location.ownerId == null ? (
               <NavigationIcon name="resources" />
@@ -1171,12 +1225,13 @@ export default async function ResourcesPage() {
               />
             )}
             <span className="finance-sidenav-label">{location.name}</span>
-          </a>
+          </Link>
         ))}
         {me.role === "admin" && (
-          <a
+          <Link
             className="resource-disposal-nav-link"
-            href="#resource-disposal"
+            href="/dashboard/resources?section=resource-disposal#resource-disposal"
+            prefetch={false}
             aria-label={`Disposal: ${disposalResources.length} ${disposalResources.length === 1 ? "good" : "goods"}`}
           >
             <NavigationIcon name="trash" />
@@ -1184,17 +1239,21 @@ export default async function ResourcesPage() {
             <span className="badge resource-disposal-count" aria-hidden="true">
               {disposalResources.length}
             </span>
-          </a>
+          </Link>
         )}
         {unassignedResources.length > 0 && (
-          <a href="#resource-unassigned" aria-label="Unassigned">
+          <Link
+            href="/dashboard/resources?section=resource-unassigned#resource-unassigned"
+            prefetch={false}
+            aria-label="Unassigned"
+          >
             <NavigationIcon name="resources" />
             <span className="finance-sidenav-label">Unassigned</span>
-          </a>
+          </Link>
         )}
       </CollapsibleSideNav>
       <div className="finance-page">
-        {me.role === "admin" && (
+        {me.role === "admin" && activeSection === "resource-dashboard" && (
           <AdminResourceDashboard
             users={users}
             resources={resources}
@@ -1203,6 +1262,7 @@ export default async function ResourcesPage() {
             disposalResources={disposalResources}
           />
         )}
+        {activeSection === "resource-home" && (
         <section className="panel scroll resource-home" id="resource-home" data-expandable-graph>
           <AsantiTabs
             location="Home"
@@ -1289,11 +1349,13 @@ export default async function ResourcesPage() {
             }
           />
         </section>
+        )}
         {locations.map(({ name: locationName }, index) => {
+          const idPrefix = `resource-location-${index}`;
+          if (activeSection !== idPrefix) return null;
           const locationResources =
             resourcesByLocation.get(locationName.trim().toLowerCase()) ?? [];
           const analysis = buildResourceAnalysis(locationResources);
-          const idPrefix = `resource-location-${index}`;
           return (
             <section
               className="panel scroll resource-location-card"
@@ -1391,7 +1453,7 @@ export default async function ResourcesPage() {
             </section>
           );
         })}
-        {me.role === "admin" && (
+        {me.role === "admin" && activeSection === "resource-disposal" && (
           <section className="panel scroll" id="resource-disposal">
             <header className="page-heading">
               <p className="meta">Goods marked for disposal across all users.</p>
@@ -1410,7 +1472,7 @@ export default async function ResourcesPage() {
             />
           </section>
         )}
-        {unassignedResources.length > 0 && (
+        {activeSection === "resource-unassigned" && unassignedResources.length > 0 && (
           <section className="panel scroll" id="resource-unassigned">
             <header className="page-heading">
               <p className="meta">
@@ -1430,7 +1492,7 @@ export default async function ResourcesPage() {
             />
           </section>
         )}
-        {locations.length === 0 && unassignedResources.length === 0 && (
+        {activeSection === "resource-home" && locations.length === 0 && unassignedResources.length === 0 && (
           <section className="panel">
             <p className="empty">No inventory locations are configured.</p>
             <a href="/dashboard/settings#attachments">

@@ -5,6 +5,7 @@ import { ProfilePhoto } from '@/components/common/ProfilePhoto';
 import { SiteLogo } from '@/components/common/SiteLogo';
 import { SocialMediaButton } from '@/components/common/SocialMediaButton';
 import { SessionTimeout } from '@/components/common/SessionTimeout';
+import { PageTransition } from '@/components/common/PageTransition';
 import { api, getBlogSettings, getMe } from '@/lib/api';
 import type { SecuritySettings, SocialMediaSettings } from '@app/types';
 
@@ -27,7 +28,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <DashboardHeader />
       </Suspense>
       <main className="main">
-        <div className="dashboard-content">{children}</div>
+        <div className="dashboard-content">
+          <PageTransition>{children}</PageTransition>
+        </div>
         <footer className="dashboard-footer">
           <span>Copyright © {new Date().getFullYear()}</span>
           <span>Gutema Wendimu Tokon 2.0</span>
@@ -49,7 +52,7 @@ async function DashboardHeader() {
     { href: '/dashboard/blog/view', label: 'Blog', icon: 'blog' as const },
   ];
   const moreLinks = [
-    { href: me.role === 'admin' ? '/dashboard/resources#resource-dashboard' : '/dashboard/resources#resource-home', label: 'Inventory', icon: 'resources' as const },
+    { href: me.role === 'admin' ? '/dashboard/resources?section=resource-dashboard#resource-dashboard' : '/dashboard/resources?section=resource-home#resource-home', label: 'Inventory', icon: 'resources' as const },
     { href: '/dashboard/assets', label: 'Asset', icon: 'asset' as const },
     ...(me.role === 'admin' ? [{ href: '/dashboard/users', label: 'Users', icon: 'users' as const }] : []),
   ];
