@@ -19,6 +19,7 @@ import { Role } from '../common/roles';
 import {
   CreateResourceLocationDto,
   DeleteResourceLocationDto,
+  MoveResourceLocationDto,
   RenameResourceLocationDto,
 } from './resource-locations.dto';
 import { ResourceLocationEntry, ResourceLocationSettings } from './resource-location-settings.entity';
@@ -144,6 +145,25 @@ export class ResourceLocationsService implements OnModuleInit {
     }
 
     settings.locations.splice(index, 1);
+    await this.settings.save(settings);
+    return settings.locations;
+  }
+
+  async move(dto: MoveResourceLocationDto) {
+    const name = this.cleanName(dto.name);
+    const settings = await this.getSettings();
+    const index = settings.locations.findIndex(
+      (location) => location.name.toLowerCase() === name.toLowerCase(),
+    );
+    if (index < 0) throw new NotFoundException('Resource location not found.');
+
+    const targetIndex = dto.direction === 'up' ? index - 1 : index + 1;
+    if (targetIndex < 0 || targetIndex >= settings.locations.length) {
+      return settings.locations;
+    }
+
+    [settings.locations[index], settings.locations[targetIndex]] =
+      [settings.locations[targetIndex], settings.locations[index]];
     await this.settings.save(settings);
     return settings.locations;
   }
@@ -281,6 +301,12 @@ export class ResourceLocationsController {
   @Roles(Role.Admin)
   rename(@Body() dto: RenameResourceLocationDto) {
     return this.service.rename(dto);
+  }
+
+  @Patch('move')
+  @Roles(Role.Admin)
+  move(@Body() dto: MoveResourceLocationDto) {
+    return this.service.move(dto);
   }
 
   @Delete()

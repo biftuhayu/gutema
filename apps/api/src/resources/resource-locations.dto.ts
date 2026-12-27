@@ -1,4 +1,4 @@
-import { IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
 
 export class CreateResourceLocationDto {
   @IsString() @MinLength(1) @MaxLength(100) name: string;
@@ -13,4 +13,9 @@ export class RenameResourceLocationDto {
 
 export class DeleteResourceLocationDto {
   @IsString() @MinLength(1) @MaxLength(100) name: string;
+}
+
+export class MoveResourceLocationDto {
+  @IsString() @MinLength(1) @MaxLength(100) name: string;
+  @IsIn(['up', 'down']) direction: 'up' | 'down';
 }

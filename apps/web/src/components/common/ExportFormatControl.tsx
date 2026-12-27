@@ -20,21 +20,23 @@ export function ExportFormatControl({
   return (
     <div className="export-format-controls" role="group" aria-label={ariaLabel}>
       <label className="export-format-label">
-        Export as
-        <select
-          className="export-format-select"
-          aria-label="Export format"
-          value={format}
-          disabled={disabled}
-          onChange={(event) => {
-            const value = event.currentTarget.value;
-            if (value === 'pdf' || value === 'excel' || value === 'csv') onFormatChange(value);
-          }}
-        >
-          <option value="pdf">PDF</option>
-          <option value="excel">Excel</option>
-          <option value="csv">CSV</option>
-        </select>
+        <span>Export as</span>
+        <span className="export-format-select-wrap">
+          <select
+            className="export-format-select"
+            aria-label="Export format"
+            value={format}
+            disabled={disabled}
+            onChange={(event) => {
+              const value = event.currentTarget.value;
+              if (value === 'pdf' || value === 'excel' || value === 'csv') onFormatChange(value);
+            }}
+          >
+            <option value="pdf">PDF</option>
+            <option value="excel">Excel</option>
+            <option value="csv">CSV</option>
+          </select>
+        </span>
       </label>
       <button
         className="btn btn-secondary export-format-download"

@@ -221,6 +221,10 @@ export async function deleteResourceLocation(name: string, _: FormState, f: Form
   if (result?.ok) revalidatePath('/dashboard/resources');
   return result;
 }
+export async function moveResourceLocation(name: string, direction: 'up' | 'down', f: FormData): Promise<void> {
+  const result = await run('/resource-locations/move', 'PATCH', { name, direction }, '/dashboard/settings');
+  if (result?.ok) revalidatePath('/dashboard/resources');
+}
 export async function setResourceStatus(id: number, _: FormState, f: FormData) {
   const status = str(f, 'status')?.toLowerCase().replace(/\s+/g, '_');
   return run(`/resources/${id}`, 'PATCH', { status }, '/dashboard/resources');

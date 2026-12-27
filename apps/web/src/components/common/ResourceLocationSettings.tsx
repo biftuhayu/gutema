@@ -4,10 +4,12 @@ import { useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { ActionForm } from '@/components/common/ActionForm';
 import { DeleteButton, EditButton } from '@/components/common/Buttons';
+import { NavigationIcon } from '@/components/common/NavigationIcon';
 import type { ResourceLocation, User } from '@app/types';
 import {
   addResourceLocation,
   deleteResourceLocation,
+  moveResourceLocation,
   renameResourceLocation,
 } from '@/app/dashboard/actions';
 
@@ -55,11 +57,33 @@ export function ResourceLocationSettings({
       )}
       {locations.length ? (
         <ul className="resource-location-list">
-          {locations.map((location) => (
+          {locations.map((location, index) => (
             <li className="resource-location-row" key={location.name}>
               <span>{location.name} <small>Owner: {location.ownerName ?? 'Unassigned'}</small></span>
               {canManage && (
                 <div className="resource-location-actions">
+                  <form action={moveResourceLocation.bind(null, location.name, 'up')}>
+                    <button
+                      className="link action-link"
+                      type="submit"
+                      aria-label={`Move ${location.name} up`}
+                      title={`Move ${location.name} up`}
+                      disabled={index === 0}
+                    >
+                      <NavigationIcon name="move-up" />
+                    </button>
+                  </form>
+                  <form action={moveResourceLocation.bind(null, location.name, 'down')}>
+                    <button
+                      className="link action-link"
+                      type="submit"
+                      aria-label={`Move ${location.name} down`}
+                      title={`Move ${location.name} down`}
+                      disabled={index === locations.length - 1}
+                    >
+                      <NavigationIcon name="move-down" />
+                    </button>
+                  </form>
                   <EditButton title={`Edit ${location.name}`} eyebrow="RESOURCE LOCATION">
                     <ActionForm
                       action={renameResourceLocation.bind(null, location.name)}

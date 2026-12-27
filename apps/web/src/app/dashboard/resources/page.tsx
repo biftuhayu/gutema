@@ -1192,6 +1192,7 @@ export default async function ResourcesPage({
             className="resource-dashboard-nav-link"
             href="/dashboard/resources?section=resource-dashboard#resource-dashboard"
             prefetch={false}
+            aria-current={activeSection === "resource-dashboard" ? "location" : undefined}
           >
             <NavigationIcon name="summary" />
             <span className="finance-sidenav-label">Dashboard</span>
@@ -1201,6 +1202,7 @@ export default async function ResourcesPage({
           className="resource-home-nav-link"
           href="/dashboard/resources?section=resource-home#resource-home"
           prefetch={false}
+          aria-current={activeSection === "resource-home" ? "location" : undefined}
         >
           <NavigationIcon name="overview" />
           <span className="finance-sidenav-label">Home</span>
@@ -1212,6 +1214,7 @@ export default async function ResourcesPage({
             data-location-color={index % 6}
             href={`/dashboard/resources?section=resource-location-${index}#resource-location-${index}`}
             prefetch={false}
+            aria-current={activeSection === `resource-location-${index}` ? "location" : undefined}
           >
             {location.ownerId == null ? (
               <NavigationIcon name="resources" />
@@ -1232,6 +1235,7 @@ export default async function ResourcesPage({
             className="resource-disposal-nav-link"
             href="/dashboard/resources?section=resource-disposal#resource-disposal"
             prefetch={false}
+            aria-current={activeSection === "resource-disposal" ? "location" : undefined}
             aria-label={`Disposal: ${disposalResources.length} ${disposalResources.length === 1 ? "good" : "goods"}`}
           >
             <NavigationIcon name="trash" />
@@ -1245,6 +1249,7 @@ export default async function ResourcesPage({
           <Link
             href="/dashboard/resources?section=resource-unassigned#resource-unassigned"
             prefetch={false}
+            aria-current={activeSection === "resource-unassigned" ? "location" : undefined}
             aria-label="Unassigned"
           >
             <NavigationIcon name="resources" />
@@ -1269,13 +1274,6 @@ export default async function ResourcesPage({
             trailing={{
               overview: (
                 <>
-                  {me.role === "admin" && (
-                    <AsantiResourceDialog
-                      location="Home"
-                      locations={locations}
-                      action={createResourceAtHome}
-                    />
-                  )}
                   <DataExportMenu
                     title="Home overview"
                     sections={overviewExportSections("Home", homeResources, homeAnalysis)}
@@ -1287,11 +1285,22 @@ export default async function ResourcesPage({
                       { accent: "#49657a", tint: "#eef3f7" },
                     ]}
                   />
+                  {me.role === "admin" && (
+                    <AsantiResourceDialog
+                      location="Home"
+                      locations={locations}
+                      action={createResourceAtHome}
+                    />
+                  )}
                   <GraphExpandButton viewName="goods table" targetSelector="#resource-home" />
                 </>
               ),
               analytics: (
                 <>
+                  <DataExportMenu
+                    title="Home analytics"
+                    sections={analyticsExportSections("Home", homeAnalysis)}
+                  />
                   {me.role === "admin" && (
                     <AsantiResourceDialog
                       location="Home"
@@ -1299,15 +1308,15 @@ export default async function ResourcesPage({
                       action={createResourceAtHome}
                     />
                   )}
-                  <DataExportMenu
-                    title="Home analytics"
-                    sections={analyticsExportSections("Home", homeAnalysis)}
-                  />
                   <GraphExpandButton viewName="goods table" targetSelector="#resource-home" />
                 </>
               ),
               goods: (
                 <>
+                  <DataExportMenu
+                    title="Home goods"
+                    sections={[{ title: "Home goods", columns: goodsExportColumns, rows: goodsExportRows(homeResources) }]}
+                  />
                   {me.role === "admin" && (
                     <AsantiResourceDialog
                       location="Home"
@@ -1315,10 +1324,6 @@ export default async function ResourcesPage({
                       action={createResourceAtHome}
                     />
                   )}
-                  <DataExportMenu
-                    title="Home goods"
-                    sections={[{ title: "Home goods", columns: goodsExportColumns, rows: goodsExportRows(homeResources) }]}
-                  />
                   <GraphExpandButton viewName="goods table" targetSelector="#resource-home" />
                 </>
               ),
@@ -1369,12 +1374,6 @@ export default async function ResourcesPage({
                 trailing={{
                   overview: (
                     <>
-                      {me.role === "admin" && (
-                        <AsantiResourceDialog
-                          location={locationName}
-                          action={createResourceAtLocation.bind(null, locationName)}
-                        />
-                      )}
                       <DataExportMenu
                         title={`${locationName} overview`}
                         sections={overviewExportSections(locationName, locationResources, analysis)}
@@ -1386,36 +1385,42 @@ export default async function ResourcesPage({
                           { accent: "#49657a", tint: "#eef3f7" },
                         ]}
                       />
+                      {me.role === "admin" && (
+                        <AsantiResourceDialog
+                          location={locationName}
+                          action={createResourceAtLocation.bind(null, locationName)}
+                        />
+                      )}
                       <GraphExpandButton viewName="goods table" targetSelector={`#${idPrefix}`} />
                     </>
                   ),
                   analytics: (
                     <>
+                      <DataExportMenu
+                        title={`${locationName} analytics`}
+                        sections={analyticsExportSections(locationName, analysis)}
+                      />
                       {me.role === "admin" && (
                         <AsantiResourceDialog
                           location={locationName}
                           action={createResourceAtLocation.bind(null, locationName)}
                         />
                       )}
-                      <DataExportMenu
-                        title={`${locationName} analytics`}
-                        sections={analyticsExportSections(locationName, analysis)}
-                      />
                       <GraphExpandButton viewName="goods table" targetSelector={`#${idPrefix}`} />
                     </>
                   ),
                   goods: (
                     <>
+                      <DataExportMenu
+                        title={`${locationName} goods`}
+                        sections={[{ title: `${locationName} goods`, columns: goodsExportColumns, rows: goodsExportRows(locationResources) }]}
+                      />
                       {me.role === "admin" && (
                         <AsantiResourceDialog
                           location={locationName}
                           action={createResourceAtLocation.bind(null, locationName)}
                         />
                       )}
-                      <DataExportMenu
-                        title={`${locationName} goods`}
-                        sections={[{ title: `${locationName} goods`, columns: goodsExportColumns, rows: goodsExportRows(locationResources) }]}
-                      />
                       <GraphExpandButton viewName="goods table" targetSelector={`#${idPrefix}`} />
                     </>
                   ),
@@ -1454,13 +1459,16 @@ export default async function ResourcesPage({
           );
         })}
         {me.role === "admin" && activeSection === "resource-disposal" && (
-          <section className="panel scroll" id="resource-disposal">
+          <section className="panel scroll" id="resource-disposal" data-expandable-graph>
             <header className="page-heading">
               <p className="meta">Goods marked for disposal across all users.</p>
-              <DataExportMenu
-                title="Disposal goods"
-                sections={[{ title: "Disposal goods", columns: goodsExportColumns, rows: goodsExportRows(disposalResources) }]}
-              />
+              <div className="resource-page-heading-tools">
+                <DataExportMenu
+                  title="Disposal goods"
+                  sections={[{ title: "Disposal goods", columns: goodsExportColumns, rows: goodsExportRows(disposalResources) }]}
+                />
+                <GraphExpandButton viewName="disposal goods" />
+              </div>
             </header>
             <AsantiResourceTable
               resources={disposalResources}
