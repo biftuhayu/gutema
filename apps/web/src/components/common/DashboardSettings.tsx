@@ -1,6 +1,6 @@
 "use client";
 
-import type { EdirName, ResourceLocation, Role, User } from "@app/types";
+import type { EdirName, ResidencePeriod, ResourceLocation, Role, User } from "@app/types";
 import { ResourceLocationSettings } from "./ResourceLocationSettings";
 import { EdirSavingSettings } from "../tours/EdirSavingSettings";
 import { CollapsibleSideNav } from "./CollapsibleSideNav";
@@ -23,6 +23,7 @@ export function DashboardSettings({
   currentUserId,
   currentUserName,
   edirNames,
+  initialResidences,
 }: {
   role: Role;
   resourceLocations: ResourceLocation[];
@@ -30,6 +31,7 @@ export function DashboardSettings({
   currentUserId: number;
   currentUserName: string;
   edirNames: EdirName[];
+  initialResidences: ResidencePeriod[] | null;
 }) {
   const {
     theme,
@@ -83,7 +85,7 @@ export function DashboardSettings({
 
         <section
           id="other-settings"
-          className="panel settings-section"
+          className="settings-section"
           aria-label="Other Settings"
         >
           <ResidenceCoordinatesSettings
@@ -91,6 +93,7 @@ export function DashboardSettings({
             currentUserId={currentUserId}
             currentUserName={currentUserName}
             users={users}
+            initialResidences={initialResidences}
           />
           <OvernightStayLabelSetting />
           <FinanceQuoteSettings />

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { User } from '@app/types';
 import { ProfilePhoto } from '@/components/common/ProfilePhoto';
 import { NavigationIcon } from '@/components/common/NavigationIcon';
@@ -51,16 +51,28 @@ export function ResidenceCoordinatesSettings({
   currentUserId,
   currentUserName,
   users,
+  initialResidences,
 }: {
   canManageUsers: boolean;
   currentUserId: number;
   currentUserName: string;
   users: User[];
+  initialResidences: ResidencePeriod[] | null;
 }) {
-  const [residences, setResidences] = useState<ResidenceEntry[]>([]);
+  const hasInitialResidences = initialResidences !== null && initialResidences.length > 0;
+  const initialEntries = useMemo(
+    () => initialResidences?.map((period, index) => ({
+      ...period,
+      id: `residence-${currentUserId}-${index}`,
+    })) ?? [],
+    [currentUserId, initialResidences],
+  );
+  const [residences, setResidences] = useState<ResidenceEntry[]>(initialEntries);
   const [draft, setDraft] = useState<ResidenceDraft | null>(null);
-  const [ready, setReady] = useState(false);
-  const [loadedForUserId, setLoadedForUserId] = useState<number | undefined | null>(null);
+  const [ready, setReady] = useState(hasInitialResidences);
+  const [loadedForUserId, setLoadedForUserId] = useState<number | undefined | null>(
+    hasInitialResidences ? undefined : null,
+  );
   const [saving, setSaving] = useState(false);
   const [readingLocation, setReadingLocation] = useState(false);
   const [error, setError] = useState('');
@@ -74,7 +86,9 @@ export function ResidenceCoordinatesSettings({
   const residenceDialogTitleId = useId();
   const userPickerDialogTitleId = useId();
   const userTabsId = useId();
-  const residenceCacheRef = useRef<Map<number, ResidenceEntry[]>>(new Map());
+  const residenceCacheRef = useRef<Map<number, ResidenceEntry[]>>(
+    hasInitialResidences ? new Map([[currentUserId, initialEntries]]) : new Map(),
+  );
   const residenceHistoryPanelId = `residence-history-panel-${currentUserId}`;
   const userOrderStorageKey = `${USER_TAB_ORDER_KEY}:${currentUserId}`;
   const hiddenUserIdsStorageKey = `${HIDDEN_USER_IDS_KEY}:${currentUserId}`;
@@ -152,12 +166,6 @@ export function ResidenceCoordinatesSettings({
 
   useEffect(() => {
     let active = true;
-    setReady(false);
-    setLoadedForUserId(null);
-    setResidences([]);
-    setDraft(null);
-    setError('');
-    setStatus('');
     const cached = residenceCacheRef.current.get(residenceOwnerUserId);
     if (cached !== undefined) {
       setResidences(cached);
@@ -168,6 +176,12 @@ export function ResidenceCoordinatesSettings({
       };
     }
 
+    setReady(false);
+    setLoadedForUserId(null);
+    setResidences([]);
+    setDraft(null);
+    setError('');
+    setStatus('');
     loadResidencePeriods(residenceUserId)
       .then((saved) => {
         const entries = saved.map((period) => ({ ...period, id: createId() }));
@@ -519,11 +533,7 @@ export function ResidenceCoordinatesSettings({
               </tr>
             </thead>
             <tbody>
-              {!residenceReadyForSelection ? (
-                <tr className="residence-history-placeholder" aria-hidden="true">
-                  <td colSpan={7} />
-                </tr>
-              ) : visibleResidences.length > 0 ? visibleResidences.map((residence, index) => {
+              {residenceReadyForSelection && visibleResidences.length > 0 ? visibleResidences.map((residence, index) => {
                 return (
                   <tr key={residence.id}>
                     <td>{residence.placeName}</td>
@@ -597,13 +607,13 @@ export function ResidenceCoordinatesSettings({
                     </td>
                   </tr>
                 );
-              }) : (
+              }) : residenceReadyForSelection ? (
                 <tr>
                   <td className="residence-history-empty" colSpan={7}>
                     No residence periods saved yet.
                   </td>
                 </tr>
-              )}
+              ) : null}
             </tbody>
           </table>
         </div>
