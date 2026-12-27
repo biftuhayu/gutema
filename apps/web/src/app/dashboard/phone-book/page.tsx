@@ -1,13 +1,13 @@
 import { PHONE_BOOK_GROUPS, type PhoneBookContact } from "@app/types";
 import { api, getMe } from "@/lib/api";
 import { PhoneBookTable } from "./PhoneBookTable";
+import { redirect } from "next/navigation";
 
 export default async function PhoneBookPage() {
-  const [me, contacts] = await Promise.all([
-    getMe(),
-    api<PhoneBookContact[]>("/phone-book"),
-  ]);
-  const canManage = me.role === "admin";
+  const me = await getMe();
+  if (me.role !== "admin") redirect("/dashboard");
+  const contacts = await api<PhoneBookContact[]>("/phone-book");
+  const canManage = true;
   const withRemarks = contacts.filter((contact) =>
     contact.remark?.trim(),
   ).length;

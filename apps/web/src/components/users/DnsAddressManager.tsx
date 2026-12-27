@@ -681,15 +681,15 @@ export function DnsAddressManager({
             </form>
           )}
           <div className="dns-address-table-toolbar-actions">
+            {records.length > 0 && (
+              <DataExportMenu
+                title={`${categoryLabel} accounts`}
+                sections={exportSections}
+              />
+            )}
             <DnsAddressCreateButton category={category} />
             {records.length > 0 && (
-              <>
-                <DataExportMenu
-                  title={`${categoryLabel} accounts`}
-                  sections={exportSections}
-                />
-                <GraphExpandButton viewName={`${categoryLabel.toLowerCase()} table`} />
-              </>
+              <GraphExpandButton viewName={`${categoryLabel.toLowerCase()} table`} />
             )}
           </div>
         </div>

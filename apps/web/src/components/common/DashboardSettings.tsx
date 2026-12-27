@@ -64,11 +64,8 @@ export function DashboardSettings({
         <section
           id="log-management"
           className="panel settings-section"
-          aria-labelledby="log-management-heading"
+          aria-label="Log management"
         >
-          <div>
-            <h2 id="log-management-heading">Log management</h2>
-          </div>
           <LogManagementTabs canView={role === "admin"} />
         </section>
 

@@ -9,6 +9,7 @@ export class PhoneBookController {
   constructor(private readonly phoneBook: PhoneBookService) {}
 
   @Get()
+  @Roles(Role.Admin)
   findAll() {
     return this.phoneBook.findAll();
   }

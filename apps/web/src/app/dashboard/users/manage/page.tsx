@@ -38,6 +38,22 @@ export default async function ManageUsersPage() {
     <>
       <section className="users-manage-table-section" data-expandable-graph>
         <div className="users-manage-table-toolbar">
+          {users.length > 0 && (
+            <DataExportMenu
+              title="User accounts"
+              sections={[{
+                title: "Accounts",
+                columns: ["Name", "Email", "Role", "Access", "Created"],
+                rows: users.map((user) => [
+                  user.name,
+                  user.email,
+                  user.role,
+                  user.active ? "Active" : "Disabled",
+                  user.createdAt,
+                ]),
+              }]}
+            />
+          )}
           <RegisterAccountDialog
             action={createUser}
             triggerClassName="btn plus-icon-button users-manage-add-button"
@@ -54,25 +70,7 @@ export default async function ManageUsersPage() {
               </svg>
             )}
           />
-          {users.length > 0 && (
-            <>
-              <DataExportMenu
-                title="User accounts"
-                sections={[{
-                  title: "Accounts",
-                  columns: ["Name", "Email", "Role", "Access", "Created"],
-                  rows: users.map((user) => [
-                    user.name,
-                    user.email,
-                    user.role,
-                    user.active ? "Active" : "Disabled",
-                    user.createdAt,
-                  ]),
-                }]}
-              />
-              <GraphExpandButton viewName="account table" />
-            </>
-          )}
+          {users.length > 0 && <GraphExpandButton viewName="account table" />}
         </div>
         {users.length === 0 ? (
           <p className="users-manage-empty">No accounts have been registered yet.</p>

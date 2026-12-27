@@ -2,7 +2,8 @@ import Link from "next/link";
 import { DataExportMenu } from "@/components/common/DataExportMenu";
 import { GraphExpandButton } from "@/components/common/GraphExpandButton";
 import { NavigationIcon } from "@/components/common/NavigationIcon";
-import { api, money } from "@/lib/api";
+import { api, getMe, money } from "@/lib/api";
+import { redirect } from "next/navigation";
 import type {
   Resource,
   SavingsContributionMonth,
@@ -71,6 +72,9 @@ export default async function AssetsPage({
 }: {
   searchParams: SearchParams;
 }) {
+  const me = await getMe();
+  if (me.role !== "admin") redirect("/dashboard");
+
   const params = await searchParams;
   const period = params.period === "annual" ? "annual" : "monthly";
   const monthKey = currentMonthKey();

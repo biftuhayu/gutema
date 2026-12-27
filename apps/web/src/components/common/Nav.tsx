@@ -109,18 +109,22 @@ export function Nav({
             <NavigationIcon name="users" />
             Profile
           </Link>
-          <Link href="/dashboard/phone-book" onClick={closeMoreMenu} aria-current={isActive('/dashboard/phone-book') ? 'page' : undefined}>
-            <NavigationIcon name="phone-book" />
-            Phone book
-          </Link>
+          {role === 'admin' && (
+            <Link href="/dashboard/phone-book" onClick={closeMoreMenu} aria-current={isActive('/dashboard/phone-book') ? 'page' : undefined}>
+              <NavigationIcon name="phone-book" />
+              Phone book
+            </Link>
+          )}
           <Link href="/dashboard/books" onClick={closeMoreMenu} aria-current={isActive('/dashboard/books') ? 'page' : undefined}>
             <NavigationIcon name="book" />
             Book
           </Link>
-          <Link href="/dashboard/settings#other-settings" onClick={closeMoreMenu} aria-current={isActive('/dashboard/settings') ? 'page' : undefined}>
-            <NavigationIcon name="settings" />
-            Settings
-          </Link>
+          {role === 'admin' && (
+            <Link href="/dashboard/settings#other-settings" onClick={closeMoreMenu} aria-current={isActive('/dashboard/settings') ? 'page' : undefined}>
+              <NavigationIcon name="settings" />
+              Settings
+            </Link>
+          )}
         </div>
       </details>
     </nav>

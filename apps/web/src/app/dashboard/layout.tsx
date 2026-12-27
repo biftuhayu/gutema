@@ -55,7 +55,7 @@ async function DashboardHeader() {
   ];
   const moreLinks = [
     { href: me.role === 'admin' ? '/dashboard/resources?section=resource-dashboard#resource-dashboard' : '/dashboard/resources?section=resource-home#resource-home', label: 'Inventory', icon: 'resources' as const },
-    { href: '/dashboard/assets', label: 'Asset', icon: 'asset' as const },
+    ...(me.role === 'admin' ? [{ href: '/dashboard/assets', label: 'Asset', icon: 'asset' as const }] : []),
     ...(me.role === 'admin' ? [{ href: '/dashboard/users', label: 'Users', icon: 'users' as const }] : []),
   ];
   const socialLinks = SOCIAL_MEDIA_PLATFORMS.flatMap(({ key, name, icon }) => {
