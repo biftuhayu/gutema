@@ -46,7 +46,7 @@ function downloadCsv(books: Book[]) {
 }
 
 async function downloadExcel(books: Book[]) {
-  const ExcelJS = await import('exceljs');
+  const ExcelJS = await import('exceljs/dist/exceljs.min.js');
   const workbook = new ExcelJS.Workbook();
   workbook.creator = 'Gutema Wendimu Tokon';
   workbook.created = new Date();

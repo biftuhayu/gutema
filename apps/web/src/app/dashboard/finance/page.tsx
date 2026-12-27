@@ -1122,10 +1122,14 @@ export default async function FinancePage({
               </div>
             </div>
             {(() => {
-              const maxDailyExpense = Math.max(
-                1,
-                ...[...expensesByDay.values()].map(({ total }) => total),
-              );
+              const dailyExpenseTotals = [...expensesByDay.values()]
+                .map(({ total }) => total)
+                .filter((total) => total > 0);
+              const minDailyExpense = Math.min(...dailyExpenseTotals);
+              const maxDailyExpense = Math.max(...dailyExpenseTotals);
+              const minLogExpense = Math.log1p(minDailyExpense);
+              const logExpenseRange =
+                Math.log1p(maxDailyExpense) - minLogExpense;
               const firstWeekday = new Date(`${monthStart}T12:00:00Z`).getUTCDay();
               return (
                 <div className="expense-heatmap-calendar" aria-label={`Expense calendar for ${monthLabel}`}>
@@ -1139,13 +1143,24 @@ export default async function FinancePage({
                     const dayNumber = index + 1;
                     const date = `${selectedMonth}-${String(dayNumber).padStart(2, "0")}`;
                     const total = expensesByDay.get(date)?.total ?? 0;
-                    const intensity = total > 0 ? Math.max(.18, total / maxDailyExpense) : 0;
+                    const intensity =
+                      total > 0
+                        ? logExpenseRange > 0
+                          ? 0.18 +
+                            ((Math.log1p(total) - minLogExpense) /
+                              logExpenseRange) *
+                              0.82
+                          : 1
+                        : 0;
                     return (
                       <a
                         key={date}
                         className={`expense-heatmap-day${total > 0 ? " has-expenses" : ""}`}
                         href={`/dashboard/finance?date=${date}&month=${selectedMonth}&section=expense#spending-snapshot`}
-                        style={total > 0 ? { backgroundColor: `color-mix(in srgb, var(--primary) ${Math.round(intensity * 72)}%, var(--surface))` } : undefined}
+                        style={total > 0 ? {
+                          backgroundColor: `color-mix(in srgb, var(--primary) ${Math.round(intensity * 72)}%, var(--surface))`,
+                          color: intensity >= 0.9 ? "var(--primary-ink)" : "var(--ink)",
+                        } : undefined}
                         title={total > 0 ? `${date}: ${money(total)} spent` : `${date}: No expenses`}
                       >
                         <strong>{dayNumber}</strong>

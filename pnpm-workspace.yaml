@@ -5,3 +5,12 @@ allowBuilds:
   '@nestjs/core': true
   core-js: false
   sharp: true
+overrides:
+  # Patch transitive dependencies whose parents still pin vulnerable ranges.
+  glob@10.5.0: 14.0.9
+  glob@13.0.6: 14.0.9
+  postcss@8.4.31: 8.5.35
+  unzipper@0.10.14: 0.12.5
+  uuid@8.3.2: 11.1.1
+  # Satisfy schema-utils' peer range in the Nest CLI dependency tree.
+  webpack@5.106.2: 5.114.4

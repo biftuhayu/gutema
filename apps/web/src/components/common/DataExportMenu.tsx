@@ -87,7 +87,7 @@ async function downloadExcel(
   layout: ExportLayout,
   cardStyles: ExportCardStyle[],
 ) {
-  const ExcelJS = await import('exceljs');
+  const ExcelJS = await import('exceljs/dist/exceljs.min.js');
   const workbook = new ExcelJS.Workbook();
   workbook.creator = 'Gutema Dashboard';
   workbook.created = new Date();

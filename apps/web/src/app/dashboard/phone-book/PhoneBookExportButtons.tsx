@@ -40,7 +40,7 @@ function downloadCsv(contacts: PhoneBookContact[]) {
 }
 
 async function downloadExcel(contacts: PhoneBookContact[]) {
-  const ExcelJS = await import('exceljs');
+  const ExcelJS = await import('exceljs/dist/exceljs.min.js');
   const workbook = new ExcelJS.Workbook();
   workbook.creator = 'Gutema Wendimu Tokon';
   workbook.created = new Date();
