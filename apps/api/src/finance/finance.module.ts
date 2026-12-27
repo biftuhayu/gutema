@@ -1377,6 +1377,7 @@ export class FinanceService extends CrudService<Transaction> implements OnModule
   }
 }
 
+@Roles(Role.Admin)
 @Controller('finance')
 export class FinanceController {
   constructor(private svc: FinanceService) {}
@@ -1388,7 +1389,7 @@ export class FinanceController {
     return this.svc.listBusinessInitiatives();
   }
 
-  @Post('business-initiatives') @Roles(Role.Admin, Role.Operator)
+  @Post('business-initiatives') @Roles(Role.Admin)
   createBusinessInitiative(
     @Body() dto: CreateBusinessInitiativeDto,
     @Req() req: any,
@@ -1396,7 +1397,7 @@ export class FinanceController {
     return this.svc.createBusinessInitiative(dto, req.user.id, req.user.name);
   }
 
-  @Patch('business-initiatives/:id') @Roles(Role.Admin, Role.Operator)
+  @Patch('business-initiatives/:id') @Roles(Role.Admin)
   updateBusinessInitiative(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateBusinessInitiativeDto,
@@ -1411,12 +1412,12 @@ export class FinanceController {
 
   @Get('investments') investments() { return this.svc.listInvestments(); }
 
-  @Post('investments') @Roles(Role.Admin, Role.Operator)
+  @Post('investments') @Roles(Role.Admin)
   createInvestment(@Body() dto: CreateInvestmentDto, @Req() req: any) {
     return this.svc.createInvestment(dto, req.user.id, req.user.name);
   }
 
-  @Patch('investments/:id') @Roles(Role.Admin, Role.Operator)
+  @Patch('investments/:id') @Roles(Role.Admin)
   updateInvestment(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateInvestmentDto,
@@ -1431,12 +1432,12 @@ export class FinanceController {
 
   @Get('debts') debts() { return this.svc.listDebts(); }
 
-  @Post('debts') @Roles(Role.Admin, Role.Operator)
+  @Post('debts') @Roles(Role.Admin)
   createDebt(@Body() dto: CreateDebtDto, @Req() req: any) {
     return this.svc.createDebt(dto, req.user.id, req.user.name);
   }
 
-  @Post('debts/missed-contributions') @Roles(Role.Admin, Role.Operator)
+  @Post('debts/missed-contributions') @Roles(Role.Admin)
   createMissedContributionDebts(
     @Body() dto: CreateMissedContributionDebtsDto,
     @Req() req: any,
@@ -1448,7 +1449,7 @@ export class FinanceController {
     );
   }
 
-  @Patch('debts/:id') @Roles(Role.Admin, Role.Operator)
+  @Patch('debts/:id') @Roles(Role.Admin)
   updateDebt(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateDebtDto,
@@ -1456,7 +1457,7 @@ export class FinanceController {
     return this.svc.updateDebt(id, dto);
   }
 
-  @Post('debts/:id/payments') @Roles(Role.Admin, Role.Operator)
+  @Post('debts/:id/payments') @Roles(Role.Admin)
   addDebtPayment(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: CreateDebtPaymentDto,
@@ -1472,7 +1473,9 @@ export class FinanceController {
 
   @Get('savings/other') listOtherSavings() { return this.svc.listOtherSavings(); }
 
-  @Get('savings/edir-names') listEdirNames() { return this.svc.listEdirNames(); }
+  @Get('savings/edir-names')
+  @Roles()
+  listEdirNames() { return this.svc.listEdirNames(); }
 
   @Post('savings/edir-names') @Roles(Role.Admin, Role.Operator)
   createEdirName(@Body() dto: CreateEdirNameDto) {
@@ -1492,12 +1495,12 @@ export class FinanceController {
     return this.svc.removeEdirName(id);
   }
 
-  @Post('savings/other') @Roles(Role.Admin, Role.Operator)
+  @Post('savings/other') @Roles(Role.Admin)
   createOtherSaving(@Body() dto: CreateOtherSavingDto, @Req() req: any) {
     return this.svc.createOtherSaving(dto, req.user.id, req.user.name);
   }
 
-  @Patch('savings/other/:id') @Roles(Role.Admin, Role.Operator)
+  @Patch('savings/other/:id') @Roles(Role.Admin)
   updateOtherSaving(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateOtherSavingDto,
@@ -1510,9 +1513,13 @@ export class FinanceController {
     return this.svc.removeOtherSaving(id);
   }
 
-  @Get('savings') listSavingsGoals() { return this.svc.listSavingsGoals(); }
+  @Get('savings')
+  @Roles()
+  listSavingsGoals() { return this.svc.listSavingsGoals(); }
 
-  @Get('savings/analysis') savingsAnalysis() { return this.svc.savingsAnalysis(); }
+  @Get('savings/analysis')
+  @Roles()
+  savingsAnalysis() { return this.svc.savingsAnalysis(); }
 
   @Get('savings/:id/logo')
   async getSavingsLogo(@Param('id', ParseIntPipe) id: number, @Res() res: Response) {
@@ -1521,7 +1528,7 @@ export class FinanceController {
     return res.set({ 'Content-Type': logo.mimeType, 'Cache-Control': 'private, no-store' }).send(logo.data);
   }
 
-  @Post('savings') @Roles(Role.Admin, Role.Operator)
+  @Post('savings') @Roles(Role.Admin)
   @UseInterceptors(FileInterceptor('logo', { limits: { fileSize: 2 * 1024 * 1024 } }))
   createSavingsGoal(
     @Body() dto: CreateSavingsGoalDto,
@@ -1534,7 +1541,7 @@ export class FinanceController {
     return this.svc.createSavingsGoal(dto, req.user.id, req.user.name, logo);
   }
 
-  @Patch('savings/:id') @Roles(Role.Admin, Role.Operator)
+  @Patch('savings/:id') @Roles(Role.Admin)
   @UseInterceptors(FileInterceptor('logo', { limits: { fileSize: 2 * 1024 * 1024 } }))
   updateSavingsAccount(
     @Param('id', ParseIntPipe) id: number,
@@ -1547,7 +1554,7 @@ export class FinanceController {
     return this.svc.updateSavingsAccount(id, dto, logo);
   }
 
-  @Patch('savings/goals/:id') @Roles(Role.Admin, Role.Operator)
+  @Patch('savings/goals/:id') @Roles(Role.Admin)
   updateSavingsGoal(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateSavingsGoalDto,
@@ -1555,7 +1562,7 @@ export class FinanceController {
     return this.svc.updateSavingsGoal(id, dto);
   }
 
-  @Post('savings/:id/contributions') @Roles(Role.Admin, Role.Operator)
+  @Post('savings/:id/contributions') @Roles(Role.Admin)
   addSavingsContribution(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: CreateSavingsContributionDto,
@@ -1568,7 +1575,7 @@ export class FinanceController {
     );
   }
 
-  @Patch('savings/:id/contributions/:month') @Roles(Role.Admin, Role.Operator)
+  @Patch('savings/:id/contributions/:month') @Roles(Role.Admin)
   updateSavingsContributionMonth(
     @Param('id', ParseIntPipe) id: number,
     @Param('month') month: string,
@@ -1577,7 +1584,7 @@ export class FinanceController {
     return this.svc.updateSavingsContributionMonth(id, month, dto.amount);
   }
 
-  @Patch('savings/:id/contributions/year/:year') @Roles(Role.Admin, Role.Operator)
+  @Patch('savings/:id/contributions/year/:year') @Roles(Role.Admin)
   updateSavingsContributionYear(
     @Param('id', ParseIntPipe) id: number,
     @Param('year') year: string,
@@ -1601,12 +1608,12 @@ export class FinanceController {
     return this.svc.list(type, tourId ? Number(tourId) : undefined, from, to);
   }
 
-  @Post('transactions') @Roles(Role.Admin, Role.Operator)
+  @Post('transactions') @Roles(Role.Admin)
   create(@Body() dto: CreateTransactionDto, @Req() req: any) {
     return this.svc.createTransaction(dto, req.user.id, req.user.name);
   }
 
-  @Patch('transactions/:id') @Roles(Role.Admin, Role.Operator)
+  @Patch('transactions/:id') @Roles(Role.Admin)
   update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateTransactionDto) {
     return this.svc.updateTransaction(id, dto);
   }

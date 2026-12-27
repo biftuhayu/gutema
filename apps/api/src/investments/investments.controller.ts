@@ -34,6 +34,7 @@ import { InvestmentsService } from './investments.service';
 
 type AuthenticatedRequest = { user: { id: number } };
 
+@Roles(Role.Admin)
 @Controller('investment-management')
 export class InvestmentsController {
   constructor(private readonly investments: InvestmentsService) {}
@@ -44,7 +45,7 @@ export class InvestmentsController {
   }
 
   @Get('users')
-  @Roles(Role.Admin, Role.Operator)
+  @Roles(Role.Admin)
   listAvailableUsers() {
     return this.investments.listAvailableUsers();
   }
@@ -55,13 +56,13 @@ export class InvestmentsController {
   }
 
   @Post('investors')
-  @Roles(Role.Admin, Role.Operator)
+  @Roles(Role.Admin)
   createInvestor(@Body() dto: CreateInvestorDto) {
     return this.investments.createInvestor(dto);
   }
 
   @Patch('investors/:id')
-  @Roles(Role.Admin, Role.Operator)
+  @Roles(Role.Admin)
   updateInvestor(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateInvestorDto,
@@ -81,13 +82,13 @@ export class InvestmentsController {
   }
 
   @Post('projects')
-  @Roles(Role.Admin, Role.Operator)
+  @Roles(Role.Admin)
   createProject(@Body() dto: CreateProjectDto, @Req() req: AuthenticatedRequest) {
     return this.investments.createProject(dto, req.user.id);
   }
 
   @Patch('projects/:id')
-  @Roles(Role.Admin, Role.Operator)
+  @Roles(Role.Admin)
   updateProject(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateProjectDto,
@@ -107,7 +108,7 @@ export class InvestmentsController {
   }
 
   @Post('investments')
-  @Roles(Role.Admin, Role.Operator)
+  @Roles(Role.Admin)
   createInvestment(
     @Body() dto: CreateInvestmentDto,
     @Req() req: AuthenticatedRequest,
@@ -116,7 +117,7 @@ export class InvestmentsController {
   }
 
   @Patch('investments/:id')
-  @Roles(Role.Admin, Role.Operator)
+  @Roles(Role.Admin)
   updateInvestment(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateInvestmentDto,
@@ -141,7 +142,7 @@ export class InvestmentsController {
   }
 
   @Post('investments/:id/transactions')
-  @Roles(Role.Admin, Role.Operator)
+  @Roles(Role.Admin)
   createTransaction(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: CreateInvestmentTransactionDto,
@@ -162,7 +163,7 @@ export class InvestmentsController {
   }
 
   @Post('projects/expenses')
-  @Roles(Role.Admin, Role.Operator)
+  @Roles(Role.Admin)
   createExpense(
     @Body() dto: CreateProjectExpenseDto,
     @Req() req: AuthenticatedRequest,
@@ -171,7 +172,7 @@ export class InvestmentsController {
   }
 
   @Patch('projects/expenses/:id')
-  @Roles(Role.Admin, Role.Operator)
+  @Roles(Role.Admin)
   updateExpense(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateProjectExpenseDto,
@@ -191,7 +192,7 @@ export class InvestmentsController {
   }
 
   @Post('projects/revenues')
-  @Roles(Role.Admin, Role.Operator)
+  @Roles(Role.Admin)
   createRevenue(
     @Body() dto: CreateProjectRevenueDto,
     @Req() req: AuthenticatedRequest,
@@ -200,7 +201,7 @@ export class InvestmentsController {
   }
 
   @Patch('projects/revenues/:id')
-  @Roles(Role.Admin, Role.Operator)
+  @Roles(Role.Admin)
   updateRevenue(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateProjectRevenueDto,
@@ -220,7 +221,7 @@ export class InvestmentsController {
   }
 
   @Post('projects/assets')
-  @Roles(Role.Admin, Role.Operator)
+  @Roles(Role.Admin)
   createAsset(
     @Body() dto: CreateInvestmentAssetDto,
     @Req() req: AuthenticatedRequest,
@@ -229,7 +230,7 @@ export class InvestmentsController {
   }
 
   @Patch('projects/assets/:id')
-  @Roles(Role.Admin, Role.Operator)
+  @Roles(Role.Admin)
   updateAsset(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateInvestmentAssetDto,
@@ -254,7 +255,7 @@ export class InvestmentsController {
   }
 
   @Post('investments/:id/returns')
-  @Roles(Role.Admin, Role.Operator)
+  @Roles(Role.Admin)
   createReturn(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: CreateInvestmentReturnDto,
@@ -275,7 +276,7 @@ export class InvestmentsController {
   }
 
   @Post('projects/risks')
-  @Roles(Role.Admin, Role.Operator)
+  @Roles(Role.Admin)
   createRisk(
     @Body() dto: CreateRiskAssessmentDto,
     @Req() req: AuthenticatedRequest,
@@ -284,7 +285,7 @@ export class InvestmentsController {
   }
 
   @Patch('projects/risks/:id')
-  @Roles(Role.Admin, Role.Operator)
+  @Roles(Role.Admin)
   updateRisk(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateRiskAssessmentDto,
@@ -304,7 +305,7 @@ export class InvestmentsController {
   }
 
   @Post('reports')
-  @Roles(Role.Admin, Role.Operator)
+  @Roles(Role.Admin)
   createReport(
     @Body() dto: CreateReportDto,
     @Req() req: AuthenticatedRequest,

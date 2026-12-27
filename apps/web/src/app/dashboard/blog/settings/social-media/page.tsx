@@ -26,7 +26,7 @@ export default async function SocialMediaSettingsPage() {
   const settings = await api<BlogSettings>('/blog/settings');
 
   return (
-    <>
+    <div className="blog-config-settings-page">
       <header className="page-heading blog-settings-heading">
         <div>
           <p className="eyebrow">BLOG CONFIGURATION</p>
@@ -34,6 +34,7 @@ export default async function SocialMediaSettingsPage() {
           <p className="page-subtitle">Manage social links shown to signed-in users.</p>
         </div>
         <DataExportMenu
+          className="blog-settings-export"
           title="Social media settings"
           sections={[{
             title: "Social links",
@@ -69,6 +70,6 @@ export default async function SocialMediaSettingsPage() {
           <CurrentPasswordField />
         </ActionForm>
       </section>
-    </>
+    </div>
   );
 }

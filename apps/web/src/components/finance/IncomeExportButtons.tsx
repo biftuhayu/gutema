@@ -2,8 +2,7 @@
 
 import { useState } from 'react';
 import type { Transaction } from '@app/types';
-
-type ExportFormat = 'csv' | 'excel' | 'pdf';
+import { ExportFormatControl, type ExportFormat } from '@/components/common/ExportFormatControl';
 
 function formatCurrency(value: number) {
   return new Intl.NumberFormat('en-US', {
@@ -245,32 +244,14 @@ export function IncomeExportButtons({ incomes }: { incomes: Transaction[] }) {
 
   return (
     <div className="income-export">
-      <div className="income-export-actions" aria-label="Download income report">
-        <select
-          className="income-export-format"
-          aria-label="Export format"
-          value={format}
-          disabled={exporting !== null}
-          onChange={(event) => {
-            const value = event.target.value;
-            if (value === 'pdf' || value === 'excel' || value === 'csv') {
-              setFormat(value);
-            }
-          }}
-        >
-          <option value="pdf">PDF</option>
-          <option value="excel">Excel</option>
-          <option value="csv">CSV</option>
-        </select>
-        <button
-          className="btn btn-secondary"
-          type="button"
-          disabled={exporting !== null}
-          onClick={() => void exportFile(format)}
-        >
-          {exporting ? `Preparing ${exporting.toUpperCase()}…` : 'Download'}
-        </button>
-      </div>
+      <ExportFormatControl
+        format={format}
+        onFormatChange={setFormat}
+        onDownload={() => void exportFile(format)}
+        disabled={exporting !== null}
+        exporting={exporting !== null}
+        ariaLabel="Download income report"
+      />
       {error && <p className="error" role="alert">{error}</p>}
     </div>
   );

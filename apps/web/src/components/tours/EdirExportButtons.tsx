@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-
-type ExportFormat = "csv" | "excel" | "pdf";
+import { ExportFormatControl, type ExportFormat } from "@/components/common/ExportFormatControl";
 
 export type EdirExportRow = {
   edir: string;
@@ -187,29 +186,14 @@ export function EdirExportButtons({ rows }: { rows: EdirExportRow[] }) {
 
   return (
     <div className="edir-export">
-      <div className="edir-export-controls" role="group" aria-label="Export Edir contributions">
-        <select
-          aria-label="Export format"
-          value={format}
-          disabled={exporting !== null}
-          onChange={(event) => {
-            const value = event.currentTarget.value;
-            if (value === "pdf" || value === "excel" || value === "csv") setFormat(value);
-          }}
-        >
-          <option value="pdf">PDF</option>
-          <option value="excel">Excel</option>
-          <option value="csv">CSV</option>
-        </select>
-        <button
-          className="btn btn-secondary"
-          type="button"
-          disabled={exporting !== null || rows.length === 0}
-          onClick={() => void exportFile()}
-        >
-          {exporting ? `Preparing ${exporting.toUpperCase()}…` : "Download"}
-        </button>
-      </div>
+      <ExportFormatControl
+        format={format}
+        onFormatChange={setFormat}
+        onDownload={() => void exportFile()}
+        disabled={exporting !== null || rows.length === 0}
+        exporting={exporting !== null}
+        ariaLabel="Export Edir contributions"
+      />
       {error && <p className="edir-export-error" role="alert">{error}</p>}
     </div>
   );

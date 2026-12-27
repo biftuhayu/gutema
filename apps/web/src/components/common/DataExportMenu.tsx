@@ -1,6 +1,7 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useState } from 'react';
+import { ExportFormatControl, type ExportFormat } from '@/components/common/ExportFormatControl';
 
 export type ExportCell = string | number | boolean | null | undefined;
 
@@ -10,7 +11,6 @@ export type ExportSection = {
   rows: ExportCell[][];
 };
 
-type ExportFormat = 'csv' | 'excel' | 'pdf';
 export type ExportLayout = 'table' | 'cards';
 export type ExportCardStyle = {
   accent: string;
@@ -595,12 +595,12 @@ export function DataExportMenu({
   cardStyles?: ExportCardStyle[];
   visualTarget?: string;
 }) {
+  const [format, setFormat] = useState<ExportFormat>('pdf');
   const [exporting, setExporting] = useState<ExportFormat | null>(null);
   const [error, setError] = useState('');
-  const closeTimer = useRef<number | null>(null);
   const hasRows = sections.some((section) => section.rows.length > 0);
 
-  async function exportData(format: ExportFormat) {
+  async function exportData() {
     const pageUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
     const scrollPosition = { x: window.scrollX, y: window.scrollY };
     setExporting(format);
@@ -625,74 +625,16 @@ export function DataExportMenu({
 
   return (
     <div className={`data-export${className ? ` ${className}` : ''}`}>
-      <details
-        className="data-export-details"
-        onMouseEnter={() => {
-          if (closeTimer.current !== null) {
-            window.clearTimeout(closeTimer.current);
-            closeTimer.current = null;
-          }
-        }}
-        onToggle={(event) => {
-          if (!event.currentTarget.open) return;
-          document.querySelectorAll<HTMLDetailsElement>('details.data-export-details[open]').forEach((details) => {
-            if (details !== event.currentTarget) details.open = false;
-          });
-        }}
-        onMouseLeave={(event) => {
-          if (exporting !== null) return;
-          const details = event.currentTarget;
-          closeTimer.current = window.setTimeout(() => {
-            details.open = false;
-            closeTimer.current = null;
-          }, 250);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') event.currentTarget.open = false;
-        }}
-      >
-        <summary className="btn btn-secondary">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M12 3v11m0 0 4-4m-4 4-4-4M5 16v4h14v-4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          Export
-        </summary>
-        <div className="data-export-panel">
-          <p>Download {title}</p>
-          {([
-            ['pdf', 'PDF'],
-            ['excel', 'Excel'],
-            ['csv', 'CSV'],
-          ] as const).map(([format, label]) => (
-            <button
-              key={format}
-              className={`data-export-option data-export-option-${format}`}
-              type="button"
-              disabled={!hasRows || exporting !== null}
-              aria-busy={exporting === format}
-              onClick={() => void exportData(format)}
-            >
-              <span className="data-export-file-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none">
-                  <path d="M7 3.75h7l4 4v12.5H7zM14 3.75v4h4M10 12h5m-5 3.5h5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </span>
-              <span className="data-export-option-label">{label}</span>
-              <span className="data-export-option-action" aria-hidden="true">
-                {exporting === format ? (
-                  <span className="data-export-spinner" />
-                ) : (
-                  <svg viewBox="0 0 20 20" fill="none">
-                    <path d="M10 3.5v9m0 0 3.5-3.5M10 12.5 6.5 9M4.5 14.5v2h11v-2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                )}
-              </span>
-            </button>
-          ))}
-          {!hasRows && <p className="data-export-hint">There is no data to export yet.</p>}
-          {error && <p className="error" role="alert">{error}</p>}
-        </div>
-      </details>
+      <ExportFormatControl
+        format={format}
+        onFormatChange={setFormat}
+        onDownload={() => void exportData()}
+        disabled={!hasRows || exporting !== null}
+        exporting={exporting !== null}
+        ariaLabel={`Export ${title}`}
+      />
+      {!hasRows && <p className="data-export-hint">There is no data to export yet.</p>}
+      {error && <p className="error" role="alert">{error}</p>}
     </div>
   );
 }

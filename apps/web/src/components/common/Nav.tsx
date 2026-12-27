@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { NavigationIcon, type NavigationIconName } from './NavigationIcon';
 
 type NavLink = { href: string; label: string; icon: NavigationIconName };
@@ -16,9 +16,16 @@ export function Nav({
   role: string;
 }) {
   const path = usePathname();
+  const [hydratedPath, setHydratedPath] = useState<string | null>(null);
   const moreMenuRef = useRef<HTMLDetailsElement>(null);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isActive = (href: string) => href === '/dashboard' ? path === href : path.startsWith(href);
+  const visibleLinks = role === 'admin'
+    ? links
+    : links.filter((link) => link.href !== '/dashboard/finance');
+  const isActive = (href: string) => {
+    if (!hydratedPath) return false;
+    return href === '/dashboard' ? hydratedPath === href : hydratedPath.startsWith(href);
+  };
   const moreActive = moreLinks.some((link) => isActive(link.href))
     || isActive('/dashboard/phone-book')
     || isActive('/dashboard/books')
@@ -54,6 +61,7 @@ export function Nav({
   };
 
   useEffect(() => {
+    setHydratedPath(path);
     if (closeTimerRef.current !== null) {
       clearTimeout(closeTimerRef.current);
       closeTimerRef.current = null;
@@ -67,7 +75,7 @@ export function Nav({
 
   return (
     <nav className="dashboard-nav" aria-label="Dashboard">
-      {links.map((link) => (
+      {visibleLinks.map((link) => (
         <Link key={link.href} href={link.href} aria-current={isActive(link.href) ? 'page' : undefined}>
           <NavigationIcon name={link.icon} />
           {link.label}

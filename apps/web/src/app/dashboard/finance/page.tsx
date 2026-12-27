@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import {
   AddSavingsAccountDialog,
   AddSavingsDialog,
@@ -207,6 +208,8 @@ export default async function FinancePage({
     incomeByCategory: [],
   };
   const mePromise = getMe();
+  const me = await mePromise;
+  if (me.role !== "admin") redirect("/dashboard");
   const investmentUsersPromise = mePromise.then(({ role }) =>
     activeSection === "investment" && (role === "admin" || role === "operator")
       ? api<InvestmentManagementUser[]>("/investment-management/users")
@@ -216,7 +219,7 @@ export default async function FinancePage({
     ? api<Transaction[]>("/finance/transactions?type=expense")
     : null;
   const [
-    me,
+    ,
     summary,
     dailyExpenses,
     monthlyExpenses,

@@ -48,7 +48,9 @@ async function DashboardHeader() {
   const links = [
     { href: '/dashboard', label: 'Overview', icon: 'overview' as const },
     { href: '/dashboard/tours', label: 'Tour', icon: 'tours' as const },
-    { href: '/dashboard/finance', label: 'Finance', icon: 'finance' as const },
+    ...(me.role === 'admin'
+      ? [{ href: '/dashboard/finance', label: 'Finance', icon: 'finance' as const }]
+      : []),
     { href: '/dashboard/blog/view', label: 'Blog', icon: 'blog' as const },
   ];
   const moreLinks = [

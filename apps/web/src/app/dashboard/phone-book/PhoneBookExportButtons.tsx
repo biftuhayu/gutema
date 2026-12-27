@@ -2,8 +2,7 @@
 
 import { useState } from 'react';
 import { PHONE_BOOK_GROUPS, type PhoneBookContact, type PhoneBookGroup } from '@app/types';
-
-type ExportFormat = 'csv' | 'excel' | 'pdf';
+import { ExportFormatControl, type ExportFormat } from '@/components/common/ExportFormatControl';
 
 function getGroupLabel(group: PhoneBookGroup) {
   return PHONE_BOOK_GROUPS.find((option) => option.value === group)?.label ?? 'Other';
@@ -187,36 +186,14 @@ export function PhoneBookExportButtons({ contacts }: { contacts: PhoneBookContac
 
   return (
     <div className="phone-book-export">
-      <div className="phone-book-export-controls" role="group" aria-label="Export phone book table">
-        <label className="phone-book-export-format">
-          Export as
-          <select
-            aria-label="Export format"
-            value={format}
-            disabled={exporting !== null}
-            onChange={(event) => {
-              const value = event.currentTarget.value;
-              if (value === 'pdf' || value === 'excel' || value === 'csv') setFormat(value);
-            }}
-          >
-            <option value="pdf">PDF</option>
-            <option value="excel">Excel</option>
-            <option value="csv">CSV</option>
-          </select>
-        </label>
-        <button
-          className="btn btn-secondary phone-book-export-button"
-          type="button"
-          aria-label={`Download ${format.toUpperCase()} of filtered contacts`}
-          disabled={exporting !== null || contacts.length === 0}
-          onClick={() => void exportFile()}
-        >
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3" />
-          </svg>
-          {exporting ? `Preparing ${exporting.toUpperCase()}…` : 'Download'}
-        </button>
-      </div>
+      <ExportFormatControl
+        format={format}
+        onFormatChange={setFormat}
+        onDownload={() => void exportFile()}
+        disabled={exporting !== null || contacts.length === 0}
+        exporting={exporting !== null}
+        ariaLabel="Export phone book table"
+      />
       {error && <p className="phone-book-export-error" role="alert">{error}</p>}
     </div>
   );
