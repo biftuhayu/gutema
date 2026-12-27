@@ -14,6 +14,8 @@ export default async function SettingsPage() {
       role={me.role}
       resourceLocations={resourceLocations}
       users={users}
+      currentUserId={me.id}
+      currentUserName={me.name}
       edirNames={edirNames}
     />
   );

@@ -23,9 +23,9 @@ import {
   updateVisitedPlace,
 } from '@/app/dashboard/actions';
 import {
-  RESIDENCE_COORDINATES_STORAGE_KEY,
   getResidenceForYear,
-  parseResidencePeriods,
+  loadResidencePeriods,
+  subscribeToResidencePeriodChanges,
   type ResidencePeriod,
 } from '@/lib/residenceCoordinates';
 import { getVisitEndYear, getVisitYear, getVisitedPlaceCoordinates } from '@/lib/travelDistance';
@@ -819,7 +819,7 @@ function formatVisitedDate(date: string | null) {
   return new Intl.DateTimeFormat('en-US', options).format(new Date(`${date}T00:00:00.000Z`));
 }
 
-export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: Role }) {
+export function VisitedPlaces({ places, role, ownerEmail }: { places: VisitedPlace[]; role: Role; ownerEmail: string }) {
   const router = useRouter();
   const [residences, setResidences] = useState<ResidencePeriod[]>([]);
   const [residencesReady, setResidencesReady] = useState(false);
@@ -828,31 +828,32 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
   const [coordinateOrderError, setCoordinateOrderError] = useState<{ placeId: number; message: string } | null>(null);
 
   useEffect(() => {
-    const loadResidences = () => {
+    let active = true;
+    const loadResidences = async () => {
       try {
-        setResidences(parseResidencePeriods(
-          window.localStorage.getItem(RESIDENCE_COORDINATES_STORAGE_KEY),
-        ) ?? []);
+        const saved = await loadResidencePeriods();
+        if (!active) return;
+        setResidences(saved);
         setResidenceError('');
       } catch (cause) {
+        if (!active) return;
         setResidences([]);
         setResidenceError(
           cause instanceof Error ? cause.message : 'Could not load residence history.',
         );
       } finally {
-        setResidencesReady(true);
+        if (active) setResidencesReady(true);
       }
     };
 
-    const handleStorage = (event: StorageEvent) => {
-      if (event.key === RESIDENCE_COORDINATES_STORAGE_KEY || event.key === null) {
-        loadResidences();
-      }
+    void loadResidences();
+    const unsubscribe = subscribeToResidencePeriodChanges(() => {
+      void loadResidences();
+    });
+    return () => {
+      active = false;
+      unsubscribe();
     };
-
-    loadResidences();
-    window.addEventListener('storage', handleStorage);
-    return () => window.removeEventListener('storage', handleStorage);
   }, []);
 
   const getConnectedResidenceNames = (place: VisitedPlace) => {
@@ -950,45 +951,46 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
             ]}
           />
           <GraphExpandButton viewName="visited places table" />
-          {role === 'admin' && (
-            <EditButton
-              title=""
-              eyebrow=""
-              buttonLabel=""
-              buttonClassName="table-add-icon-button"
-              buttonAriaLabel="Add a visited place"
-              buttonIcon={(
-                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-                  <path d="M12 5v14M5 12h14" />
-                </svg>
-              )}
-              dialogClassName="visited-place-dialog visited-place-create-dialog"
-            >
-              <ActionForm action={createVisitedPlace} submit="Add place" className="stack visited-place-create-form">
-                <fieldset className="visited-place-basic-fields">
-                  <legend>Trip details</legend>
-                  <div className="grid">
+          <EditButton
+            title=""
+            eyebrow=""
+            buttonLabel=""
+            buttonClassName="table-add-icon-button"
+            buttonAriaLabel="Add a visited place"
+            buttonIcon={(
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            )}
+            dialogClassName="visited-place-dialog visited-place-create-dialog"
+          >
+            <ActionForm action={createVisitedPlace} submit="Add place" className="stack visited-place-create-form">
+              <fieldset className="visited-place-basic-fields">
+                <legend>
+                  <span>Trip details</span>
+                  <label className="visited-place-owner-inline">Owned by<input type="email" value={ownerEmail} disabled /></label>
+                </legend>
+                <div className="grid">
                   <label><span className="visited-place-field-label">Destination<span className="required-field-marker" aria-hidden="true">*</span></span><input name="name" required minLength={2} maxLength={160} /></label>
                   <label>Location or address<input name="location" maxLength={255} placeholder="City, region, or address" /></label>
-                  </div>
-                </fieldset>
-                <VisitedDateRangeFields
-                  residences={residences}
-                  residencesReady={residencesReady}
-                  residenceError={residenceError}
-                />
-                <GpsFields />
-                <label>Description<textarea name="description" rows={3} /></label>
-              </ActionForm>
-            </EditButton>
-          )}
+                </div>
+              </fieldset>
+              <VisitedDateRangeFields
+                residences={residences}
+                residencesReady={residencesReady}
+                residenceError={residenceError}
+              />
+              <GpsFields />
+              <label>Description<textarea name="description" rows={3} /></label>
+            </ActionForm>
+          </EditButton>
         </div>
       </div>
       {places.length === 0 ? (
         <p className="empty">No visited places saved yet.</p>
       ) : (
         <div className="visited-place-table-wrap">
-          <table className={`visited-place-list-table${role === 'admin' ? ' has-actions' : ''}`}>
+          <table className="visited-place-list-table has-actions">
             <thead>
               <tr>
                 <th scope="col"><span className="visited-place-header-label">Destination</span></th>
@@ -998,11 +1000,9 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
                 <th scope="col"><span className="visited-place-header-label">Visited coordinates &amp; transport</span></th>
                 <th scope="col"><span className="visited-place-header-label">Description</span></th>
                 <th scope="col"><span className="visited-place-header-label">Connected places</span></th>
-                {role === 'admin' && (
-                  <th scope="col">
-                    <span className="visited-place-header-label">Actions</span>
-                  </th>
-                )}
+                <th scope="col">
+                  <span className="visited-place-header-label">Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -1118,57 +1118,58 @@ export function VisitedPlaces({ places, role }: { places: VisitedPlace[]; role: 
                         ))
                         : '—'}
                     </td>
-                    {role === 'admin' && (
-                      <td className="visited-place-actions">
-                        <div className="visited-place-action-buttons">
-                          <EditButton
-                            title={`Edit ${place.name}`}
-                            eyebrow=""
-                            dialogClassName="visited-place-dialog"
-                          >
-                            <ActionForm action={updateVisitedPlace.bind(null, place.id)} submit="Save" className="stack visited-place-edit-form" resetOnSuccess={false}>
-                              <fieldset className="visited-place-basic-fields">
-                                <legend>Trip details</legend>
-                                <div className="grid">
-                                  <label><span className="visited-place-field-label">Destination<span className="required-field-marker" aria-hidden="true">*</span></span><input name="name" required minLength={2} maxLength={160} defaultValue={place.name} /></label>
-                                  <label>Location or address<input name="location" maxLength={255} defaultValue={place.location ?? ''} /></label>
+                    <td className="visited-place-actions">
+                      <div className="visited-place-action-buttons">
+                        <EditButton
+                          title={`Edit ${place.name}`}
+                          eyebrow=""
+                          dialogClassName="visited-place-dialog"
+                        >
+                          <ActionForm action={updateVisitedPlace.bind(null, place.id)} submit="Save" className="stack visited-place-edit-form" resetOnSuccess={false}>
+                            <fieldset className="visited-place-basic-fields">
+                              <legend>
+                                <span>Trip details</span>
+                                <label className="visited-place-owner-inline">Owned by<input type="email" value={ownerEmail} disabled /></label>
+                              </legend>
+                              <div className="grid">
+                                <label><span className="visited-place-field-label">Destination<span className="required-field-marker" aria-hidden="true">*</span></span><input name="name" required minLength={2} maxLength={160} defaultValue={place.name} /></label>
+                                <label>Location or address<input name="location" maxLength={255} defaultValue={place.location ?? ''} /></label>
+                              </div>
+                            </fieldset>
+                            <GpsFields
+                              initialCoordinates={place.coordinates}
+                              initialLatitude={place.latitude}
+                              initialLongitude={place.longitude}
+                              initialStayedOvernight={place.stayedOvernight}
+                              initialTransportMethods={place.transportMethods}
+                              initialTransportMethodCounts={place.transportMethodCounts}
+                            >
+                              {({ coordinates, transportMethods }) => (
+                                <div className="visited-place-details-grid">
+                                  <VisitedDateRangeFields
+                                    initialStartDate={place.startDate}
+                                    initialEndDate={place.endDate}
+                                    residences={residences}
+                                    residencesReady={residencesReady}
+                                    residenceError={residenceError}
+                                    selectedResidenceNames={place.connectedResidenceNames ?? []}
+                                    description={
+                                      <fieldset className="visited-place-description-transport-group">
+                                        <legend>Description</legend>
+                                        <label><span className="sr-only">Description</span><textarea name="description" rows={3} defaultValue={place.description ?? ''} /></label>
+                                        {transportMethods}
+                                      </fieldset>
+                                    }
+                                  />
+                                  {coordinates}
                                 </div>
-                              </fieldset>
-                              <GpsFields
-                                initialCoordinates={place.coordinates}
-                                initialLatitude={place.latitude}
-                                initialLongitude={place.longitude}
-                                initialStayedOvernight={place.stayedOvernight}
-                                initialTransportMethods={place.transportMethods}
-                                initialTransportMethodCounts={place.transportMethodCounts}
-                              >
-                                {({ coordinates, transportMethods }) => (
-                                  <div className="visited-place-details-grid">
-                                    <VisitedDateRangeFields
-                                      initialStartDate={place.startDate}
-                                      initialEndDate={place.endDate}
-                                      residences={residences}
-                                      residencesReady={residencesReady}
-                                      residenceError={residenceError}
-                                      selectedResidenceNames={place.connectedResidenceNames ?? []}
-                                      description={
-                                        <fieldset className="visited-place-description-transport-group">
-                                          <legend>Description</legend>
-                                          <label><span className="sr-only">Description</span><textarea name="description" rows={3} defaultValue={place.description ?? ''} /></label>
-                                          {transportMethods}
-                                        </fieldset>
-                                      }
-                                    />
-                                    {coordinates}
-                                  </div>
-                                )}
-                              </GpsFields>
-                            </ActionForm>
-                          </EditButton>
-                          <DeleteButton action={deleteVisitedPlace.bind(null, place.id)} what={place.name} />
-                        </div>
-                      </td>
-                    )}
+                              )}
+                            </GpsFields>
+                          </ActionForm>
+                        </EditButton>
+                        <DeleteButton action={deleteVisitedPlace.bind(null, place.id)} what={place.name} />
+                      </div>
+                    </td>
                   </tr>
                 );
               })}

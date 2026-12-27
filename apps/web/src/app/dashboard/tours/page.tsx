@@ -246,7 +246,7 @@ export default async function ToursPage({
           ) : null}
           visitedPlaces={activeTab === 'visited-places' ? (
             <section className="panel">
-              <VisitedPlaces places={visitedPlaces} role={me.role} />
+              <VisitedPlaces places={visitedPlaces} role={me.role} ownerEmail={me.email} />
             </section>
           ) : null}
           footprint={activeTab === 'my-footprint' ? (

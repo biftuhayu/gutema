@@ -5,8 +5,8 @@ import Link from 'next/link';
 import type { VisitedPlace } from '@app/types';
 import { GraphExpandButton } from '@/components/common/GraphExpandButton';
 import {
-  RESIDENCE_COORDINATES_STORAGE_KEY,
-  parseResidencePeriods,
+  loadResidencePeriods,
+  subscribeToResidencePeriodChanges,
   type ResidencePeriod,
 } from '@/lib/residenceCoordinates';
 import {
@@ -21,31 +21,32 @@ export function TravelDistanceByYear({ places }: { places: VisitedPlace[] }) {
   const [settingsError, setSettingsError] = useState('');
 
   useEffect(() => {
-    const loadResidence = () => {
+    let active = true;
+    const loadResidence = async () => {
       try {
-        setResidences(parseResidencePeriods(
-          window.localStorage.getItem(RESIDENCE_COORDINATES_STORAGE_KEY),
-        ) ?? []);
+        const saved = await loadResidencePeriods();
+        if (!active) return;
+        setResidences(saved);
         setSettingsError('');
       } catch (cause) {
+        if (!active) return;
         setResidences([]);
         setSettingsError(
           cause instanceof Error ? cause.message : 'Could not read residence history.',
         );
       } finally {
-        setSettingsReady(true);
+        if (active) setSettingsReady(true);
       }
     };
 
-    const handleStorage = (event: StorageEvent) => {
-      if (event.key === RESIDENCE_COORDINATES_STORAGE_KEY || event.key === null) {
-        loadResidence();
-      }
+    void loadResidence();
+    const unsubscribe = subscribeToResidencePeriodChanges(() => {
+      void loadResidence();
+    });
+    return () => {
+      active = false;
+      unsubscribe();
     };
-
-    loadResidence();
-    window.addEventListener('storage', handleStorage);
-    return () => window.removeEventListener('storage', handleStorage);
   }, []);
 
   const travelSummary = useMemo(

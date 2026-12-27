@@ -13,6 +13,8 @@ import { User } from '../users/user.entity';
 import { Tour } from './tour.entity';
 import { TourResource } from './tour-resource.entity';
 import { CreateTourDto, UpdateTourDto } from './tours.dto';
+import { ResidenceCoordinates } from './residence-coordinates.entity';
+import { ResidenceCoordinatesController, ResidenceCoordinatesService } from './residence-coordinates.controller';
 import { VisitedPlace } from './visited-place.entity';
 import { VisitedPlacesController, VisitedPlacesService } from './visited-places.controller';
 
@@ -215,8 +217,8 @@ export class ToursController {
 }
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Tour, Transaction, TourResource, VisitedPlace, User]), ResourcesModule],
-  controllers: [ToursController, VisitedPlacesController],
-  providers: [ToursService, VisitedPlacesService],
+  imports: [TypeOrmModule.forFeature([Tour, Transaction, TourResource, VisitedPlace, ResidenceCoordinates, User]), ResourcesModule],
+  controllers: [ToursController, VisitedPlacesController, ResidenceCoordinatesController],
+  providers: [ToursService, VisitedPlacesService, ResidenceCoordinatesService],
 })
 export class ToursModule {}

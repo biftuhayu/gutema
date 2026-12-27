@@ -1,5 +1,13 @@
 export type Role = "admin" | "operator";
 export type Me = { id: number; email: string; name: string; role: Role; mustChangePassword?: boolean; mfaEnabled?: boolean };
+export type ResidencePeriod = {
+  placeName: string;
+  fromYear: number;
+  toYear: number | null;
+  latitude: number;
+  longitude: number;
+  tripDistancePerYearKm: number | null;
+};
 export const PHONE_BOOK_GROUPS = [
   { value: "family", label: "Family" },
   { value: "nearby", label: "Nearby" },

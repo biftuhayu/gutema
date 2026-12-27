@@ -1,15 +1,14 @@
+import type { ResidencePeriod } from '@app/types';
+
+export type { ResidencePeriod } from '@app/types';
+
 export const RESIDENCE_COORDINATES_STORAGE_KEY = 'gutema_residence_coordinates';
+const RESIDENCE_COORDINATES_CHANGE_EVENT = 'residence-coordinates-updated';
+const RESIDENCE_COORDINATES_CHANNEL = 'residence-coordinates';
 
 export type ResidenceCoordinates = {
   latitude: number;
   longitude: number;
-};
-
-export type ResidencePeriod = ResidenceCoordinates & {
-  placeName: string;
-  fromYear: number;
-  toYear: number | null;
-  tripDistancePerYearKm: number | null;
 };
 
 export function getResidenceForYear(year: number, residences: ResidencePeriod[]) {
@@ -126,4 +125,100 @@ export function parseResidencePeriods(
   }
 
   throw new Error('Saved residence history is invalid. Please enter it again.');
+}
+
+export function subscribeToResidencePeriodChanges(listener: () => void) {
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key === RESIDENCE_COORDINATES_STORAGE_KEY || event.key === null) listener();
+  };
+  window.addEventListener('storage', handleStorage);
+  window.addEventListener(RESIDENCE_COORDINATES_CHANGE_EVENT, listener);
+
+  const channel = typeof BroadcastChannel === 'undefined'
+    ? null
+    : new BroadcastChannel(RESIDENCE_COORDINATES_CHANNEL);
+  channel?.addEventListener('message', listener);
+
+  return () => {
+    window.removeEventListener('storage', handleStorage);
+    window.removeEventListener(RESIDENCE_COORDINATES_CHANGE_EVENT, listener);
+    channel?.removeEventListener('message', listener);
+    channel?.close();
+  };
+}
+
+function notifyResidencePeriodChanges() {
+  window.dispatchEvent(new Event(RESIDENCE_COORDINATES_CHANGE_EVENT));
+  if (typeof BroadcastChannel !== 'undefined') {
+    const channel = new BroadcastChannel(RESIDENCE_COORDINATES_CHANNEL);
+    channel.postMessage('updated');
+    channel.close();
+  }
+}
+
+async function readResidenceResponse(response: Response): Promise<ResidencePeriod[] | null> {
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new Error('Residence history service returned an invalid response.');
+  }
+
+  if (!response.ok) {
+    const rawMessage = isRecord(payload) ? payload.message : undefined;
+    const message = Array.isArray(rawMessage)
+      ? rawMessage.join(', ')
+      : typeof rawMessage === 'string'
+        ? rawMessage
+        : `Could not sync residence history (${response.status}).`;
+    throw new Error(message);
+  }
+  if (!isRecord(payload) || !('periods' in payload)) {
+    throw new Error('Residence history service returned an invalid response.');
+  }
+  if (payload.periods === null) return null;
+  if (!Array.isArray(payload.periods)) {
+    throw new Error('Saved residence history is invalid.');
+  }
+
+  const periods = parseResidencePeriods(JSON.stringify(payload.periods));
+  if (periods === null) throw new Error('Saved residence history is invalid.');
+  return periods;
+}
+
+function residenceCoordinatesUrl(userId?: number) {
+  return userId === undefined
+    ? '/api/residence-coordinates'
+    : `/api/residence-coordinates?userId=${encodeURIComponent(String(userId))}`;
+}
+
+export async function loadResidencePeriods(userId?: number): Promise<ResidencePeriod[]> {
+  const response = await fetch(residenceCoordinatesUrl(userId), { cache: 'no-store' });
+  const saved = await readResidenceResponse(response);
+  if (saved !== null) return saved;
+
+  if (userId !== undefined) return [];
+
+  const local = parseResidencePeriods(
+    window.localStorage.getItem(RESIDENCE_COORDINATES_STORAGE_KEY),
+  );
+  if (local === null) return [];
+  return saveResidencePeriods(local);
+}
+
+export async function saveResidencePeriods(
+  residences: ResidencePeriod[],
+  userId?: number,
+): Promise<ResidencePeriod[]> {
+  const periods = validateResidencePeriods(residences);
+  const response = await fetch(residenceCoordinatesUrl(userId), {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ periods }),
+  });
+  const saved = await readResidenceResponse(response);
+  if (saved === null) throw new Error('Residence history was not saved.');
+
+  notifyResidencePeriodChanges();
+  return saved;
 }

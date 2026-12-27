@@ -20,11 +20,15 @@ export function DashboardSettings({
   role,
   resourceLocations,
   users,
+  currentUserId,
+  currentUserName,
   edirNames,
 }: {
   role: Role;
   resourceLocations: ResourceLocation[];
   users: User[];
+  currentUserId: number;
+  currentUserName: string;
   edirNames: EdirName[];
 }) {
   const {
@@ -83,12 +87,14 @@ export function DashboardSettings({
         <section
           id="other-settings"
           className="panel settings-section"
-          aria-labelledby="other-settings-heading"
+          aria-label="Other Settings"
         >
-          <h2 id="other-settings-heading" className="settings-section-title">
-            Other Settings
-          </h2>
-          <ResidenceCoordinatesSettings />
+          <ResidenceCoordinatesSettings
+            canManageUsers={role === "admin"}
+            currentUserId={currentUserId}
+            currentUserName={currentUserName}
+            users={users}
+          />
           <OvernightStayLabelSetting />
           <FinanceQuoteSettings />
           <div className="settings-preference-card">

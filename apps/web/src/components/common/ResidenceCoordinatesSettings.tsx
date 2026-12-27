@@ -1,16 +1,21 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import type { User } from '@app/types';
+import { ProfilePhoto } from '@/components/common/ProfilePhoto';
 import { NavigationIcon } from '@/components/common/NavigationIcon';
 import { GraphExpandButton } from '@/components/common/GraphExpandButton';
 import {
-  RESIDENCE_COORDINATES_STORAGE_KEY,
-  parseResidencePeriods,
+  loadResidencePeriods,
+  saveResidencePeriods,
   validateResidencePeriods,
   type ResidencePeriod,
 } from '@/lib/residenceCoordinates';
 
 type ResidenceEntry = ResidencePeriod & { id: string };
+const USER_TAB_ORDER_KEY = 'gutema:residence-user-tab-order';
+const HIDDEN_USER_IDS_KEY = 'gutema:residence-hidden-user-ids';
+
 type ResidenceDraft = {
   id: string;
   placeName: string;
@@ -41,15 +46,102 @@ function createDraft(period?: ResidenceEntry): ResidenceDraft {
   };
 }
 
-export function ResidenceCoordinatesSettings() {
+export function ResidenceCoordinatesSettings({
+  canManageUsers,
+  currentUserId,
+  currentUserName,
+  users,
+}: {
+  canManageUsers: boolean;
+  currentUserId: number;
+  currentUserName: string;
+  users: User[];
+}) {
   const [residences, setResidences] = useState<ResidenceEntry[]>([]);
   const [draft, setDraft] = useState<ResidenceDraft | null>(null);
   const [ready, setReady] = useState(false);
+  const [loadedForUserId, setLoadedForUserId] = useState<number | undefined | null>(null);
+  const [saving, setSaving] = useState(false);
   const [readingLocation, setReadingLocation] = useState(false);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
+  const [selectedUserId, setSelectedUserId] = useState(currentUserId);
+  const [userOrder, setUserOrder] = useState<number[]>([]);
+  const [hiddenUserIds, setHiddenUserIds] = useState<number[]>([]);
+  const [userOrderReady, setUserOrderReady] = useState(false);
   const residenceDialogRef = useRef<HTMLDialogElement>(null);
+  const userPickerDialogRef = useRef<HTMLDialogElement>(null);
   const residenceDialogTitleId = useId();
+  const userPickerDialogTitleId = useId();
+  const userTabsId = useId();
+  const residenceCacheRef = useRef<Map<number, ResidenceEntry[]>>(new Map());
+  const residenceHistoryPanelId = `residence-history-panel-${currentUserId}`;
+  const userOrderStorageKey = `${USER_TAB_ORDER_KEY}:${currentUserId}`;
+  const hiddenUserIdsStorageKey = `${HIDDEN_USER_IDS_KEY}:${currentUserId}`;
+  const residenceOwnerUserId = canManageUsers ? selectedUserId : currentUserId;
+  const residenceUserId = residenceOwnerUserId !== currentUserId
+    ? residenceOwnerUserId
+    : undefined;
+  const cachedResidences = residenceCacheRef.current.get(residenceOwnerUserId);
+  const residenceReadyForSelection = cachedResidences !== undefined
+    || (ready && loadedForUserId === residenceUserId);
+  const visibleResidences = cachedResidences
+    ?? (ready && loadedForUserId === residenceUserId ? residences : []);
+  const orderedUsers = userOrder.length === 0
+    ? users
+    : [
+      ...userOrder
+        .map((id) => users.find((user) => user.id === id))
+        .filter((user): user is User => user !== undefined),
+      ...users.filter((user) => !userOrder.includes(user.id)),
+    ];
+  const hiddenUserIdSet = new Set(hiddenUserIds);
+  const visibleUsers = orderedUsers.filter((user) => !hiddenUserIdSet.has(user.id));
+  const selectedUser = visibleUsers.find((user) => user.id === selectedUserId);
+  const selectedUserIndex = visibleUsers.findIndex((user) => user.id === selectedUserId);
+  const residenceOwnerName = canManageUsers
+    ? selectedUser?.name ?? currentUserName
+    : currentUserName;
+
+  useEffect(() => {
+    let storedOrder: number[] = [];
+    let storedHiddenUserIds: number[] = [];
+    try {
+      const saved = window.localStorage.getItem(userOrderStorageKey);
+      if (saved) {
+        const parsed: unknown = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          storedOrder = parsed.filter((id): id is number => Number.isSafeInteger(id));
+        }
+      }
+    } catch (cause) {
+      console.warn('Could not restore residence user tab order:', cause);
+    }
+    try {
+      const saved = window.localStorage.getItem(hiddenUserIdsStorageKey);
+      if (saved) {
+        const parsed: unknown = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          storedHiddenUserIds = parsed.filter((id): id is number => Number.isSafeInteger(id));
+        }
+      }
+    } catch (cause) {
+      console.warn('Could not restore removed residence users:', cause);
+    }
+
+    const knownUserIds = new Set(users.map((user) => user.id));
+    const uniqueStoredOrder = [...new Set(storedOrder)].filter((id) => knownUserIds.has(id));
+    const orderedIds = [
+      ...uniqueStoredOrder,
+      ...users.filter((user) => !uniqueStoredOrder.includes(user.id)).map((user) => user.id),
+    ];
+    setUserOrder(orderedIds);
+    setHiddenUserIds(
+      [...new Set(storedHiddenUserIds)]
+        .filter((id) => knownUserIds.has(id) && id !== currentUserId),
+    );
+    setUserOrderReady(true);
+  }, [currentUserId, hiddenUserIdsStorageKey, userOrderStorageKey, users]);
 
   useEffect(() => {
     const dialog = residenceDialogRef.current;
@@ -59,32 +151,118 @@ export function ResidenceCoordinatesSettings() {
   }, [draft]);
 
   useEffect(() => {
-    try {
-      const saved = parseResidencePeriods(
-        window.localStorage.getItem(RESIDENCE_COORDINATES_STORAGE_KEY),
-      ) ?? [];
-      setResidences(saved.map((period) => ({ ...period, id: createId() })));
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not load residence history.');
-    } finally {
+    let active = true;
+    setReady(false);
+    setLoadedForUserId(null);
+    setResidences([]);
+    setDraft(null);
+    setError('');
+    setStatus('');
+    const cached = residenceCacheRef.current.get(residenceOwnerUserId);
+    if (cached !== undefined) {
+      setResidences(cached);
+      setLoadedForUserId(residenceUserId);
       setReady(true);
+      return () => {
+        active = false;
+      };
     }
-  }, []);
 
-  function persistResidences(next: ResidenceEntry[]) {
+    loadResidencePeriods(residenceUserId)
+      .then((saved) => {
+        const entries = saved.map((period) => ({ ...period, id: createId() }));
+        residenceCacheRef.current.set(residenceOwnerUserId, entries);
+        if (active) setResidences(entries);
+      })
+      .catch((cause: unknown) => {
+        if (active) {
+          setError(cause instanceof Error ? cause.message : 'Could not load residence history.');
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setLoadedForUserId(residenceUserId);
+          setReady(true);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [residenceOwnerUserId, residenceUserId]);
+
+  async function persistResidences(next: ResidenceEntry[]) {
     const periods = next.map(({ id: _id, ...period }) => period);
     validateResidencePeriods(periods);
-    window.localStorage.setItem(
-      RESIDENCE_COORDINATES_STORAGE_KEY,
-      JSON.stringify(periods),
-    );
-    setResidences(next);
+    setSaving(true);
+    try {
+      await saveResidencePeriods(periods, residenceUserId);
+      residenceCacheRef.current.set(residenceOwnerUserId, next);
+      setResidences(next);
+    } finally {
+      setSaving(false);
+    }
   }
 
   function updateDraft(field: Exclude<keyof ResidenceDraft, 'id'>, value: string) {
     setDraft((current) => current ? { ...current, [field]: value } : current);
     setError('');
     setStatus('');
+  }
+
+  function moveSelectedUser(direction: -1 | 1) {
+    if (selectedUserIndex < 0) return;
+    const targetIndex = selectedUserIndex + direction;
+    if (targetIndex < 0 || targetIndex >= visibleUsers.length) return;
+
+    const nextOrder = visibleUsers.map((user) => user.id);
+    [nextOrder[selectedUserIndex], nextOrder[targetIndex]] = [
+      nextOrder[targetIndex],
+      nextOrder[selectedUserIndex],
+    ];
+    setUserOrder(nextOrder);
+    try {
+      window.localStorage.setItem(userOrderStorageKey, JSON.stringify(nextOrder));
+      setError('');
+      setStatus('User tab order saved.');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not save user tab order.');
+    }
+  }
+
+  function removeSelectedUserFromPage() {
+    if (!selectedUser || selectedUser.id === currentUserId) return;
+
+    const nextHiddenUserIds = [...new Set([...hiddenUserIds, selectedUser.id])];
+    try {
+      window.localStorage.setItem(hiddenUserIdsStorageKey, JSON.stringify(nextHiddenUserIds));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not remove user from this page.');
+      return;
+    }
+
+    const remainingUsers = visibleUsers.filter((user) => user.id !== selectedUser.id);
+    const nextUser = remainingUsers[Math.min(selectedUserIndex, remainingUsers.length - 1)];
+    setHiddenUserIds(nextHiddenUserIds);
+    setSelectedUserId(nextUser?.id ?? currentUserId);
+    setError('');
+  }
+
+  function chooseResidenceUser(userId: number) {
+    if (hiddenUserIdSet.has(userId)) {
+      const nextHiddenUserIds = hiddenUserIds.filter((id) => id !== userId);
+      try {
+        window.localStorage.setItem(hiddenUserIdsStorageKey, JSON.stringify(nextHiddenUserIds));
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : 'Could not restore user to this page.');
+        return;
+      }
+      setHiddenUserIds(nextHiddenUserIds);
+    }
+
+    setSelectedUserId(userId);
+    setError('');
+    setStatus('');
+    userPickerDialogRef.current?.close();
   }
 
   function useCurrentLocation() {
@@ -118,7 +296,7 @@ export function ResidenceCoordinatesSettings() {
     );
   }
 
-  function saveResidence(event: FormEvent<HTMLFormElement>) {
+  async function saveResidence(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!draft) return;
     setError('');
@@ -142,7 +320,7 @@ export function ResidenceCoordinatesSettings() {
         ))
         : [...residences, { ...period, id: draft.id }];
 
-      persistResidences(next);
+      await persistResidences(next);
       setDraft(null);
       setStatus(exists ? 'Residence updated.' : 'Residence added.');
     } catch (cause) {
@@ -150,19 +328,19 @@ export function ResidenceCoordinatesSettings() {
     }
   }
 
-  function deleteResidence(residence: ResidenceEntry) {
+  async function deleteResidence(residence: ResidenceEntry) {
     if (!window.confirm(`Delete residence "${residence.placeName}"?`)) return;
     setError('');
     setStatus('');
     try {
-      persistResidences(residences.filter(({ id }) => id !== residence.id));
+      await persistResidences(residences.filter(({ id }) => id !== residence.id));
       setStatus('Residence deleted.');
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not delete residence.');
     }
   }
 
-  function moveResidence(index: number, direction: -1 | 1) {
+  async function moveResidence(index: number, direction: -1 | 1) {
     const targetIndex = index + direction;
     if (targetIndex < 0 || targetIndex >= residences.length) return;
 
@@ -172,14 +350,14 @@ export function ResidenceCoordinatesSettings() {
     setError('');
     setStatus('');
     try {
-      persistResidences(next);
+      await persistResidences(next);
       setStatus(`Residence moved ${direction === -1 ? 'up' : 'down'}.`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not reorder residences.');
     }
   }
 
-  function saveAnnualDistance(id: string, value: string, savedValue: number | null) {
+  async function saveAnnualDistance(id: string, value: string, savedValue: number | null) {
     setError('');
     setStatus('');
     try {
@@ -188,7 +366,7 @@ export function ResidenceCoordinatesSettings() {
       const next = residences.map((residence) => (
         residence.id === id ? { ...residence, tripDistancePerYearKm } : residence
       ));
-      persistResidences(next);
+      await persistResidences(next);
       setStatus('Annual trip distance saved.');
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not save annual trip distance.');
@@ -197,38 +375,103 @@ export function ResidenceCoordinatesSettings() {
 
   return (
     <div className="residence-coordinates-settings">
-      <div className="residence-history-periods" data-expandable-graph>
-        <div className="residence-history-toolbar">
-          <h3>Residence history</h3>
-          <div className="residence-history-toolbar-actions">
-            <GraphExpandButton viewName="saved residence periods table" />
-            <button
-              className="table-add-icon-button residence-add-icon-button"
-              type="button"
-              aria-label="Add residence"
-              title="Add residence"
-              onClick={() => {
-                setDraft(createDraft());
-                setError('');
-                setStatus('');
-              }}
-              disabled={!ready || draft !== null}
-            >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
+      {canManageUsers && users.length > 0 && (
+        <div className="residence-user-toolbar">
+          <div className="residence-user-tabs" role="tablist" aria-label="User residence histories">
+            {visibleUsers.map((user) => (
+              <button
+                key={user.id}
+                id={`${userTabsId}-tab-${user.id}`}
+                type="button"
+                role="tab"
+                aria-selected={selectedUserId === user.id}
+                aria-controls={residenceHistoryPanelId}
+                title={user.email}
+                disabled={!userOrderReady || draft !== null || saving}
+                onClick={() => {
+                  setSelectedUserId(user.id);
+                  setError('');
+                  setStatus('');
+                }}
               >
-                <path d="M12 5v14M5 12h14" />
-              </svg>
-            </button>
+                <ProfilePhoto
+                  name={user.name}
+                  src={`/dashboard/users/${user.id}/photo`}
+                  className="residence-user-tab-photo"
+                />
+                <span>{user.name}{user.active ? '' : ' (disabled)'}</span>
+              </button>
+            ))}
           </div>
+          {selectedUser && (
+            <div className="residence-user-actions" aria-label={`Actions for ${selectedUser.name}`}>
+              <button
+                className="residence-user-action-button"
+                type="button"
+                aria-label={`Move ${selectedUser.name} tab left`}
+                title="Move tab left"
+                disabled={!userOrderReady || draft !== null || saving || selectedUserIndex <= 0}
+                onClick={() => moveSelectedUser(-1)}
+              >
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="m14 18-6-6 6-6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+              <button
+                className="residence-user-action-button"
+                type="button"
+                aria-label={`Move ${selectedUser.name} tab right`}
+                title="Move tab right"
+                disabled={!userOrderReady || draft !== null || saving || selectedUserIndex < 0 || selectedUserIndex === visibleUsers.length - 1}
+                onClick={() => moveSelectedUser(1)}
+              >
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="m10 18 6-6-6-6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+              {selectedUser.id !== currentUserId && (
+                <button
+                  className="btn btn-secondary residence-user-remove-button"
+                  type="button"
+                  aria-label={`Remove ${selectedUser.name} from this page`}
+                  title="Remove from this page; account stays in User Management"
+                  disabled={draft !== null || saving}
+                  onClick={removeSelectedUserFromPage}
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+          )}
+          <button
+            className="table-add-icon-button"
+            type="button"
+            aria-label="Choose an existing user"
+            title="Choose an existing user"
+            disabled={!userOrderReady || draft !== null || saving}
+            onClick={() => userPickerDialogRef.current?.showModal()}
+          >
+            {(
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+            )}
+          </button>
         </div>
+      )}
+      <div
+        className="residence-history-periods"
+        data-expandable-graph
+        id={residenceHistoryPanelId}
+        role={canManageUsers ? 'tabpanel' : undefined}
+        aria-labelledby={canManageUsers && selectedUser ? `${userTabsId}-tab-${selectedUser.id}` : undefined}
+      >
         <div className="residence-history-table-wrap">
-          <table className="residence-history-table">
+          <table
+            className="residence-history-table"
+            aria-label={canManageUsers && selectedUser ? `Residence history for ${selectedUser.name}` : 'Residence history'}
+            aria-busy={!residenceReadyForSelection}
+          >
             <thead>
               <tr>
                 <th scope="col">Residence</th>
@@ -239,11 +482,48 @@ export function ResidenceCoordinatesSettings() {
                 <th scope="col" title="Manual annual distance in kilometers for this residence period">
                   Trip distance by year<br />(km)
                 </th>
-                <th scope="col">Actions</th>
+                <th scope="col">
+                  <div className="residence-history-actions-heading">
+                    <span>Actions</span>
+                    <div className="residence-history-heading-actions">
+                      <button
+                        className="table-add-icon-button residence-add-icon-button"
+                        type="button"
+                        aria-label="Add residence"
+                        title="Add residence"
+                        onClick={() => {
+                          setDraft(createDraft());
+                          setError('');
+                          setStatus('');
+                        }}
+                        disabled={!residenceReadyForSelection || draft !== null || saving}
+                      >
+                        <svg
+                          aria-hidden="true"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                        >
+                          <path d="M12 5v14M5 12h14" />
+                        </svg>
+                      </button>
+                      <GraphExpandButton
+                        viewName="saved residence periods table"
+                        targetSelector={`#${residenceHistoryPanelId}`}
+                      />
+                    </div>
+                  </div>
+                </th>
               </tr>
             </thead>
             <tbody>
-              {residences.length > 0 ? residences.map((residence, index) => {
+              {!residenceReadyForSelection ? (
+                <tr className="residence-history-placeholder" aria-hidden="true">
+                  <td colSpan={7} />
+                </tr>
+              ) : visibleResidences.length > 0 ? visibleResidences.map((residence, index) => {
                 return (
                   <tr key={residence.id}>
                     <td>{residence.placeName}</td>
@@ -259,7 +539,7 @@ export function ResidenceCoordinatesSettings() {
                         step="any"
                         aria-label={`Annual trip distance in kilometers for ${residence.placeName}`}
                         defaultValue={residence.tripDistancePerYearKm ?? ''}
-                        disabled={!ready || draft !== null}
+                        disabled={!residenceReadyForSelection || draft !== null}
                         onBlur={(event) => saveAnnualDistance(
                           residence.id,
                           event.currentTarget.value,
@@ -274,7 +554,7 @@ export function ResidenceCoordinatesSettings() {
                           type="button"
                           aria-label={`Move ${residence.placeName} up`}
                           title={`Move ${residence.placeName} up`}
-                          disabled={!ready || draft !== null || index === 0}
+                          disabled={!residenceReadyForSelection || draft !== null || index === 0}
                           onClick={() => moveResidence(index, -1)}
                         >
                           <NavigationIcon name="move-up" />
@@ -284,7 +564,7 @@ export function ResidenceCoordinatesSettings() {
                           type="button"
                           aria-label={`Move ${residence.placeName} down`}
                           title={`Move ${residence.placeName} down`}
-                          disabled={!ready || draft !== null || index === residences.length - 1}
+                          disabled={!residenceReadyForSelection || draft !== null || index === visibleResidences.length - 1}
                           onClick={() => moveResidence(index, 1)}
                         >
                           <NavigationIcon name="move-down" />
@@ -294,7 +574,7 @@ export function ResidenceCoordinatesSettings() {
                           type="button"
                           aria-label={`Edit ${residence.placeName}`}
                           title={`Edit ${residence.placeName}`}
-                          disabled={!ready || draft !== null}
+                          disabled={!residenceReadyForSelection || draft !== null}
                           onClick={() => {
                             setDraft(createDraft(residence));
                             setError('');
@@ -308,7 +588,7 @@ export function ResidenceCoordinatesSettings() {
                           type="button"
                           aria-label={`Delete ${residence.placeName}`}
                           title={`Delete ${residence.placeName}`}
-                          disabled={!ready || draft !== null}
+                          disabled={!residenceReadyForSelection || draft !== null}
                           onClick={() => deleteResidence(residence)}
                         >
                           <NavigationIcon name="trash" />
@@ -328,6 +608,48 @@ export function ResidenceCoordinatesSettings() {
           </table>
         </div>
       </div>
+      <dialog
+        ref={userPickerDialogRef}
+        className="profile-dialog residence-user-picker-dialog"
+        aria-labelledby={userPickerDialogTitleId}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) event.currentTarget.close();
+        }}
+      >
+        <div className="profile-dialog-heading">
+          <div>
+            <h2 id={userPickerDialogTitleId}>Choose a user</h2>
+            <p className="section-copy">Select an existing account from User management.</p>
+          </div>
+          <button
+            className="profile-dialog-close"
+            type="button"
+            aria-label="Close user selection"
+            onClick={() => userPickerDialogRef.current?.close()}
+          >
+            ×
+          </button>
+        </div>
+        <ul className="residence-user-picker-list">
+          {orderedUsers.map((user) => (
+            <li key={user.id}>
+              <button
+                className="residence-user-picker-option"
+                type="button"
+                aria-pressed={selectedUserId === user.id}
+                onClick={() => chooseResidenceUser(user.id)}
+              >
+                <span>
+                  {user.name}
+                  {user.active ? '' : ' (disabled)'}
+                  {hiddenUserIdSet.has(user.id) ? ' (removed from this page)' : ''}
+                </span>
+                <span>{user.email}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </dialog>
       <dialog
         ref={residenceDialogRef}
         className="profile-dialog residence-editor-dialog"
@@ -349,6 +671,7 @@ export function ResidenceCoordinatesSettings() {
               <div>
                 <h2 id={residenceDialogTitleId}>
                   {residences.some(({ id }) => id === draft.id) ? 'Edit residence' : 'Add residence'}
+                  {` — ${residenceOwnerName}`}
                 </h2>
               </div>
               <button

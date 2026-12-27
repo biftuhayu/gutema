@@ -5,9 +5,9 @@ import type { VisitedPlace } from '@app/types';
 import { GraphExpandButton } from '@/components/common/GraphExpandButton';
 import { NavigationIcon } from '@/components/common/NavigationIcon';
 import {
-  RESIDENCE_COORDINATES_STORAGE_KEY,
   getResidenceForYear,
-  parseResidencePeriods,
+  loadResidencePeriods,
+  subscribeToResidencePeriodChanges,
   type ResidencePeriod,
 } from '@/lib/residenceCoordinates';
 import { getVisitEndYear, getVisitedPlaceCoordinates } from '@/lib/travelDistance';
@@ -54,29 +54,30 @@ export function VisitedPlacesFootprint({
   ), [placesWithCoordinates, residences]);
 
   useEffect(() => {
-    const loadResidences = () => {
+    let active = true;
+    const loadResidences = async () => {
       try {
-        setResidences(parseResidencePeriods(
-          window.localStorage.getItem(RESIDENCE_COORDINATES_STORAGE_KEY),
-        ) ?? []);
+        const saved = await loadResidencePeriods();
+        if (!active) return;
+        setResidences(saved);
         setResidenceError('');
       } catch (cause) {
+        if (!active) return;
         setResidences([]);
         setResidenceError(
-          cause instanceof Error ? cause.message : 'Could not read residence history.',
+          cause instanceof Error ? cause.message : 'Could not load residence history.',
         );
       }
     };
 
-    const handleStorage = (event: StorageEvent) => {
-      if (event.key === RESIDENCE_COORDINATES_STORAGE_KEY || event.key === null) {
-        loadResidences();
-      }
+    void loadResidences();
+    const unsubscribe = subscribeToResidencePeriodChanges(() => {
+      void loadResidences();
+    });
+    return () => {
+      active = false;
+      unsubscribe();
     };
-
-    loadResidences();
-    window.addEventListener('storage', handleStorage);
-    return () => window.removeEventListener('storage', handleStorage);
   }, []);
 
   useEffect(() => {
@@ -281,7 +282,11 @@ export function VisitedPlacesFootprint({
         popup.append(residenceName);
         L.marker(
           [residence.latitude, residence.longitude],
-          { icon: residenceMarkerIcon, title: `Residence: ${residence.placeName}` },
+          {
+            icon: residenceMarkerIcon,
+            title: `Residence: ${residence.placeName}`,
+            zIndexOffset: 1000,
+          },
         )
           .bindPopup(popup)
           .addTo(activeMap);

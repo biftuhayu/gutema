@@ -5,6 +5,7 @@ import { decimal } from '../common/crud.service';
 @Entity('visited_places')
 export class VisitedPlace {
   @PrimaryGeneratedColumn() id: number;
+  @Column({ type: 'int', nullable: true }) userId: number | null;
   @Column({ length: 160 }) name: string;
   @Column({ type: 'varchar', length: 255, nullable: true }) location: string | null;
   @Column({ type: 'decimal', precision: 10, scale: 7, nullable: true, transformer: decimal }) latitude: number | null;
