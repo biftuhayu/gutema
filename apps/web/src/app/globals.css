@@ -419,6 +419,7 @@ p { margin: 0 0 1rem; }
 .asanti-search { width: min(100%, 52rem); margin: 0 0 1rem; color: var(--ink); }
 .asanti-search-label { display: block; margin-bottom: .35rem; font-weight: 700; }
 .asanti-goods-search { width: 100%; max-width: none; padding: .28rem; }
+.asanti-goods-search-inline { width: min(42rem, 100%); max-width: 42rem; margin: 0; }
 .asanti-goods-search input { height: 2.45rem; font-size: .9rem; }
 .asanti-goods-search input::placeholder { color: color-mix(in srgb, var(--muted) 78%, transparent); }
 .asanti-goods-search .btn { height: 2.45rem; border-radius: .65rem; }

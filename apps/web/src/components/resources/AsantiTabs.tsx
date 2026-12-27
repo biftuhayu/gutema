@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { createContext, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
 const TABS = [
   { id: 'overview', label: 'Overview' },
@@ -10,6 +10,8 @@ const TABS = [
 
 type TabId = (typeof TABS)[number]['id'];
 
+export const AsantiGoodsSearchContext = createContext<{ query: string } | null>(null);
+
 export function AsantiTabs({
   location,
   overview,
@@ -17,6 +19,7 @@ export function AsantiTabs({
   goods,
   leading,
   trailing,
+  goodsSearch = true,
 }: {
   location: string;
   overview: ReactNode;
@@ -24,8 +27,11 @@ export function AsantiTabs({
   goods: ReactNode;
   leading?: ReactNode;
   trailing?: Partial<Record<TabId, ReactNode>>;
+  goodsSearch?: boolean;
 }) {
   const [activeTab, setActiveTab] = useState<TabId>('overview');
+  const [searchText, setSearchText] = useState('');
+  const [query, setQuery] = useState('');
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const instanceId = useId();
   const panels: Record<TabId, ReactNode> = { overview, analytics, goods };
@@ -44,6 +50,7 @@ export function AsantiTabs({
   }
 
   return (
+    <AsantiGoodsSearchContext.Provider value={{ query }}>
     <div className="asanti-tabs">
       <div className="asanti-tabs-toolbar">
         <div className="asanti-tab-list" role="tablist" aria-label={`${location} sections`}>
@@ -64,7 +71,38 @@ export function AsantiTabs({
             </button>
           ))}
         </div>
-        {leading && <div className="asanti-tabs-leading">{leading}</div>}
+        {(leading || (goodsSearch && activeTab === 'goods')) && (
+          <div className="asanti-tabs-leading">
+            {goodsSearch && activeTab === 'goods' && (
+              <form
+                className="log-management-search asanti-goods-search asanti-goods-search-inline"
+                role="search"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  setQuery(searchText.trim());
+                }}
+              >
+                <label className="sr-only" htmlFor={`goods-search-${instanceId}`}>Search goods</label>
+                <input
+                  id={`goods-search-${instanceId}`}
+                  type="search"
+                  value={searchText}
+                  aria-label="Search goods, units, colors, remarks, or dates"
+                  placeholder="Search goods, units, colors, remarks, or dates"
+                  onChange={(event) => setSearchText(event.currentTarget.value)}
+                />
+                <button className="btn btn-secondary" type="submit">
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle cx="10.8" cy="10.8" r="6.3" />
+                    <path d="m15.5 15.5 4.2 4.2" />
+                  </svg>
+                  Search
+                </button>
+              </form>
+            )}
+            {leading}
+          </div>
+        )}
         {trailing && (
           <div className="asanti-tabs-trailing">
             {trailing[activeTab]}
@@ -84,5 +122,6 @@ export function AsantiTabs({
         </section>
       ))}
     </div>
+    </AsantiGoodsSearchContext.Provider>
   );
 }

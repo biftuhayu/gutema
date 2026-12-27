@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
+import { AsantiGoodsSearchContext } from '@/components/resources/AsantiTabs';
 import { ActionForm } from '@/components/common/ActionForm';
 import { DeleteButton, EditButton, StatusSelect } from '@/components/common/Buttons';
 import { CurrentPasswordField } from '@/components/common/CurrentPasswordField';
@@ -39,8 +40,9 @@ export function AsantiResourceTable({
   readOnly?: boolean;
 }) {
   const [page, setPage] = useState(1);
-  const [query, setQuery] = useState('');
-  const [searchText, setSearchText] = useState('');
+  const goodsSearch = useContext(AsantiGoodsSearchContext);
+  const query = goodsSearch?.query ?? '';
+  useEffect(() => setPage(1), [query]);
   const normalizedQuery = query.trim().toLowerCase();
   const filteredResources = resources
     .filter((resource) =>
@@ -65,40 +67,6 @@ export function AsantiResourceTable({
 
   return (
     <div data-expandable-graph>
-      <div className="asanti-table-toolbar">
-        <div className="asanti-search">
-          <form
-            className="log-management-search asanti-goods-search"
-            role="search"
-            onSubmit={(event) => {
-              event.preventDefault();
-              setQuery(searchText.trim());
-              setPage(1);
-            }}
-          >
-            <label className="sr-only" htmlFor={`goods-search-${location}`}>
-              Search goods
-            </label>
-            <input
-              id={`goods-search-${location}`}
-              type="search"
-              value={searchText}
-              aria-label="Search goods, units, colors, remarks, or dates"
-              placeholder="Search goods, units, colors, remarks, or dates"
-              onChange={(event) => {
-                setSearchText(event.currentTarget.value);
-              }}
-            />
-            <button className="btn btn-secondary" type="submit">
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <circle cx="10.8" cy="10.8" r="6.3" />
-                <path d="m15.5 15.5 4.2 4.2" />
-              </svg>
-              Search
-            </button>
-          </form>
-        </div>
-      </div>
       {filteredResources.length === 0 ? (
         <p className="empty" role="status">No goods match “{query}”.</p>
       ) : (
