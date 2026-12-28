@@ -50,7 +50,7 @@ apps/web/src
 ## Before production
 
 - Set `DB_SYNC=false` and add migrations. `synchronize` is on for development only.
-- Run the web and API as separate Node.js services in production. The root `start` script launches the web workspace and honors the platform-provided `PORT`; configure `API_URL` for the web service and `WEB_ORIGIN` for the API.
+- Run the web and API as separate Node.js services in production. For Plesk, use the repository root as the web application root and `app.js` as the startup file; it serves the built Next.js app on the platform-provided `PORT`. The root `start` script also launches the web workspace; configure `API_URL` for the web service and `WEB_ORIGIN` for the API.
 - Include the nullable `profilePhoto` (`LONGBLOB`) and `profilePhotoMimeType` columns on `users` in the production migration.
 - Include the nullable `sliderPostIds` column on `blog_settings` in the production migration.
 - Include nullable `siteLogo` (`LONGBLOB`), `siteLogoMimeType` (`VARCHAR(32)`), `siteFavicon` (`LONGBLOB`), and `siteAppleIcon` (`LONGBLOB`) columns on `blog_settings` for cross-browser site icons.
