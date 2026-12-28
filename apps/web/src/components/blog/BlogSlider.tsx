@@ -1,100 +1,34 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { SliderPhoto } from '@app/types';
 
 export function BlogSlider({ slides }: { slides: SliderPhoto[] }) {
   const [activeIndex, setActiveIndex] = useState(0);
-  const [previousIndex, setPreviousIndex] = useState<number | null>(null);
-  const [incomingLoaded, setIncomingLoaded] = useState(true);
-  const [paused, setPaused] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
-  const transitionTimeoutRef = useRef<number | null>(null);
 
   const goTo = useCallback((index: number) => {
-    const nextIndex = (index + slides.length) % slides.length;
-    if (nextIndex === activeIndex) return;
-
-    if (transitionTimeoutRef.current !== null) {
-      window.clearTimeout(transitionTimeoutRef.current);
-      transitionTimeoutRef.current = null;
-    }
-    setPreviousIndex(activeIndex);
-    setActiveIndex(nextIndex);
-    setIncomingLoaded(false);
-  }, [activeIndex, slides.length]);
-
-  const finishTransition = useCallback(() => {
-    setIncomingLoaded(true);
-    if (previousIndex === null) return;
-
-    if (transitionTimeoutRef.current !== null) {
-      window.clearTimeout(transitionTimeoutRef.current);
-    }
-    transitionTimeoutRef.current = window.setTimeout(() => {
-      setPreviousIndex(null);
-      transitionTimeoutRef.current = null;
-    }, 700);
-  }, [previousIndex]);
-
-  useEffect(() => {
-    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const updatePreference = () => setReducedMotion(preference.matches);
-    updatePreference();
-    preference.addEventListener('change', updatePreference);
-    return () => preference.removeEventListener('change', updatePreference);
-  }, []);
-
-  useEffect(() => {
-    if (paused || reducedMotion || slides.length < 2) return;
-    const timer = window.setInterval(() => {
-      goTo(activeIndex + 1);
-    }, 5000);
-    return () => window.clearInterval(timer);
-  }, [activeIndex, goTo, paused, reducedMotion, slides.length]);
-
-  useEffect(() => () => {
-    if (transitionTimeoutRef.current !== null) {
-      window.clearTimeout(transitionTimeoutRef.current);
-    }
-  }, []);
+    setActiveIndex((index + slides.length) % slides.length);
+  }, [slides.length]);
 
   if (slides.length === 0) return null;
 
   const activeSlide = slides[activeIndex];
-  const previousSlide = previousIndex === null ? null : slides[previousIndex];
-  const renderPhoto = (
-    slide: SliderPhoto,
-    className: string,
-    onLoad?: () => void,
-    isPrevious = false,
-  ) => (
+  const renderPhoto = (slide: SliderPhoto) => (
     <img
       key={slide.id}
-      className={className}
+      className="blog-slider-photo"
       src={slide.photoUrl}
-      alt={isPrevious ? '' : slide.photoTitle}
-      aria-hidden={isPrevious || undefined}
+      alt={slide.photoTitle}
       data-fit-mode={slide.fitMode}
       data-rotation={slide.rotation}
       style={{
         objectFit: slide.fitMode === 'fill' ? 'cover' : 'contain',
         objectPosition: `${slide.fitMode === 'fit' ? 100 : slide.cropX}% ${slide.cropY}%`,
       }}
-      onLoad={onLoad}
-      onError={onLoad}
     />
   );
-  const renderCopy = (
-    slide: SliderPhoto,
-    className: string,
-    isPrevious = false,
-  ) => (
-    <div
-      key={slide.id}
-      className={className}
-      aria-hidden={isPrevious || undefined}
-    >
+  const renderCopy = (slide: SliderPhoto) => (
+    <div key={slide.id} className="blog-slider-copy">
       <p className="eyebrow">
         {new Date(slide.createdAt).toLocaleDateString('en-GB', {
           dateStyle: 'long',
@@ -112,38 +46,10 @@ export function BlogSlider({ slides }: { slides: SliderPhoto[] }) {
     <section className="blog-slider panel" aria-label="Featured photos" aria-roledescription="carousel">
       <article className="blog-slider-slide" aria-live="polite">
         <div className="blog-slider-photo-frame">
-          {previousSlide &&
-            renderPhoto(
-              previousSlide,
-              incomingLoaded ? 'blog-slider-photo is-outgoing' : 'blog-slider-photo',
-              undefined,
-              true,
-            )}
-          {renderPhoto(
-            activeSlide,
-            previousIndex === null
-              ? 'blog-slider-photo'
-              : incomingLoaded
-                ? 'blog-slider-photo is-incoming is-loaded'
-                : 'blog-slider-photo is-incoming',
-            previousIndex === null ? undefined : finishTransition,
-          )}
+          {renderPhoto(activeSlide)}
         </div>
         <div className="blog-slider-copy-stack">
-          {previousSlide &&
-            renderCopy(
-              previousSlide,
-              incomingLoaded ? 'blog-slider-copy is-outgoing' : 'blog-slider-copy',
-              true,
-            )}
-          {renderCopy(
-            activeSlide,
-            previousIndex === null
-              ? 'blog-slider-copy'
-              : incomingLoaded
-                ? 'blog-slider-copy is-incoming is-loaded'
-                : 'blog-slider-copy is-incoming',
-          )}
+          {renderCopy(activeSlide)}
         </div>
         {slides.length > 1 && (
           <>
@@ -183,18 +89,6 @@ export function BlogSlider({ slides }: { slides: SliderPhoto[] }) {
               />
             ))}
           </div>
-        )}
-        {slides.length > 1 && (
-          <button
-            className="blog-slider-pause"
-            type="button"
-            aria-label={paused ? 'Resume slideshow' : 'Pause slideshow'}
-            aria-pressed={paused}
-            onClick={() => setPaused((value) => !value)}
-          >
-            <span aria-hidden="true">{paused ? '▶' : 'Ⅱ'}</span>
-            {paused ? 'Play' : 'Pause'}
-          </button>
         )}
       </div>
     </section>

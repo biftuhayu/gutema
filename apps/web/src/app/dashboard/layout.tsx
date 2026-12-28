@@ -5,7 +5,6 @@ import { ProfilePhoto } from '@/components/common/ProfilePhoto';
 import { SiteLogo } from '@/components/common/SiteLogo';
 import { SocialMediaButton } from '@/components/common/SocialMediaButton';
 import { SessionTimeout } from '@/components/common/SessionTimeout';
-import { PageTransition } from '@/components/common/PageTransition';
 import { api, getBlogSettings, getMe } from '@/lib/api';
 import type { SecuritySettings, SocialMediaSettings } from '@app/types';
 
@@ -29,7 +28,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       </Suspense>
       <main className="main">
         <div className="dashboard-content">
-          <PageTransition>{children}</PageTransition>
+          {children}
         </div>
         <footer className="dashboard-footer">
           <span>Copyright © {new Date().getFullYear()}</span>
