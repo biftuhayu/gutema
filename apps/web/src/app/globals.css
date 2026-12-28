@@ -15,6 +15,14 @@
 
 :root {
   --bg: #f7f7f8; --surface: #fff; --ink: #17191f; --muted: #6d7079; --line: #e1e2e5;
+  --font-inter: 'Inter', Arial, sans-serif; --font-manrope: 'Manrope', Arial, sans-serif;
+  --font-roboto: Roboto, Arial, sans-serif; --font-lora: Lora, Georgia, serif;
+  --font-merriweather: Merriweather, Georgia, serif; --font-dancing-script: 'Dancing Script', cursive;
+  --font-pacifico: Pacifico, cursive; --font-caveat: Caveat, cursive;
+  --font-patrick-hand: 'Patrick Hand', cursive; --font-oswald: Oswald, Impact, sans-serif;
+  --font-bebas-neue: 'Bebas Neue', Impact, sans-serif;
+  --font-unifraktur-cook: 'UnifrakturCook', 'Old English Text MT', serif;
+  --font-unifraktur-maguntia: 'UnifrakturMaguntia', 'Old English Text MT', serif;
   --font-display: var(--font-manrope); --font-body: var(--font-inter);
   --decoration-dot: color-mix(in srgb, #7586e8 18%, transparent);
   --blue-abstract-pattern: url('/blue-abstract-waves.svg');
